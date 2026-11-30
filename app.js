@@ -1339,9 +1339,59 @@ async function loadFromPc() {
     try { await wake?.release(); } catch {}
   }
 }
+/* ZIP mit PDF + ebs-daten.bin: Inhaltsverzeichnis am Dateiende lesen, Einträge als Ausschnitte der ZIP liefern
+   (ohne Kompression = direkter Ausschnitt, nichts wird im Speicher entpackt; „deflate“ wird beim Kopieren entpackt). */
+async function readZip(f) {
+  const u8 = async (a, n) => new DataView(await f.slice(a, a + n).arrayBuffer());
+  const tl = Math.min(f.size, 65557), t = await u8(f.size - tl, tl);
+  let e = -1;
+  for (let i = tl - 22; i >= 0; i--) if (t.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error(`„${f.name}“ ist keine gültige ZIP-Datei (evtl. noch nicht vollständig heruntergeladen).`);
+  let cnt = t.getUint16(e + 10, true), cdLen = t.getUint32(e + 12, true), cdOff = t.getUint32(e + 16, true);
+  if (cdOff === 0xffffffff || cnt === 0xffff) {                     // ZIP64
+    const loc = e - 20; if (loc < 0 || t.getUint32(loc, true) !== 0x07064b50) throw new Error('ZIP64-Verzeichnis fehlt');
+    const z = await u8(Number(t.getBigUint64(loc + 8, true)), 56);
+    cnt = Number(z.getBigUint64(32, true)); cdLen = Number(z.getBigUint64(40, true)); cdOff = Number(z.getBigUint64(48, true));
+  }
+  const cd = await u8(cdOff, cdLen), out = [];
+  for (let p = 0, k = 0; k < cnt && p + 46 <= cdLen; k++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) break;
+    const meth = cd.getUint16(p + 10, true), nl = cd.getUint16(p + 28, true), xl = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true);
+    let cs = cd.getUint32(p + 20, true), us = cd.getUint32(p + 24, true), lh = cd.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl));
+    for (let x = p + 46 + nl; x + 4 <= p + 46 + nl + xl;) {           // ZIP64-Zusatzfeld: nur die 0xFFFFFFFF-Werte
+      const id = cd.getUint16(x, true), sz = cd.getUint16(x + 2, true); let q = x + 4;
+      if (id === 1) {
+        if (us === 0xffffffff) { us = Number(cd.getBigUint64(q, true)); q += 8; }
+        if (cs === 0xffffffff) { cs = Number(cd.getBigUint64(q, true)); q += 8; }
+        if (lh === 0xffffffff) lh = Number(cd.getBigUint64(q, true));
+      }
+      x += 4 + sz;
+    }
+    p += 46 + nl + xl + cl;
+    const base = name.split('/').pop();
+    if (!/\.(pdf|bin)$/i.test(base) || base.startsWith('._')) continue;   // __MACOSX/._… überspringen
+    const l = await u8(lh, 30), at = lh + 30 + l.getUint16(26, true) + l.getUint16(28, true);
+    if (meth === 0) out.push(new File([f.slice(at, at + cs)], base));
+    else if (meth === 8) {
+      if (typeof DecompressionStream !== 'function') throw new Error('Dieses Gerät kann gepackte ZIP-Dateien nicht entpacken – ZIP ohne Kompression verwenden.');
+      out.push({ name: base, size: us, stream: () => f.slice(at, at + cs).stream().pipeThrough(new DecompressionStream('deflate-raw')) });
+    } else throw new Error(`„${base}“ ist mit einem nicht unterstützten Verfahren gepackt (${meth}).`);
+  }
+  return out;
+}
 async function importPicked(files) {
   if (busy) return;
-  const arr = [...files];
+  let arr = [...files];
+  const zips = arr.filter(f => /\.zip$/i.test(f.name));
+  if (zips.length) {
+    try {
+      $('prog').hidden = false; $('progText').textContent = 'Lese ZIP …';
+      for (const z of zips) { await Store.checkProtected(z, 'Die gewählten Dateien'); arr.push(...await readZip(z)); }
+      arr = arr.filter(f => !zips.includes(f));
+    } catch (e) { $('prog').hidden = true; await refreshState('Fehler: ' + (e.message || e)); $('pick').value = ''; return; }
+    $('prog').hidden = true;
+  }
   const pdf = arr.find(f => /\.pdf$/i.test(f.name));
   const dat = arr.find(f => /\.bin$/i.test(f.name));
   // Nur eine der beiden Dateien gewählt: geht, wenn die andere schon vollständig auf dem Gerät liegt
