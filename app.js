@@ -54,12 +54,12 @@ async function loadData(bundle) {
   S.ngTitles = idx.ng || {};
   S.pages = idx.pages.map((p, i) => {
     const k = p.k ?? -1, node = k >= 0 ? S.toc[k] : null;
-    const extra = [p.ti, ...(p.x || []), node && node[1]].filter(Boolean).join(' ');
+    const extra = [p.ti, ...(p.x || []), node && node[1], p.z].filter(Boolean).join(' ');
     const s = norm((p.t || '') + ' ' + extra).replace(/\s+/g, ' ').trim();
     return {
       n: i + 1, label: p.l || String(i + 1), t: p.t || '', s, c: s.replace(/ /g, ''), ocr: !!p.o,
       nr: p.n || '', bl: p.b || 0, ti: p.ti || '', inh: !!p.h, use: p.u || [], valid: p.g || [], refs: p.r || [],
-      k, aus: p.a || '', notes: p.x || [], ers: p.e || [], verz: !!p.v,
+      k, aus: p.a || '', notes: p.x || [], ers: p.e || [], verz: !!p.v, alt: p.z || '', altc: p.z ? norm(p.z).replace(/\s+/g, '') : '',
     };
   });
   S.nodePages = new Map();                  // Lesezeichen -> Seiten (auch über Unterknoten)
@@ -189,6 +189,8 @@ function search(q) {
       else if (t.peq && fuzzyHas(p.c, t)) score += 1;
       else continue outer;
     }
+    // alte Zeichnungsnummer (Ezs …) getroffen: dieses Blatt vor die Verzeichnisseiten
+    if (p.altc && inc.some(t => !t.num) && inc.every(t => t.num || p.altc.includes(t.c))) score += 40;
     for (const t of exc) if (p.c.includes(t.c) || (t.num && p.nr.startsWith(t.num))) continue outer;
     const inNr = !pre || p.nr.startsWith(pre);
     if (!passesFilter(p)) { if (inNr) S.hidden++; continue; }
@@ -336,7 +338,7 @@ function resultEl(r, i) {
   thumbIO.observe(c);
   const info = document.createElement('div'); info.className = 'info';
   const sub = r.p.ti || sectionOf(r.p).slice(0, -1).join(' › ');
-  info.innerHTML = `<div class="ptitle">${pageHead(r.p)}</div>${sub ? `<div class="ptname">${esc(sub)}</div>` : ''}`
+  info.innerHTML = `<div class="ptitle">${pageHead(r.p)}${r.p.alt ? ` <span class="palt">alt: ${esc(r.p.alt)}</span>` : ''}</div>${sub ? `<div class="ptname">${esc(sub)}</div>` : ''}`
     + `${badges(r.p)}<div class="snip">${snippet(r.p.t, S.inc.filter(t => !t.num))}</div>`;
   b.append(c, info);
   return b;

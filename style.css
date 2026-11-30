@@ -280,3 +280,4 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padd
 .linkrow input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
 .linkrow .secbtn { flex: none; display: inline-flex; align-items: center; text-decoration: none; color: var(--text); padding: 0 12px; border-radius: 10px; }
 .small { font-size: 12.5px; }
+#list .palt{font-weight:400;font-size:.85em;color:var(--muted,#666);margin-left:.4em}
