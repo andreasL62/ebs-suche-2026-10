@@ -248,7 +248,7 @@ function fld(f, lab, r, sol, sf, tol, bv) { const kor = num(r[sf]) != null && nu
 function fillBody(d) {
   const m = mast(d.dataset.m), id = m.id, c = cfg(); let x = `<div class="rstamm">
     <div><b>km</b><input data-km="${id}" value="${h(S.km[id] ?? (m.km ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)}</div>
-    <div><b>Mastlänge</b>${f2(m.ml)} m</div><div><b>SO über FOK (e)</b>${m.e.map(v => f2(v)).join(' / ')} m</div><div><b>MVK</b>${m.mvk.map(v => f2(v)).join(' / ')} m</div></div>
+    <div><b>Mastlänge</b>${f2(m.ml)} m</div><div><b>SO über FOK (e)</b>${m.e.map(v => f2(v)).join(' / ')} m</div><div><b>MVK</b>${m.mvk.map(v => f2(v)).join(' / ')} m</div>${m.ankb ? `<div><b>Ankerbolzen</b>${m.ankb.n ? m.ankb.n + ' × ' : ''}Ø ${m.ankb.d} mm${m.ankb.l ? ', ' + f2(m.ankb.l) + ' m lang' : ''}</div>` : ''}</div>
     ${kwEndInfo(id)}<div class="rhint">${h(m.bem) || ''}</div>`;
   const ks = kwSel(), hid = m.stp.map((s, i) => i).filter(i => ks && kwOf(id + '#' + i) !== ks);
   if (hid.length) x += `<div class="rhint">Ausgeblendet (anderes Kettenwerk): ${hid.map(i => stpLbl(m.stp[i], i) + ' = KW ' + (kwOf(id + '#' + i) || '–')).join(', ')}</div>`;
