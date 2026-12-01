@@ -1462,6 +1462,54 @@ async function checkUpdate() {
     }
   } catch { /* offline – kein Problem */ }
 }
+/* Neue Suchdaten über den Online-Abgleich (Firebase, siehe verteil.js): im Hintergrund laden und übernehmen.
+   Die PDF bleibt – passt die Seitenzahl nicht, wird nur auf die neue PDF hingewiesen. */
+let distRun = false, distT = 0, distHide = 0;
+function distMsg(t, ms) { const b = $('banner'); clearTimeout(distHide); b.textContent = t || ''; b.hidden = !t; if (t && ms) distHide = setTimeout(() => { b.hidden = true; }, ms); }
+async function distCheck(force) {
+  if (distRun || busy || !window.EBS_DIST?.cfg() || !S.pages.length || !navigator.onLine) return;
+  if (!force && Date.now() - distT < 600000) return;
+  distT = Date.now(); distRun = true;
+  try {
+    const idx = await EBS_DIST.index(true), e = idx && Object.values(idx).find(x => x && x.typ === 'bin');
+    const m = await Store.readMeta();
+    if (!e || !m || !(e.v > (m.created || ''))) return;
+    if (e.pages && e.pages !== S.numPages) { banner(`Neue Suchdaten (Stand ${fmtDate(e.v)}) gehören zu einem neuen Zeichnungsverzeichnis – bitte die neue PDF und ebs-daten.bin laden.`, 'Daten', () => showSetup()); return; }
+    const NEU = Store.DATA + '.neu';
+    let mark = ''; try { mark = localStorage.getItem('ebs2.distNeu') || ''; } catch {}
+    if (mark !== e.s) { await Store.removeFile(NEU); try { localStorage.setItem('ebs2.distNeu', e.s); } catch {} }
+    setBusy(true);
+    let f;
+    try { f = await Store.fetchDist(e, NEU, (p, t) => distMsg(`Neue Suchdaten (Stand ${fmtDate(e.v)}) werden geladen: ${Math.floor(p / t * 100)} % von ${mb(t)}`)); }
+    finally { setBusy(false); }
+    const head = await Store.peekBundleHead(f);
+    if (head.numPages !== S.numPages) { await Store.removeFile(NEU); throw new Error('Seitenzahl passt nicht zur PDF'); }
+    if (!el.viewer.hidden || !$('setup').hidden) { banner(`Neue Suchdaten (Stand ${fmtDate(e.v)}) sind geladen.`, 'Übernehmen', () => distInstall(f, e)); return; }
+    await distInstall(f, e);
+  } catch (err) {
+    distMsg(`Neue Suchdaten konnten nicht geladen werden (${err.message || err}) – es wird später weiter versucht.`, 8000);
+    distT = Date.now() - 480000;                     // in ca. 2 min erneut (Download setzt fort)
+  } finally { distRun = false; }
+}
+async function distInstall(f, e) {
+  if (busy) return;
+  setBusy(true);
+  try {
+    distMsg('Neue Suchdaten werden übernommen …');
+    releaseData();
+    await Store.importFile(f, Store.DATA);
+    await Store.writeMeta({ ...(await Store.readMeta()), datenSize: f.size });
+    await Store.removeFile(Store.DATA + '.neu');
+    await finishSetup();
+    distMsg(`✓ Suchdaten aktualisiert (Stand ${fmtDate(e.v)}).`, 6000);
+  } catch (err) {
+    showSetup('Die neuen Suchdaten konnten nicht übernommen werden: ' + (err.message || err));
+  } finally { setBusy(false); }
+}
+window.addEventListener('online', () => distCheck(true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) distCheck(); });
+window.EBS_DIST_CHECK = distCheck;
+window.EBS_MSG = distMsg;
 async function boot() {
   if (!Store.supported()) { el.status.textContent = 'Offline-Speicher nicht verfügbar.'; showSetup(); return; }
   const st = await Store.status().catch(() => null);
@@ -1469,6 +1517,7 @@ async function boot() {
   try { await loadData(); }
   catch (e) { showSetup('Die gespeicherten Daten konnten nicht gelesen werden: ' + (e.message || e)); return; }
   checkUpdate();
+  setTimeout(() => distCheck(true), 3000);
 }
 $('dataBtn').onclick = () => showSetup();
 

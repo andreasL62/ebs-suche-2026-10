@@ -576,7 +576,7 @@ async function importFile(f) {
     else alert('Die Datei ist keine Baustellen-Datei (*.olreg).'); return; }
   const old = await DB.get('baustellen', o.meta.id);
   if (old && !confirm(`Baustelle „${o.meta.name}“ ist schon vorhanden. Stammdaten ersetzen? Die Messwerte bleiben erhalten.`)) return;
-  await DB.put('baustellen', o.meta.id, o); await refreshList(); await loadBs(o.meta.id); cleanKorr(); render();
+  o._fv = nowIso(); await DB.put('baustellen', o.meta.id, o); await refreshList(); await loadBs(o.meta.id); cleanKorr(); render();
   alert(`Baustelle „${o.meta.name}“ geladen: ${o.maste.length} Maste, ${o.maste.reduce((a, m) => a + m.stp.length, 0)} Stützpunkte, ${o.kettenwerke.length} Kettenwerke.`);
 }
 
@@ -734,7 +734,7 @@ function renderSync() { const el = q('#rSyC'); if (!el) return; const c = syCfg(
     <label class="rf">Datenbank-Adresse<input id="rSyU" value="${h(c.url || '')}" placeholder="https://….europe-west1.firebasedatabase.app" autocomplete="off"></label>
     <label class="rf">Team-Code<span class="rrow"><input id="rSyK" value="${h(c.code || '')}" autocomplete="off"><button type="button" class="secbtn" id="rSyN">Neu</button></span></label>
     <p class="rrow"><button type="button" class="primarybtn" id="rSyOn">${syCfg() ? 'Neu verbinden' : 'Verbinden'}</button>${syCfg() ? '<button type="button" class="secbtn" id="rSyL">Zugang an Kollegen</button><button type="button" class="secbtn danger" id="rSyX">Trennen</button>' : ''}</p>
-    <p class="rhint">Alle mit gleicher Adresse und gleichem Team-Code sehen sofort, was die anderen eintragen. Ohne Netz wird gesammelt und später gesendet (○ mit Zahl oben = wartende Einträge). Der Zugang wird nur auf diesem Gerät gespeichert, nicht in der App und nicht im Internet veröffentlicht. „Stand teilen“ bleibt als Weg ohne Netz.</p>`;
+    <p class="rhint">Alle mit gleicher Adresse und gleichem Team-Code sehen sofort, was die anderen eintragen. Ohne Netz wird gesammelt und später gesendet (○ mit Zahl oben = wartende Einträge). Der Zugang wird nur auf diesem Gerät gespeichert, nicht in der App und nicht im Internet veröffentlicht. „Stand teilen“ bleibt als Weg ohne Netz. Neue Baustellen-Dateien und Suchdaten vom PC kommen über diesen Zugang automatisch (beim Öffnen der App).</p>`;
   q('#rSyN').onclick = () => { if (!q('#rSyK').value || confirm('Neuen Team-Code erzeugen? Alle Kollegen brauchen dann den neuen Zugang.')) q('#rSyK').value = syCode(); };
   q('#rSyPb').onclick = () => { const o = syParse(q('#rSyP').value); if (!o) return alert('Kein gültiger Zugang (olsync=…) gefunden.'); q('#rSyU').value = o.url; q('#rSyK').value = o.code; q('#rSyOn').click(); };
   q('#rSyOn').onclick = () => { const url = q('#rSyU').value.trim().replace(/\/+$/, ''), code = q('#rSyK').value.trim();
@@ -742,15 +742,47 @@ function renderSync() { const el = q('#rSyC'); if (!el) return; const c = syCfg(
     if (code.length < 20) return alert('Team-Code zu kurz (mind. 20 Zeichen) – „Neu“ tippen.');
     if (!S.g.Name && !askFirstName()) return;
     try { localStorage.setItem(SYK, JSON.stringify({ url, code })); } catch { return alert('Speichern auf dem Gerät nicht möglich.'); }
-    Object.keys(S.st || {}).forEach(p => { S.q[p] = 1; }); save(); syConnect(); syPush(); renderSync(); };
+    Object.keys(S.st || {}).forEach(p => { S.q[p] = 1; }); save(); syConnect(); syPush(); renderSync(); olDist(true); window.EBS_DIST_CHECK?.(true); };
   if (syCfg()) { q('#rSyL').onclick = async () => { const c2 = syCfg(), tk = btoa(unescape(encodeURIComponent(JSON.stringify(c2)))).replace(/\+/g, '-').replace(/\//g, '_');
       const txt = `Zugang Online-Abgleich OL-Regulierung (nur intern weitergeben):\nEBS-Suche → Regul. → ⚙ → „Zugang einfügen“ → diesen ganzen Text einfügen → Übernehmen\nolsync=${tk}`;
       try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(txt); alert('Zugang kopiert – an die Kollegen schicken (Teams/WhatsApp).'); } catch { prompt('Zugang kopieren:', txt); } };
     q('#rSyX').onclick = () => { if (!confirm('Online-Abgleich auf diesem Gerät trennen? Die Daten auf dem Gerät bleiben.')) return; try { localStorage.setItem(SYK + '.e', localStorage.getItem(SYK)); localStorage.removeItem(SYK); } catch {} syConnect(); renderSync(); }; }
   syShow(); }
-window.addEventListener('online', () => { syPush(); if (!ES || ES.readyState === 2) syConnect(); });
+/* Neue Baustellen-Dateien über den Online-Abgleich (Firebase, verteil.js) automatisch übernehmen – Messwerte bleiben.
+   _fv = Stand der Verteilung bzw. Zeit des Imports von Hand, _fh = Prüfsumme der verteilten Datei. */
+let odRun = false, odT = 0;
+async function olDist(force) {
+  if (odRun || !window.EBS_DIST?.cfg() || !navigator.onLine) return;
+  if (!force && Date.now() - odT < 120000) return;
+  odT = Date.now(); odRun = true;
+  const msg = (t, ms) => { if (REG.hidden) return window.EBS_MSG?.(t, ms);
+    let d = REG.querySelector('.rtoast'); if (!d) { d = document.createElement('div'); d.className = 'rtoast'; d.setAttribute('role', 'status'); REG.append(d); }
+    clearTimeout(d._t); d.textContent = t; d.hidden = false; if (ms) d._t = setTimeout(() => { d.hidden = true; }, ms); };
+  try {
+    const idx = await EBS_DIST.index(force) || {};
+    for (const e of Object.values(idx)) {
+      if (!e || e.typ !== 'olreg' || !e.id) continue;
+      const old = await DB.get('baustellen', e.id);
+      if (old && (old._fh === e.sha || (old._fv || '') >= e.v)) continue;
+      const b = await EBS_DIST.blob(e, (p, t) => msg(`Baustelle „${e.name}“ wird aktualisiert: ${Math.floor(p / t * 100)} %`));
+      const o = JSON.parse(await b.text());
+      if (o.format !== 'olreg' || o.meta?.id !== e.id || !Array.isArray(o.maste)) throw new Error('keine gültige Baustellen-Datei');
+      o._fv = e.v; o._fh = e.sha;
+      await DB.put('baustellen', o.meta.id, o); await refreshList();
+      if (REG.firstChild) {
+        if (B?.meta.id === o.meta.id) { B = o; cleanKorr(); head(); syPend.add('*'); syRefresh([]); }
+        else if (!B) await loadBs(o.meta.id); else head();
+      }
+      msg(`✓ Baustelle „${o.meta.name}“ ${old ? 'aktualisiert' : 'neu geladen'} (Stand ${dtT(e.v)}) – Messwerte bleiben erhalten.`, 8000);
+    }
+  } catch (err) { msg(`Baustellen-Datei konnte nicht geladen werden (${err.message || err}) – es wird später weiter versucht.`, 8000); }
+  finally { odRun = false; }
+}
+setTimeout(() => olDist(true), 4000);
+window.addEventListener('online', () => { olDist(true); syPush(); if (!ES || ES.readyState === 2) syConnect(); });
 setInterval(() => { if (B && syCfg()) syPush(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') olDist(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && B && syCfg()) { if (!ES || ES.readyState === 2) syConnect(); syPush(); } });
 document.getElementById('regBtn').onclick = open;
 window.OLREG = { open, close };

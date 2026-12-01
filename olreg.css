@@ -154,3 +154,8 @@ body.regopen { overflow: hidden; }
 #reg .rpinb label { display: block; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
 #reg .rpinb input { display: block; width: 100%; margin-top: 4px; font-size: 24px; letter-spacing: 6px; text-align: center; padding: 8px; }
 #reg .rpinb [data-err] { color: #c62828; min-height: 1em; }
+
+/* Hinweis bei automatisch geladener Baustellen-Datei (verteil.js) */
+.rtoast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 520px);
+  padding: 10px 14px; border-radius: 10px; background: #1f5f3a; color: #fff; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+.rtoast[hidden] { display: none; }

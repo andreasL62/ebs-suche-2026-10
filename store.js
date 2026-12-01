@@ -91,8 +91,24 @@ const Store = (() => {
     await pump(f.stream().getReader(), name, 0, f.size, onProgress);
   }
 
+  /* Über Firebase verteilte Datei (EBS_DIST-Eintrag e) Stück für Stück in eine Datei laden – setzt nach Abbruch fort */
+  async function fetchDist(e, name, onProgress) {
+    let { size } = await call({ cmd: 'open', name, truncate: false });
+    if (size > e.size || (size % e.cs && size !== e.size)) { await call({ cmd: 'open', name, truncate: true }); size = 0; }
+    try {
+      for (let i = Math.ceil(size / e.cs); i < e.n; i++) {
+        const u = await EBS_DIST.chunk(e, i), at = i * e.cs, n = u.length;
+        await call({ cmd: 'write', data: u.buffer, at }, [u.buffer]);
+        onProgress && onProgress(at + n, e.size);
+      }
+    } finally { await call({ cmd: 'close' }); }
+    const f = await file(name);
+    if (!f || f.size !== e.size) throw new Error(`Download unvollständig (${f ? f.size : 0} von ${e.size} Bytes)`);
+    return f;
+  }
+
   async function remove() {
-    for (const n of [META, DATA, PDF]) await call({ cmd: 'remove', name: n });
+    for (const n of [META, DATA, PDF, DATA + '.neu']) await call({ cmd: 'remove', name: n });
   }
   const removeFile = (name) => call({ cmd: 'remove', name });
 
@@ -144,5 +160,5 @@ const Store = (() => {
     return JSON.parse(await f.slice(4, 4 + hl).text());
   }
 
-  return { supported, status, readMeta, writeMeta, download, importFile, remove, removeFile, openBundle, describe, checkProtected, peekBundleHead, file, PDF, DATA };
+  return { supported, status, readMeta, writeMeta, download, importFile, fetchDist, remove, removeFile, openBundle, describe, checkProtected, peekBundleHead, file, PDF, DATA };
 })();
