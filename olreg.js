@@ -206,6 +206,13 @@ const mtF = v => v == null ? '' : v.toFixed(2).replace('.', ',');
 // SO zu MF: Montagehöhe v. MF und v. SO messen zum selben Punkt → SO liegt hMF − hSO über MF (↑) bzw. darunter (↓)
 const soMF = a => { if (a?.ab?.[0] == null || a.ab[2] == null) return ''; const d = Math.round((a.ab[0] - a.ab[2]) * 100) / 100;
   return (d > 0 ? '↑ ' : d < 0 ? '↓ ' : '± ') + mtF(Math.abs(d)); };
+// Ankerseil Mehrgleisausleger (Ebs 04.58.01/02): Seil von ca. 0,25 m unter Mastspitze bis 0,5 m vor MGA-Ende,
+// minus halb eingedrehte Zugstange (0,15 m); Bestellmaß = auf 0,5 m aufgerundet + 1 m Zuschlag
+const mgaL = m => { const x = /MGA[^;]*?L\s*=\s*(\d+(?:[.,]\d+)?)/i.exec(m.bem || ''); return x ? parseFloat(x[1].replace(',', '.')) : null; };
+const ankerSeil = (m, a) => { const L = mgaL(m); if (!L || a?.mga == null || !m.ml) return null;
+  const dx = L - 0.5, dh = m.ml - 0.25 - a.mga; if (dx <= 0 || dh <= 0) return null;
+  const s = Math.hypot(dx, dh) - 0.15; return { L, s, b: Math.ceil(s * 2 - 1e-9) / 2 + 1 }; };
+const ankerHtml = (m, a) => { const k = ankerSeil(m, a); return k ? `<span class="rgfw" title="MGA L=${mtF(k.L)} m, Mastlänge ${mtF(m.ml)} m">Ankerseil ${mtF(k.s)}<br>Bestell ${mtF(k.b)} m</span>` : ''; };
 function mastVis(m, qq, ks) { return !(qq && !(m.id + ' ' + (m.bem || '')).toLowerCase().includes(qq)) && !(ks && !kwEnd(m.id) && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)); }
 function renderBe() {
   const A = B.bestueckung, qq = (q('#rQ').value || '').toLowerCase(), ks = kwSel();
@@ -215,9 +222,9 @@ function renderBe() {
   B.maste.forEach(m => { const a = A[m.id]; if (!a || !mastVis(m, qq, ks)) return; const ok = !!S.be[m.id];
     const lp = B.lageplan?.[m.id] || B.querprofil?.[m.id];
     o += `<tr class="${ok ? 'rardone' : ''}"><td class="rarm">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}</td><td>${two(a.ab[0], a.ab[1])}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soMF(a)}</td>
-      <td>${a.rsp.map(mtF).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a.fa.map(mtF).join('<br>')}</td><td>${mtF(a.mga)}</td>
+      <td>${a.rsp.map(mtF).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a.fa.map(mtF).join('<br>')}</td><td>${mtF(a.mga)}${ankerHtml(m, a)}</td>
       <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; });
-  q('#r-be').innerHTML = `<p class="rhint rpad">Montagehöhen in m. MF = von Mastfuß, SO = von Schienenoberkante. Ausleger: oben / unten. GFW = Radspanner v. MF-GFW. SO/MF: ↑ SO liegt über MF, ↓ SO liegt unter MF.${B.lageplan || B.querprofil ? ' Unterstrichene Mastnummer antippen = Lageplan' + (B.querprofil ? ', Bild antippen = Querprofil.' : '-Ausschnitt.') : ''}</p>
+  q('#r-be').innerHTML = `<p class="rhint rpad">Montagehöhen in m. MF = von Mastfuß, SO = von Schienenoberkante. Ausleger: oben / unten. GFW = Radspanner v. MF-GFW. SO/MF: ↑ SO liegt über MF, ↓ SO liegt unter MF. Ankerseil MGA: berechnet von 0,25 m unter Mastspitze bis 0,5 m vor MGA-Ende, abzüglich Zugstange 0,15 m; Bestell = aufgerundet auf 0,5 m + 1 m Zuschlag.${B.lageplan || B.querprofil ? ' Unterstrichene Mastnummer antippen = Lageplan' + (B.querprofil ? ', Bild antippen = Querprofil.' : '-Ausschnitt.') : ''}</p>
     <table class="rart rbet"><thead><tr><th>Mast</th><th>Ausl.<br>MF</th><th>Ausl.<br>SO</th><th>SO<br>/MF</th><th>Rsp<br>MF</th><th>FA<br>MF</th><th>MGA<br>MF</th><th>✓</th></tr></thead><tbody>${o || '<tr><td colspan="8" class="rhint">keine Maste</td></tr>'}</tbody></table>`;
 }
 /* Stützpunkte */
@@ -650,10 +657,10 @@ function exportXlsx() {
     if (k && !kwEnd(m.id) && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === String(k.nr))) return;
     ars.push([m.id, a.t, a.gl || '', ...(a.w || ['', '', '', '']), S.ar[m.id] ? { v: 'ausgerichtet' + xWho('ar|' + m.id), s: 3 } : { v: 'offen', s: 6 }, a.hw || '']); });
   const bes = [[{ v: 'Bestücken – Montagehöhen [m]', s: 5 }], ['MF = von Mastfuß, SO = von Schienenoberkante; SO zu MF: ↑ SO über MF, ↓ SO unter MF'], [],
-    ['Mast', 'Ausl. oben v. MF', 'Ausl. unten v. MF', 'Ausl. oben v. SO', 'Ausl. unten v. SO', 'SO zu MF', 'Rsp v. MF', 'Rsp 2 v. MF', 'GFW v. MF', 'FA v. MF', 'FA 2 v. MF', 'MGA v. MF', 'Status'].map(H)];
+    ['Mast', 'Ausl. oben v. MF', 'Ausl. unten v. MF', 'Ausl. oben v. SO', 'Ausl. unten v. SO', 'SO zu MF', 'Rsp v. MF', 'Rsp 2 v. MF', 'GFW v. MF', 'FA v. MF', 'FA 2 v. MF', 'MGA v. MF', 'Ankerseil ber.', 'Ankerseil Bestell', 'Status'].map(H)];
   if (B.bestueckung) B.maste.forEach(m => { const a = B.bestueckung[m.id]; if (!a || (k && !mastVis(m, '', String(k.nr)))) return;
     const c2 = v => v == null ? '' : { v, s: 7 };
-    bes.push([m.id, ...a.ab.map(c2), soMF(a), c2(a.rsp[0]), c2(a.rsp[1]), c2(a.gfw), c2(a.fa[0]), c2(a.fa[1]), c2(a.mga), S.be[m.id] ? { v: 'bestückt' + xWho('be|' + m.id), s: 3 } : { v: 'offen', s: 6 }]); });
+    bes.push([m.id, ...a.ab.map(c2), soMF(a), c2(a.rsp[0]), c2(a.rsp[1]), c2(a.gfw), c2(a.fa[0]), c2(a.fa[1]), c2(a.mga), c2(ankerSeil(m, a)?.s), c2(ankerSeil(m, a)?.b), S.be[m.id] ? { v: 'bestückt' + xWho('be|' + m.id), s: 3 } : { v: 'offen', s: 6 }]); });
   const blob = xlsx([
     { name: 'Fertigmeldung', xml: sheetXml([...kopf, hd, ...body], [9, 5, 9, 10, 7, 28, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 16, 11, 14, 9, 30, 18]) },
     { name: 'Radspanner', xml: sheetXml(rs, [5, 30, 10, 11, 12, 11, 10, 30]) },
