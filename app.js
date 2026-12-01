@@ -1280,6 +1280,7 @@ async function refreshState(msg) {
   let t;
   if (!st) t = 'Dieser Browser kann keine Daten offline speichern. Bitte Safari (ab iOS 17), Chrome oder Edge verwenden – und die Seite über https öffnen.';
   else if (st.done) t = `✓ Daten auf diesem Gerät · Stand ${fmtDate(st.meta.created)} · PDF ${mb(st.pdfBytes)}, Suchdaten ${mb(st.dataBytes)}`;
+  else if (st.meta && st.pdf && st.pdf.size === st.meta.pdfSize && !st.meta.datenSize) t = `✓ PDF geladen (${mb(st.pdfBytes)}). Es fehlen noch die Suchdaten – „Dateien wählen“ und „ebs-daten.bin“ auswählen.`;
   else if (st.pdfBytes || st.dataBytes) t = `Unvollständig (PDF ${mb(st.pdfBytes)}${st.meta ? ' von ' + mb(st.meta.pdfSize) : ''}). „Daten vom PC laden“ setzt fort.`;
   else t = 'Noch keine Daten auf diesem Gerät.';
   $('stateBox').textContent = msg || t;
@@ -1331,8 +1332,9 @@ async function loadFromPc() {
     if (old && (old.pdfSize !== info.pdfSize || old.pdfTime !== info.pdfTime)) await Store.removeFile(Store.PDF);
     if (old && (old.datenSize !== info.datenSize || old.datenTime !== info.datenTime)) await Store.removeFile(Store.DATA);
     await Store.writeMeta({ pdfSize: info.pdfSize, pdfTime: info.pdfTime, datenSize: info.datenSize, datenTime: info.datenTime, source: 'pc' });
-    await Store.download('ebs-daten.bin', Store.DATA, info.datenSize, (p, t) => progress('Suchdaten', p, t));
-    await Store.download('doc.pdf', Store.PDF, info.pdfSize, (p, t) => progress('Zeichnungen (PDF)', p, t));
+    progress('Schritt 1 von 2 – Zeichnungen (PDF)', 0, info.pdfSize);
+    await Store.download('doc.pdf', Store.PDF, info.pdfSize, (p, t) => progress('Schritt 1 von 2 – Zeichnungen (PDF)', p, t));
+    await Store.download('ebs-daten.bin', Store.DATA, info.datenSize, (p, t) => progress('Schritt 2 von 2 – Suchdaten', p, t));
     await finishSetup();
   } catch (e) {
     await refreshState('Fehler: ' + (e.message || e));
@@ -1341,59 +1343,9 @@ async function loadFromPc() {
     try { await wake?.release(); } catch {}
   }
 }
-/* ZIP mit PDF + ebs-daten.bin: Inhaltsverzeichnis am Dateiende lesen, Einträge als Ausschnitte der ZIP liefern
-   (ohne Kompression = direkter Ausschnitt, nichts wird im Speicher entpackt; „deflate“ wird beim Kopieren entpackt). */
-async function readZip(f) {
-  const u8 = async (a, n) => new DataView(await f.slice(a, a + n).arrayBuffer());
-  const tl = Math.min(f.size, 65557), t = await u8(f.size - tl, tl);
-  let e = -1;
-  for (let i = tl - 22; i >= 0; i--) if (t.getUint32(i, true) === 0x06054b50) { e = i; break; }
-  if (e < 0) throw new Error(`„${f.name}“ ist keine gültige ZIP-Datei (evtl. noch nicht vollständig heruntergeladen).`);
-  let cnt = t.getUint16(e + 10, true), cdLen = t.getUint32(e + 12, true), cdOff = t.getUint32(e + 16, true);
-  if (cdOff === 0xffffffff || cnt === 0xffff) {                     // ZIP64
-    const loc = e - 20; if (loc < 0 || t.getUint32(loc, true) !== 0x07064b50) throw new Error('ZIP64-Verzeichnis fehlt');
-    const z = await u8(Number(t.getBigUint64(loc + 8, true)), 56);
-    cnt = Number(z.getBigUint64(32, true)); cdLen = Number(z.getBigUint64(40, true)); cdOff = Number(z.getBigUint64(48, true));
-  }
-  const cd = await u8(cdOff, cdLen), out = [];
-  for (let p = 0, k = 0; k < cnt && p + 46 <= cdLen; k++) {
-    if (cd.getUint32(p, true) !== 0x02014b50) break;
-    const meth = cd.getUint16(p + 10, true), nl = cd.getUint16(p + 28, true), xl = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true);
-    let cs = cd.getUint32(p + 20, true), us = cd.getUint32(p + 24, true), lh = cd.getUint32(p + 42, true);
-    const name = new TextDecoder().decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl));
-    for (let x = p + 46 + nl; x + 4 <= p + 46 + nl + xl;) {           // ZIP64-Zusatzfeld: nur die 0xFFFFFFFF-Werte
-      const id = cd.getUint16(x, true), sz = cd.getUint16(x + 2, true); let q = x + 4;
-      if (id === 1) {
-        if (us === 0xffffffff) { us = Number(cd.getBigUint64(q, true)); q += 8; }
-        if (cs === 0xffffffff) { cs = Number(cd.getBigUint64(q, true)); q += 8; }
-        if (lh === 0xffffffff) lh = Number(cd.getBigUint64(q, true));
-      }
-      x += 4 + sz;
-    }
-    p += 46 + nl + xl + cl;
-    const base = name.split('/').pop();
-    if (!/\.(pdf|bin)$/i.test(base) || base.startsWith('._')) continue;   // __MACOSX/._… überspringen
-    const l = await u8(lh, 30), at = lh + 30 + l.getUint16(26, true) + l.getUint16(28, true);
-    if (meth === 0) out.push(new File([f.slice(at, at + cs)], base));
-    else if (meth === 8) {
-      if (typeof DecompressionStream !== 'function') throw new Error('Dieses Gerät kann gepackte ZIP-Dateien nicht entpacken – ZIP ohne Kompression verwenden.');
-      out.push({ name: base, size: us, stream: () => f.slice(at, at + cs).stream().pipeThrough(new DecompressionStream('deflate-raw')) });
-    } else throw new Error(`„${base}“ ist mit einem nicht unterstützten Verfahren gepackt (${meth}).`);
-  }
-  return out;
-}
 async function importPicked(files) {
   if (busy) return;
-  let arr = [...files];
-  const zips = arr.filter(f => /\.zip$/i.test(f.name));
-  if (zips.length) {
-    try {
-      $('prog').hidden = false; $('progText').textContent = 'Lese ZIP …';
-      for (const z of zips) { await Store.checkProtected(z, 'Die gewählten Dateien'); arr.push(...await readZip(z)); }
-      arr = arr.filter(f => !zips.includes(f));
-    } catch (e) { $('prog').hidden = true; await refreshState('Fehler: ' + (e.message || e)); $('pick').value = ''; return; }
-    $('prog').hidden = true;
-  }
+  const arr = [...files];
   const pdf = arr.find(f => /\.pdf$/i.test(f.name));
   const dat = arr.find(f => /\.bin$/i.test(f.name));
   // Nur eine der beiden Dateien gewählt: geht, wenn die andere schon vollständig auf dem Gerät liegt
@@ -1403,22 +1355,35 @@ async function importPicked(files) {
   const havePdf = !!(old && st.pdf && st.pdf.size === old.pdfSize);
   const haveDat = !!(old && st.data && st.data.size === old.datenSize);
   if (!pdf && !dat) { await refreshState('Bitte die PDF und/oder „ebs-daten.bin“ auswählen.'); return; }
-  if (!pdf && !havePdf) { await refreshState('Auf diesem Gerät fehlt noch die PDF – bitte die PDF und „ebs-daten.bin“ zusammen auswählen.'); return; }
-  if (!dat && !haveDat) { await refreshState('Auf diesem Gerät fehlen noch die Suchdaten – bitte die PDF und „ebs-daten.bin“ zusammen auswählen.'); return; }
+  if (!pdf && !havePdf) { await refreshState('Auf diesem Gerät fehlt noch die PDF – bitte zuerst die PDF (Zeichnungsverzeichnis) auswählen.'); return; }
   setBusy(true);
+  let wake = null;
+  try { wake = await navigator.wakeLock?.request('screen'); } catch {}
   try {
     navigator.storage.persist?.().catch(() => {});
     if (dat && dat.size < 1e6) throw new Error(`„${dat.name}“ ist nur ${dat.size.toLocaleString('de-DE')} Bytes groß – vermutlich noch nicht aus OneDrive heruntergeladen. In der OneDrive-App „Offline verfügbar machen“ und erneut wählen.`);
-    for (const f of [dat, pdf]) if (f) await Store.checkProtected(f, 'Die gewählten Dateien');
+    for (const f of [pdf, dat]) if (f) await Store.checkProtected(f, 'Die gewählten Dateien');
     releaseData();
     const pdfSize = pdf ? pdf.size : old.pdfSize;
-    await Store.writeMeta({ ...(pdf ? {} : { pdfPw: old.pdfPw || '' }), pdfSize, datenSize: dat ? dat.size : old.datenSize, source: 'datei' });
+    const keepDat = !dat && haveDat;                 // vorhandene Suchdaten bleiben (z. B. nur neue PDF)
+    await Store.writeMeta({ ...(pdf ? {} : { pdfPw: old.pdfPw || '' }), pdfSize, datenSize: dat ? dat.size : keepDat ? old.datenSize : 0, source: 'datei' });
     // erst vollständig in den App-Speicher kopieren, dann prüfen (direktes Lesen aus dem Auswahldialog ist unter iOS unzuverlässig)
-    if (dat) await Store.importFile(dat, Store.DATA, (p, t) => progress('Suchdaten', p, t));
+    // Reihenfolge: zuerst die PDF (Zeichnungsverzeichnis), dann die Suchdaten
+    const step = (n, label) => pdf && dat ? `Schritt ${n} von 2 – ${label}` : label;
+    if (pdf) { progress(step(1, 'Zeichnungen (PDF)'), 0, pdf.size); await Store.importFile(pdf, Store.PDF, (p, t) => progress(step(1, 'Zeichnungen (PDF)'), p, t)); }
+    if (!dat && !keepDat) {                          // Erstinstallation, bisher nur die PDF: prüfen und auf die Suchdaten warten
+      $('progText').textContent = 'Prüfe PDF …';
+      let pw;
+      try { pw = await verifyPdf(await Store.file(Store.PDF), {}, ''); }
+      catch (e) { await Store.removeFile(Store.PDF); throw e; }
+      await Store.writeMeta({ ...(await Store.readMeta()), pdfPw: pw });
+      await refreshState('✓ PDF geladen. Jetzt „Dateien wählen“ und „ebs-daten.bin“ auswählen.');
+      return;
+    }
+    if (dat) { progress(step(2, 'Suchdaten'), 0, dat.size); await Store.importFile(dat, Store.DATA, (p, t) => progress(step(2, 'Suchdaten'), p, t)); }
     let head;
     try { head = (await Store.openBundle()).head; }
     catch (e) { throw new Error(dat ? `${e.message} · ${await Store.describe(dat, 'Gewählt „' + dat.name + '“')}` : e.message); }
-    if (pdf) await Store.importFile(pdf, Store.PDF, (p, t) => progress('Zeichnungen (PDF)', p, t));
     // Die offizielle Fassung (z. B. EbsPDF_03_2026.pdf) ist anders groß und ggf. passwortgeschützt –
     // geprüft wird deshalb, ob sie sich öffnen lässt und gleich viele Seiten hat wie die Suchdaten.
     $('prog').hidden = false;
@@ -1437,6 +1402,7 @@ async function importPicked(files) {
     await refreshState('Fehler: ' + (e.message || e));
   } finally {
     setBusy(false); $('pick').value = '';
+    try { await wake?.release(); } catch {}
   }
 }
 /* PDF zur Probe öffnen; bei Passwortschutz nachfragen. Gibt das Passwort zurück ('' ohne Schutz). */
