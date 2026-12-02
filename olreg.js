@@ -151,7 +151,7 @@ function shell() {
         <a id="rFolder" class="iconbtn rfile" target="_blank" rel="noopener" title="OneDrive-Ordner mit den Baustellen-Dateien öffnen" hidden>Ordner</a>
       </div>
     </div>
-    <select id="rKw" class="rkwsel" aria-label="Kettenwerk / Abschnitt"></select>
+    <div class="rkwrow"><select id="rKw" class="rkwsel" aria-label="Kettenwerk / Abschnitt"></select><button type="button" class="iconbtn" id="rKwP" title="Lageplan dieses Kettenwerks (Anfang bis Ende)" hidden>Plan</button></div>
     <div class="rbar2">
       <span class="rtin"><input id="rT" type="number" step="0.5" inputmode="decimal" placeholder="T" aria-label="Temperatur °C">°C</span>
       <input id="rQ" type="search" placeholder="Mast suchen" aria-label="Suche">
@@ -165,7 +165,8 @@ function shell() {
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   q('#rBs').onchange = e => e.target.value === '' ? null : loadBs(e.target.value);
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); };
-  q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); render(); };
+  q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); render(); };
+  q('#rKwP').onclick = () => showKwPlan(kwSel());
   q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
   q('#rFlt').onchange = renderStp;
 }
@@ -179,7 +180,7 @@ function head() {
   if (!B) return; sel.value = B.meta.id;
   q('#rSub').textContent = [B.meta.strecke, B.meta.bereich, B.meta.bauart].filter(Boolean).join(' · ');
   q('#rKw').innerHTML = '<option value="">alle Kettenwerke</option>' + B.kettenwerke.map(k => `<option value="${k.nr}">KW ${k.nr} – ${h(k.name)} (${k.von}–${k.bis})</option>`).join('');
-  q('#rKw').value = kwSel(); q('#rT').value = S.g.T || ''; q('#rDate').value = S.g.Date || new Date().toISOString().slice(0, 10); S.g.Date = q('#rDate').value; q('#rName').value = S.g.Name || ''; nameLock();
+  q('#rKw').value = kwSel(); kwPBtn(); q('#rT').value = S.g.T || ''; q('#rDate').value = S.g.Date || new Date().toISOString().slice(0, 10); S.g.Date = q('#rDate').value; q('#rName').value = S.g.Name || ''; nameLock();
 }
 
 /* Soll-b-Maß je Stützpunkt (mit Korrekturen aus der App) für die zugeklappte Zeile */
@@ -302,7 +303,7 @@ function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = 
       <td>${x.so ? mA(x.so.a) + ' m' : '–'}</td>
       <td><label class="rok"><input type="checkbox" data-k="ok${e}" ${r['ok' + e] ? 'checked' : ''}>i.O.</label></td>
       <td><input data-k="n${e}" value="${h(r['n' + e] ?? '')}" placeholder="Notiz"></td></tr>`; });
-  el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag">${f2(k.laenge, 1)} m</span>
+  el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag">${f2(k.laenge, 1)} m</span>${B.kwPlan?.[k.nr] ? `<button type="button" class="secbtn rkwpb" data-kwp="${k.nr}" title="Lageplan von ${h(k.von)} bis ${h(k.bis)}">Plan</button>` : ''}
     <label class="rhint">FP <select data-k="fp"><option value="">${fp && !r.fp ? fp + (k.fp ? ' (lt. Lageplan)' : ' (FA)') : '– wählen –'}</option>${ms}</select></label>${k.fpText ? `<span class="rhint">${h(k.fpText)}</span>` : ''}</div>
     <div class="rtw"><table><tr><th>Abfangung</th><th>Art</th><th>L zum FP [m]</th><th>Soll a [m]</th><th>Ist</th><th></th></tr>${rows}</table></div>`;
   el.querySelector('[data-k="fp"]').onchange = e => { (S.kw[k.nr] ||= {}).fp = e.target.value; stamp('kw|' + k.nr + '|fp'); save(); kwRow(el); }; }
@@ -591,7 +592,28 @@ function showLp(id, view) {
   w.querySelector('#rLpS').textContent = view === 'qp' ? `Querprofil${o.bl ? ' Bl. ' + o.bl : ''}${alt ? ' · Bild antippen = Lageplan' : ''}` : `Lageplan Bl. ${o.bl}${alt ? ' · Bild antippen = Querprofil' : ''}`;
   w.hidden = false; I.onload?.();
 }
+/* Lageplan-Streifen je Kettenwerk (kwPlan[nr] = {img, w, h, bl, m: [[Mast, x/w, y/h]], fehlt}); Mast antippen = zur Mastkarte */
+function kwPBtn() { const b = q('#rKwP'); if (b) b.hidden = !(kwSel() && B?.kwPlan?.[kwSel()]); }
+function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k) return;
+  let w = document.getElementById('rKp');
+  if (!w) { w = document.createElement('div'); w.id = 'rKp'; w.setAttribute('role', 'dialog');
+    w.innerHTML = `<div class="rlph"><b id="rKpT"></b><span class="rhint" id="rKpS"></span><button type="button" class="iconbtn" id="rKpZ">Ganz</button><button type="button" class="iconbtn" id="rKpX" aria-label="Schließen">✕</button></div><div class="rlpw" id="rKpW"><div class="rkpi" id="rKpI"><img alt="Lageplan Kettenwerk"></div></div>`;
+    REG.appendChild(w);
+    w.querySelector('#rKpX').onclick = () => { w.hidden = true; };
+    w.querySelector('#rKpZ').onclick = () => { const g = w.classList.toggle('rganz'); w.querySelector('#rKpZ').textContent = g ? 'Detail' : 'Ganz'; };
+    w.querySelector('#rKpI').onclick = e => { const b = e.target.closest('[data-kpm]'); if (!b) return; w.hidden = true; goMast(b.dataset.kpm); }; }
+  w.classList.remove('rganz'); w.querySelector('#rKpZ').textContent = 'Ganz';
+  const I = w.querySelector('#rKpI');
+  I.style.aspectRatio = p.w + ' / ' + p.h;
+  I.innerHTML = `<img alt="Lageplan KW ${h(String(nr))}" src="data:image/jpeg;base64,${p.img}">` + p.m.map(([id, x, y]) =>
+    `<button type="button" class="rkpm${id === k.von ? ' rkpa' : id === k.bis ? ' rkpe' : ''}" data-kpm="${h(id)}" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%" title="${h(id)} – zur Mastkarte"></button>`).join('');
+  w.querySelector('#rKpT').textContent = `KW ${nr} · ${k.von} – ${k.bis}`;
+  w.querySelector('#rKpS').textContent = `${k.name} · Bl. ${p.bl.join(', ')}${p.fehlt?.length ? ' · nicht im Plan: ' + p.fehlt.join(', ') : ''} · Mast antippen = Mastkarte`;
+  w.hidden = false; const W = w.querySelector('#rKpW'); W.scrollLeft = 0; W.scrollTop = 0; }
+function goMast(id) { q('#rTabs button[data-t="stp"]')?.click(); const Q = q('#rQ'); Q.value = id; renderStp();
+  const d = q(`#r-stp details[data-m="${CSS.escape(id)}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
 REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); if (lpb) { e.preventDefault(); showLp(lpb.dataset.lp); return; }
+  const kpb = e.target.closest('[data-kwp]'); if (kpb) { e.preventDefault(); showKwPlan(kpb.dataset.kwp); return; }
   if (!B) return; const ct = e.target.closest('#rNameCh, #rAdm, [data-rq]');
   if (ct) { e.preventDefault(); if (ct.id === 'rNameCh') nameChange(); else if (ct.id === 'rAdm') admSetup(); else rqDo(ct.dataset.rq, ct.dataset.ok === '1'); return; }
   const ar = e.target.closest('[data-ar]');

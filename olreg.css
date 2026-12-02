@@ -16,6 +16,9 @@ body.regopen { overflow: hidden; }
 #reg .rmore .rbar { margin-top: 4px; }
 #reg .rbar label.rfile { font-size: 15px; color: var(--text); flex-direction: row; }
 #reg select.rkwsel { display: block; width: 100%; margin-top: 6px; }
+#reg .rkwrow { display: flex; gap: 6px; align-items: flex-end; } #reg .rkwrow select.rkwsel { flex: 1; min-width: 0; }
+#reg .rkwrow .iconbtn { height: 38px; padding: 0 12px; flex: 0 0 auto; }
+#reg button.rkwpb { margin-left: auto; padding: 4px 12px; }
 #reg .rbar2 { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
 #reg .rbar2 #rQ { flex: 1; }
 #reg .rtin { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 13px; }
@@ -159,3 +162,16 @@ body.regopen { overflow: hidden; }
 .rtoast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 520px);
   padding: 10px 14px; border-radius: 10px; background: #1f5f3a; color: #fff; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
 .rtoast[hidden] { display: none; }
+
+/* Lageplan-Streifen je Kettenwerk: Höhe füllt das Fenster, quer wischen; „Ganz“ = ganze Breite */
+#rKp { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; }
+#rKp[hidden] { display: none; }
+#rKp .rlph { display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--panel); border-bottom: 3px solid var(--accent); }
+#rKp .rlph { flex-wrap: wrap; } #rKp .rlph b { font-size: 17px; flex: 1; min-width: 0; } #rKp .rlph .rhint { order: 9; flex: 1 0 100%; }
+#rKp .rlph .iconbtn { min-width: 40px; height: 38px; justify-content: center; font-size: 15px; padding: 0 10px; display: inline-flex; align-items: center; }
+#rKp .rlpw { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: #fff; }
+#rKp .rkpi { position: relative; height: 100%; width: auto; }
+#rKp .rkpi img { display: block; height: 100%; width: 100%; max-width: none; }
+#rKp.rganz .rkpi { height: auto; width: 100%; }
+#rKp .rkpm { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 0; background: transparent; cursor: pointer; padding: 0; }
+#rKp .rkpm:focus-visible, #rKp .rkpm:hover { background: rgba(200, 0, 200, .18); }
