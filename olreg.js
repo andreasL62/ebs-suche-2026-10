@@ -337,7 +337,9 @@ function syncInfo() { const mine = Object.values(S.st || {}).filter(s => s[1] ==
   const oth = Object.entries(S.sy || {}).sort((a, b) => b[1].localeCompare(a[1])).map(([n, t]) => `${h(n || '?')} (${dtT(t)})`);
   const pr = {}; for (const [p, s] of Object.entries(S.st || {})) { if (/^(al|rq|cf)\|/.test(p)) continue; const n = s[1] || '?', x = pr[n] ||= { c: 0, t: '' }; x.c++; if (s[0] > x.t) x.t = s[0]; }
   for (const [n, t] of Object.entries(S.sy || {})) { const x = pr[n || '?'] ||= { c: 0, t: '' }; if (t > x.t) x.t = t; }
-  const prL = Object.entries(pr).sort((a, b) => b[1].t.localeCompare(a[1].t)).map(([n, x]) => `<tr><td>${h(nmA(n))}${n === S.g.Name ? ' (du)' : ''}</td><td>${x.c}</td><td>${x.t ? dtT(x.t) : ''}</td><td>${isAdm() && n !== (S.g.Name || '') && Object.keys(pr).length > 1 ? `<button type="button" class="secbtn rmg" data-mg="${h(n === '?' ? '' : n)}" title="Einträge dieses Namens einem anderen Namen zuordnen (z. B. nach Namensänderung)">zusammenführen</button>` : ''}</td></tr>`).join('');
+  const ga = gP().alle || {}; for (const n of [...Object.keys(ga), admOf()?.n, myN()]) { if (!n) continue; const k = nmOf(n); if (k && !pr[k]) pr[k] = { c: 0, t: '' }; }   // alle Prüfer aller Baustellen
+  const isA = n => !!(admOf() && nmOf(n) === nmOf(admOf().n));
+  const prL = Object.entries(pr).sort((a, b) => (isA(b[0]) - isA(a[0])) || (!!b[1].c - !!a[1].c) || b[1].t.localeCompare(a[1].t) || a[0].localeCompare(b[0], 'de')).map(([n, x]) => `<tr><td>${h(nmA(n))}${n === S.g.Name ? ' (du)' : ''}</td><td>${x.c}</td><td>${x.t ? dtT(x.t) : ''}</td><td>${isAdm() && n !== (S.g.Name || '') && (x.c || x.t) && Object.keys(pr).length > 1 ? `<button type="button" class="secbtn rmg" data-mg="${h(n === '?' ? '' : n)}" title="Einträge dieses Namens einem anderen Namen zuordnen (z. B. nach Namensänderung)">zusammenführen</button>` : ''}</td></tr>`).join('');
   const prT = prL ? `<div class="rtw"><table class="rprl"><tr><th>Prüfer / Trupp</th><th>Einträge</th><th>zuletzt</th><th></th></tr>${prL}</table></div>${admOf() ? '<p class="rhint">★ = Admin</p>' : ''}
     ${isAdm() ? '<p class="rhint">Doppelter Name für dieselbe Person: beim alten Namen „zusammenführen“ tippen. Die Einträge zählen dann zum neuen Namen, auch bei den Kollegen.</p>' : ''}` : '';
   const rqs = Object.entries(S.rq || {}).filter(([, n]) => n);
@@ -388,13 +390,29 @@ function mergeName(alt) { const an = alt || '?'; if (!isAdm()) return;
    eingegeben wurde (S.g.admH, nur lokal). rq|alt = neuer Name = Antrag auf Namensänderung, Freigabe setzt al|alt.
    Alles läuft im Gerät (kein Server) – schützt vor Versehen und Alleingängen, nicht vor Manipulation am Code. */
 const myN = () => S.g.Name || '';
+/* v55: Name, Admin und bekannte Prüfer gelten auf dem Gerät für ALLE Baustellen (localStorage 'ebs2.pruefer').
+   { me: eigener Name, adm: {n, h: PIN-Hash ohne Baustellen-Id}, admOn: Gerät als Admin angemeldet, alle: {Name: zuletzt} } */
+const GPK = 'ebs2.pruefer';
+const gP = () => { try { return JSON.parse(localStorage.getItem(GPK) || '{}') || {}; } catch { return {}; } };
+const gPset = f => { const g = gP(); f(g); try { localStorage.setItem(GPK, JSON.stringify(g)); } catch {} return g; };
+const gNames = (o, al) => { const r = {}, nm = n => { let k = n || '', i = 0; while (al && Object.prototype.hasOwnProperty.call(al, k) && al[k] !== k && i++ < 9) k = al[k]; return k; };
+  for (const [pp, x] of Object.entries(o?.st || {})) { if (/^(al|rq|cf)\|/.test(pp)) continue; const n = nm(x[1]); if (n && n !== '?' && (!r[n] || x[0] > r[n])) r[n] = x[0]; }
+  for (const [n0, t] of Object.entries(o?.sy || {})) { const n = nm(n0); if (n && n !== '?' && (!r[n] || t > r[n])) r[n] = t; }
+  if (o?.cf?.adm?.n) r[nm(o.cf.adm.n)] ||= ''; if (o?.g?.Name) r[nm(o.g.Name)] ||= ''; return r; };
+function gLearn(o, al) { const r = gNames(o, al); if (!Object.keys(r).length) return; gPset(g => { const a = g.alle ||= {}; for (const [n, t] of Object.entries(r)) if (!(n in a) || t > a[n]) a[n] = t; }); }
+/* beim Öffnen einer Baustelle: eigenen Namen und Admin vom Gerät übernehmen */
+function gApply() { const g = gP(); let ch = false;
+  if (!S.g.Name && g.me) { S.g.Name = g.me; Object.values(S.st || {}).forEach(x => { if (!x[1]) x[1] = g.me; }); ch = true; }
+  if (g.admOn && g.adm?.h && !S.cf?.adm) {   // nur das Admin-Gerät trägt den Admin in neue Baustellen ein
+    (S.cf ||= {}).adm = { n: g.adm.n, h: g.adm.h }; stamp('cf|adm'); ch = true; }
+  gLearn(S, S.al); if (ch) save(); }
 const admOf = () => S.cf?.adm || null;
-const isAdm = () => !!(admOf() && S.g.admH && S.g.admH === admOf().h);
-async function pinHash(pin) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('olreg-adm|' + B.meta.id + '|' + pin));
+const isAdm = () => { const a = admOf(); if (!a) return false; if (S.g.admH && S.g.admH === a.h) return true; const g = gP(); return !!(g.admOn && g.adm?.h === a.h); };
+async function pinHash(pin, id = '*') { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('olreg-adm|' + id + '|' + pin));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const otherNames = () => new Set([...Object.entries(S.st || {}).filter(([p]) => !/^(al|rq|cf)\|/.test(p)).map(([, s]) => nmOf(s[1])),
-  ...Object.keys(S.sy || {}), admOf()?.n || ''].filter(n => n && n !== '?' && n !== myN()));
-function setMyName(n) { const old = myN(); S.g.Name = n; Object.values(S.st || {}).forEach(s => { if (!s[1]) s[1] = n; });
+  ...Object.keys(S.sy || {}), ...Object.keys(gP().alle || {}), admOf()?.n || ''].filter(n => n && n !== '?' && n !== myN()));
+function setMyName(n) { const old = myN(); S.g.Name = n; gPset(g => { g.me = n; if (g.adm && g.adm.n === old) g.adm.n = n; }); Object.values(S.st || {}).forEach(s => { if (!s[1]) s[1] = n; });
   if (q('#rName')) q('#rName').value = n; nameLock(); return old; }
 function nameLock() { const i = q('#rName'), b = q('#rNameCh'); if (!i || !S) return; const on = !!myN(); i.readOnly = on; if (b) b.hidden = !on;
   const r = S.rq?.[myN()]; if (b) b.textContent = r ? 'Antrag …' : 'ändern'; }
@@ -434,14 +452,26 @@ function askPin(text, twice) { return new Promise(res => {
     if (twice && ins[1].value !== v) { err.textContent = 'PINs stimmen nicht überein.'; ins[1].value = ''; ins[1].focus(); return; }
     end(v); };
   ins[0].focus(); }); }
+/* Admin auf allen Baustellen des Geräts: PIN-Hash ohne Baustellen-Id; ältere Baustellen-Hashes (bis v54) werden mit der PIN umgestellt */
+async function admAll(p, n) { const h = await pinHash(p), t = nowIso(), ids = await DB.keys('baustellen'); let bad = [];
+  for (const id of ids) { const cur = B && id === B.meta.id, o = cur ? S : (await DB.get('mess', id) || {});
+    const a = o.cf?.adm, ok = a && (a.h === h || a.h === await pinHash(p, id));
+    if (a && !ok) { bad.push(id); continue; }
+    if (!a || a.h !== h) { (o.cf ||= {}).adm = { n: a?.n || n, h }; (o.st ||= {})['cf|adm'] = [t, myN()]; (o.q ||= {})['cf|adm'] = 1; }
+    (o.g ||= {}).admH = h; if (cur) { syQueue('cf|adm'); save(); } else await DB.put('mess', id, o); }
+  gPset(g => { g.adm = { n: admOf()?.n || n, h }; g.admOn = true; }); return bad; }
 async function admSetup() {
-  if (isAdm()) { if (confirm('Admin auf diesem Gerät abmelden? (Wieder anmelden mit der PIN.)')) { delete S.g.admH; save(); render(); } return; }
+  if (isAdm()) { if (confirm('Admin auf diesem Gerät abmelden (alle Baustellen)? Wieder anmelden mit der PIN.')) {
+      for (const id of await DB.keys('baustellen')) { if (B && id === B.meta.id) { delete S.g.admH; save(); continue; } const o = await DB.get('mess', id); if (o?.g?.admH) { delete o.g.admH; await DB.put('mess', id, o); } }
+      gPset(g => { g.admOn = false; }); render(); } return; }
   if (admOf()) { const p = await askPin(`Admin ist ${admOf().n}. PIN eingeben:`); if (p == null) return;
-    if (await pinHash(p) !== admOf().h) return alert('PIN falsch.');
-    S.g.admH = admOf().h; save(); render(); return; }
+    if (await pinHash(p) !== admOf().h && await pinHash(p, B.meta.id) !== admOf().h) return alert('PIN falsch.');
+    const bad = await admAll(p, admOf().n); render();
+    if (bad.length) alert('Auf ' + bad.length + ' Baustelle(n) ist jemand anderes Admin – dort nicht angemeldet.'); return; }
   if (!myN()) return alert('Zuerst oben unter ⋯ „Prüfer / Trupp“ deinen Namen eintragen.');
-  const p1 = await askPin(`Admin einrichten für „${myN()}“. Neue PIN aus mindestens 6 Ziffern – gut merken, sie steht nirgends.`, true); if (p1 == null) return;
-  const h = await pinHash(p1); S.cf.adm = { n: myN(), h }; stamp('cf|adm'); S.g.admH = h; save(); render(); }
+  const p1 = await askPin(`Admin einrichten für „${myN()}“ (gilt für alle Baustellen). Neue PIN aus mindestens 6 Ziffern – gut merken, sie steht nirgends.`, true); if (p1 == null) return;
+  const bad = await admAll(p1, myN()); render();
+  if (bad.length) alert('Auf ' + bad.length + ' Baustelle(n) ist schon jemand anderes Admin – dort nicht eingerichtet.'); }
 function admCard() { const a = admOf();
   return `<h3>Admin</h3><p class="rhint">${a ? (isAdm() ? `<b>Du bist Admin</b> (${h(a.n)} ★). Du gibst Namensänderungen frei (Reiter Meldung) und darfst auch fremde Haken entfernen.`
     : `Admin: <b>${h(a.n)} ★</b>. Namen ändern nur mit seiner Freigabe; Haken entfernen nur die eigenen.`)
@@ -576,8 +606,8 @@ REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); 
 const today = () => (S?.g?.Date || new Date().toISOString().slice(0, 10));
 function norm(o) { return { v: 6, cfg: { ...DEF, ...(B.cfg || {}), ...(o.cfg || {}) }, m: o.m || {}, kw: o.kw || {}, g: o.g || {}, km: o.km || {}, ar: o.ar || {}, be: o.be || {}, st: o.st || {}, sy: o.sy || {}, al: o.al || {}, rq: o.rq || {}, cf: o.cf || {}, sent: o.sent || '', q: o.q || {} }; }
 async function refreshList() { const ks = await DB.keys('baustellen'); list = [];
-  for (const k of ks) { const b = await DB.get('baustellen', k); list.push({ id: k, name: b?.meta?.name || k }); } }
-async function loadBs(id) { B = await DB.get('baustellen', id); if (!B) return; S = norm(await DB.get('mess', id) || {}); syConnect(); try { localStorage.setItem(LAST, id); } catch {} head(); render(); }
+  for (const k of ks) { const b = await DB.get('baustellen', k); list.push({ id: k, name: b?.meta?.name || k }); const o = await DB.get('mess', k); if (o) gLearn(o, o.al); } }
+async function loadBs(id) { B = await DB.get('baustellen', id); if (!B) return; S = norm(await DB.get('mess', id) || {}); gApply(); syConnect(); try { localStorage.setItem(LAST, id); } catch {} head(); render(); }
 async function importFile(f) {
   let o; try { o = JSON.parse(await f.text()); } catch { alert('Die Datei ist keine gültige Baustellen-Datei.'); return; }
   if (o.format !== 'olreg' || !o.meta?.id || !Array.isArray(o.maste)) {
