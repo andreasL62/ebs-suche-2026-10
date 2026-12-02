@@ -52,7 +52,9 @@ const cfg = () => S.cfg;
 const T = () => num(S.g.T);
 const mast = id => B.maste.find(m => m.id === id);
 const kwBy = nr => B.kettenwerke.find(k => String(k.nr) === String(nr));
-const mastKm = id => { const o = S.km[id]; if (o != null && o !== '') return num(o); const m = mast(id); return m ? m.km : (B.kmExtern?.[id] ?? null); };
+const mastKm = id => { const o = S.km[id]; if (o != null && o !== '') return num(o); const m = mast(id); return m?.km ?? B.kmExtern?.[id] ?? null; };   // N0-… (Str. 7318): km aus kmExtern
+/* Lage für Abstände: km einer abzweigenden Strecke (B.kmAbzweig.maste) auf die Haupt-km umrechnen (km 0,0 = B.kmAbzweig.km) */
+const lageKm = id => { const k = mastKm(id); if (k == null) return null; const z = B.kmAbzweig; return z?.maste?.includes(id) ? z.km + k : k; };
 const stpList = () => { const o = []; B.maste.forEach(m => m.stp.forEach((s, i) => o.push({ m, s, i, key: m.id + '#' + i }))); return o; };
 const kwOf = key => { const [id, i] = key.split('#'); const v = mast(id)?.stp[+i]?.kw; return v == null ? '' : String(v); };
 const kwSel = () => S.g.kwSel || '';
@@ -90,14 +92,14 @@ const ck = (r, f, sol, tol) => r['ok_' + f] ? { d: 0, ok: true, hk: true } : chk
 function kwFP(k) { const r = S.kw[k.nr] || {}; let fp = r.fp || k.fp;
   if (!fp) { if (k.vonFD === 'f' && k.bisFD !== 'f') fp = k.von; else if (k.bisFD === 'f' && k.vonFD !== 'f') fp = k.bis; } return fp || null; }
 function Lauto(id, nr) { if (!nr) return null; const k = kwBy(nr); if (!k) return null; const fp = kwFP(k); if (!fp) return null;
-  const a = mastKm(id), b = mastKm(fp); return a == null || b == null ? null : Math.abs(a - b) * 1000; }
+  const a = lageKm(id), b = lageKm(fp); return a == null || b == null ? null : Math.abs(a - b) * 1000; }
 const Lof = (key, r) => num(r.L) ?? Lauto(key.split('#')[0], kwOf(key));
 function stpStatus(key, m, s) { const r = S.m[key] || {}, so = soll(key, m, s), c = cfg();
   const p = [ck(r, 'fh', so.fh, c.tolFH), ck(r, 'sl', so.sl, c.tolSL), ck(r, 'sh', so.sh, c.tolSH), ck(r, 'aus', auslSoll(Lof(key, r)), c.tolAus)].filter(Boolean);
   return !p.length ? 'open' : p.every(x => x.ok) ? 'ok' : 'nok'; }
 /* Auslegerstellung mit Pfeil statt Vorzeichen: ↓ = zum Mast, der in der Liste darunter steht, ↑ = darüber.
    Intern: + = vom Festpunkt weg, − = zum Festpunkt hin. */
-function ausNb(key) { const id = key.split('#')[0], nr = kwOf(key), k = kwBy(nr), fp = k && kwFP(k), a = mastKm(id), f = fp && mastKm(fp), idx = B.maste.findIndex(m => m.id === id);
+function ausNb(key) { const id = key.split('#')[0], nr = kwOf(key), k = kwBy(nr), fp = k && kwFP(k), a = lageKm(id), f = fp && lageKm(fp), idx = B.maste.findIndex(m => m.id === id);
   if (a == null || f == null || a === f) return null;
   const pick = upKm => B.maste.filter(m => m.km != null && m.id !== id && m.stp.some((s, i) => kwOf(m.id + '#' + i) === nr) && (upKm ? m.km > a : m.km < a)).sort((x, y) => upKm ? x.km - y.km : y.km - x.km)[0];
   const side = upKm => { const nb = pick(upKm); return { id: nb ? nb.id : '', ar: nb ? (B.maste.indexOf(nb) > idx ? '↓' : '↑') : (upKm ? '↓' : '↑') }; };
@@ -113,7 +115,7 @@ const asRest = (as, key) => { const tol = '±' + fmtU('aus', cfg().tolAus).repla
   if (Math.round(as / 10) === 0) return 'Mitte ' + tol; const n = ausNb(key), sd = n ? (as > 0 ? n.pos : n.neg) : null; return (sd && sd.id ? sd.id + ' ' : '') + tol; };
 const asTxt = (as, key) => 'Soll: ' + (as == null ? 'T und L eingeben' : Math.round(as / 10) === 0 ? 'Mittelstellung (0 cm)' : ausFmt(as, key, { mast: 1 })) + ' · ±' + fmtU('aus', cfg().tolAus).replace(/^[+-]/, '') + ' cm';
 function rsEnd(k, e) { const r = S.kw[k.nr] || {}, mid = e === 'a' ? k.von : k.bis, fp = kwFP(k); let auto = null;
-  if (fp) { if ((k.vonFD === 'f') !== (k.bisFD === 'f')) auto = k.laenge; else { const a = mastKm(mid), b = mastKm(fp); if (a != null && b != null) auto = Math.abs(a - b) * 1000; } }
+  if (fp) { if ((k.vonFD === 'f') !== (k.bisFD === 'f')) auto = k.laenge; else { const a = lageKm(mid), b = lageKm(fp); if (a != null && b != null) auto = Math.abs(a - b) * 1000; } }
   const L = num(r['L' + e]) ?? auto, so = rsSoll(L), ist = num(r['a' + e]); return { L, auto, so, ist, c: chk(ist, so && so.a, cfg().tolRS), r }; }
 const mA = v => v == null ? '' : (Math.round(v / 10) / 100).toFixed(2).replace('.', ',');
 function kwEnd(id) { const k = kwObj(); if (!k) return ''; const art = (a, b) => a === 'f' && b === 'f' ? 'FA' : 'Rsp';
@@ -254,7 +256,7 @@ function fld(f, lab, r, sol, sf, tol, bv) { const kor = num(r[sf]) != null && nu
   <span class="rrow rhint"><span class="rpre">Soll</span><input type="text"${im} data-f="${sf}" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"> ±${fmtU(f, tol).replace(/^[+-]/, '')} ${u.u}</span>${kor ? `<span class="rhint rkortxt">korrigiert – Stammdaten ${fmtU(f, bv, { unit: 1 })}</span>` : ''}<span class="rd" data-d="${f}"></span></label>`; }
 function fillBody(d) {
   const m = mast(d.dataset.m), id = m.id, c = cfg(); let x = `<div class="rstamm">
-    <div><b>km</b><input data-km="${id}" value="${h(S.km[id] ?? (m.km ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)}</div>
+    <div><b>km</b><input data-km="${id}" value="${h(S.km[id] ?? (m.km ?? B.kmExtern?.[id] ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)}</div>
     <div><b>Mastlänge</b>${f2(m.ml)} m</div><div><b>SO über FOK (e)</b>${m.e.map(v => f2(v)).join(' / ')} m</div><div><b>MVK</b>${m.mvk.map(v => f2(v)).join(' / ')} m</div>${m.ankb ? `<div><b>Ankerbolzen</b>${m.ankb.n ? m.ankb.n + ' × ' : ''}Ø ${m.ankb.d} mm${m.ankb.l ? ', ' + f2(m.ankb.l) + ' m lang' : ''}</div>` : ''}</div>
     ${kwEndInfo(id)}<div class="rhint">${h(m.bem) || ''}</div>`;
   const ks = kwSel(), hid = m.stp.map((s, i) => i).filter(i => ks && kwOf(id + '#' + i) !== ks);
