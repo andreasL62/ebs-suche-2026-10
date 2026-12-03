@@ -37,7 +37,7 @@ let list = [];       // [{id,name}]
 const DEF = { fh: 5500, sh: 1800, sl: 400, tolFH: 20, tolSL: 30, tolSH: 50, tolAus: 50, tolRS: 50, alpha: 17, tm: 20, rsMitte: 2600, rsUe: 3 };
 const LAST = 'ebs2.olreg.last';
 let saveT = 0;
-function save() { if (!B) return; clearTimeout(saveT); const id = B.meta.id, s = S;
+function save() { if (!B) return; updBadges(); clearTimeout(saveT); const id = B.meta.id, s = S;
   saveT = setTimeout(() => DB.put('mess', id, s).catch(e => alert('Speichern fehlgeschlagen: ' + e)), 250); }
 /* Abgleich: je Feld Stempel [Zeit ISO, Name] in S.st['m|Mast#i|feld' | 'be|Mast' | 'ar|Mast' | 'kw|nr|feld' | 'km|Mast'] */
 const nowIso = () => new Date().toISOString();
@@ -139,48 +139,100 @@ function openEbs(nr) {
 function shell() {
   REG.innerHTML = `
   <div class="rhead">
-    <div class="rrow1"><button type="button" class="iconbtn" id="rClose" title="Zurück zur Suche">←</button><b class="rtitle">OL-Regulierung</b><span id="rSyD" class="rsyd" hidden></span>
+    <div class="rrow1"><button type="button" class="iconbtn" id="rClose" title="Zurück">←</button><b class="rtitle">OL-Regulierung</b><span id="rSyD" class="rsyd" hidden></span>
       <select id="rBs" aria-label="Baustelle"></select>
-      <button type="button" class="iconbtn" id="rMoreB" title="Datum, Prüfer, Import" aria-expanded="false">⋯</button></div>
+      <button type="button" class="iconbtn rchip" id="rDayC" title="Tagesangaben: Datum, Temperatur, Prüfer">°C</button>
+      <button type="button" class="iconbtn" id="rMoreB" title="Menü: Import, Ordner, Einstellungen" aria-expanded="false">⋯</button></div>
     <div class="rmore" id="rMore" hidden>
       <div class="rsub" id="rSub"></div>
       <div class="rbar">
-        <label>Datum<input id="rDate" type="date"></label>
-        <label>Prüfer / Trupp<span class="rnmw"><input id="rName"><button type="button" class="iconbtn" id="rNameCh" hidden>ändern</button></span></label>
         <label class="iconbtn rfile" title="Baustelle importieren (.olreg)">Import<input type="file" id="rImp" hidden></label>
         <a id="rFolder" class="iconbtn rfile" target="_blank" rel="noopener" title="OneDrive-Ordner mit den Baustellen-Dateien öffnen" hidden>Ordner</a>
+        <button type="button" class="iconbtn" id="rCfgB">⚙ Einstellungen</button>
       </div>
     </div>
-    <div class="rkwrow"><select id="rKw" class="rkwsel" aria-label="Kettenwerk / Abschnitt"></select><button type="button" class="iconbtn" id="rKwP" title="Lageplan dieses Kettenwerks (Anfang bis Ende)" hidden>Plan</button></div>
-    <div class="rbar2">
-      <span class="rtin"><input id="rT" type="number" step="0.5" inputmode="decimal" placeholder="T" aria-label="Temperatur °C">°C</span>
+    <div class="rdaybox" id="rDay" hidden>
+      <b>Tagesangaben</b>
+      <div class="rbar">
+        <label>Datum<input id="rDate" type="date"></label>
+        <label>Temperatur °C<input id="rT" type="number" step="0.5" inputmode="decimal" placeholder="T" aria-label="Temperatur °C"></label>
+        <label>Prüfer / Trupp<span class="rnmw"><input id="rName"><button type="button" class="iconbtn" id="rNameCh" hidden>ändern</button></span></label>
+        <button type="button" class="primarybtn" id="rDayOk">OK</button>
+      </div>
+    </div>
+    <div class="rkwrow"><select id="rKw" class="rkwsel" aria-label="Kettenwerk / Abschnitt"></select><button type="button" class="iconbtn" id="rKwP" title="Lageplan dieses Kettenwerks (Anfang bis Ende)" hidden>Plan</button><button type="button" class="iconbtn" id="rFindB" title="Mast suchen / filtern" aria-expanded="false">🔍</button></div>
+    <div class="rbar2" id="rFind" hidden>
       <input id="rQ" type="search" placeholder="Mast suchen" aria-label="Suche">
       <select id="rFlt" aria-label="Filter"><option value="">alle</option><option value="open">offen</option><option value="nok">außer Tol.</option><option value="ok">i.O.</option></select>
     </div>
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on"><span class="rlg">Stützpunkte</span><span class="rsm">Stp</span></button><button data-t="kw"><span class="rlg">Kettenwerke</span><span class="rsm">KW</span></button><button data-t="ar"><span class="rlg">Ausrichtung</span><span class="rsm">Ausr.</span></button><button data-t="be"><span class="rlg">Bestücken</span><span class="rsm">Best.</span></button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meldung</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav>
+    <nav class="rtabs" id="rTabs"><button data-t="home" class="on"><span class="rlg">⌂</span><span class="rsm">Übersicht</span><span class="rbd" data-bd="home"></span></button><button data-t="be"><span class="rlg">Bestücken</span><span class="rsm">Best.</span><span class="rbd" data-bd="be"></span></button><button data-t="ar"><span class="rlg">Ausrichten</span><span class="rsm">Ausr.</span><span class="rbd" data-bd="ar"></span></button><button data-t="stp"><span class="rlg">Messen</span><span class="rsm">Messen</span><span class="rbd" data-bd="stp"></span></button><button data-t="kw"><span class="rlg">Kettenwerke</span><span class="rsm">KW</span><span class="rbd" data-bd="kw"></span></button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meldung</span><span class="rbd" data-bd="aus"></span></button><button data-t="cfg" class="rcfgt" title="Einstellungen">⚙</button></nav>
   </div>
-  <div class="rmain"><section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
-  q('#rClose').onclick = close;
+  <div class="rmain"><section id="r-home" hidden></section><section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
+  q('#rClose').onclick = () => (!B || tab() === 'home') ? close() : selTab('home');
   q('#rMoreB').onclick = () => { const lk = window.EBS_LINK?.() || '', fo = q('#rFolder'); fo.hidden = !lk; if (lk) fo.href = lk; const p = q('#rMore'); p.hidden = !p.hidden; q('#rMoreB').setAttribute('aria-expanded', !p.hidden); };
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   q('#rBs').onchange = e => e.target.value === '' ? null : loadBs(e.target.value);
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); };
   q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); render(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
+  q('#rDayC').onclick = () => dayBox(q('#rDay').hidden);
+  q('#rDayOk').onclick = () => { S.g.dayOk = todayIso(); save(); dayBox(false); dayChip(); if (tab() === 'home') renderHome(); };
+  q('#rCfgB').onclick = () => { q('#rMore').hidden = true; q('#rMoreB').setAttribute('aria-expanded', 'false'); selTab('cfg'); };
+  q('#rFindB').onclick = () => { const f = q('#rFind'), on = f.hidden; f.hidden = !on; q('#rFindB').setAttribute('aria-expanded', on); if (on) q('#rQ').focus(); };
   q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
   q('#rFlt').onchange = renderStp;
 }
 const tab = () => q('#rTabs button.on').dataset.t;
-function render() { if (!B) return renderEmpty(); ['stp', 'kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = t !== tab());
-  ({ stp: renderStp, kw: renderKw, ar: renderAr, be: renderBe, aus: renderAus, cfg: renderCfg })[tab()](); }
-function renderEmpty() { ['kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = true); q('#r-stp').hidden = false;
+function render() { if (!B) return renderEmpty(); ['home', 'stp', 'kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = t !== tab());
+  REG.classList.toggle('rhome', tab() === 'home' || tab() === 'cfg'); REG.classList.toggle('rnofind', tab() === 'kw' || tab() === 'aus');
+  updBadges();
+  q('#rTabs [data-t="aus"]').hidden = !prf(); if (tab() === 'aus' && !prf()) return selTab('home');
+  ({ home: renderHome, stp: renderStp, kw: renderKw, ar: renderAr, be: renderBe, aus: renderAus, cfg: renderCfg })[tab()](); }
+function selTab(t) { qa('#rTabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); render(); q('.rmain').scrollTop = 0; }
+/* Tagesangaben (v57): Datum, Temperatur, Prüfer – einmal am Tag bestätigen; Chip im Kopf zeigt die Temperatur */
+const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function dayBox(on) { const b = q('#rDay'); if (!b) return; b.hidden = !on; q('#rDayC')?.setAttribute('aria-expanded', on); }
+function dayChip() { const c = q('#rDayC'); if (!c || !S) return; const t = S.g.T; c.textContent = t !== '' && t != null ? String(t).replace('.', ',') + ' °C' : '? °C'; c.classList.toggle('rwarn', t === '' || t == null || S.g.dayOk !== todayIso()); }
+/* Zähler an den Reitern: offen (grau), außer Toleranz (rot) */
+let bdT = 0;
+function updBadges() { clearTimeout(bdT); bdT = setTimeout(() => { if (!B || !q('#rTabs')) return; const x = homeStats();
+  const set = (t, n, cls) => { const e = q(`#rTabs [data-bd="${t}"]`); if (e) { e.textContent = n > 0 ? (n > 999 ? '999+' : n) : ''; e.className = 'rbd' + (cls ? ' ' + cls : ''); } };
+  set('be', x.be - x.beOk); set('ar', x.ar - x.arOk); set('kw', x.rs - x.rsOk);
+  if (x.st.nok) set('stp', x.st.nok, 'nok'); else set('stp', x.st.op); set('aus', x.st.nok, 'nok'); dayChip(); }, 300); }
+/* Übersicht der Baustelle (v57): Kacheln mit Fortschritt je Arbeitsbereich */
+function homeStats() {
+  const st = { ok: 0, nok: 0, op: 0 }; stpList().forEach(({ m, s, key }) => { const x = stpStatus(key, m, s); st[x === 'ok' ? 'ok' : x === 'nok' ? 'nok' : 'op']++; });
+  let rs = 0, rsOk = 0; B.kettenwerke.forEach(k => [['a', k.vonFD, k.vonTS], ['b', k.bisFD, k.bisTS]].forEach(([e, fd, ts]) => { if (fd === 'b' || ts === 'b') { rs++; if (S.kw[k.nr]?.['ok' + e]) rsOk++; } }));
+  const ar = Object.keys(B.ausrichtung || {}), be = Object.keys(B.bestueckung || {});
+  return { st, rs, rsOk, ar: ar.length, arOk: ar.filter(id => S.ar[id]).length, be: be.length, beOk: be.filter(id => S.be[id]).length }; }
+function renderHome() { const x = homeStats(), n = x.st.ok + x.st.nok + x.st.op;
+  const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const tile = (t, title, txt, a, b, extra = '') => `<button type="button" class="rtile" data-go="${t}"><span class="rtt">${title}</span><span class="rtx">${txt}</span>
+    <span class="rprog"><i style="width:${pc(a, b)}%"></i></span>${extra}</button>`;
+  const dt = S.g.Date ? new Date(S.g.Date + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  q('#r-home').innerHTML = `<div class="rhomeh"><h2>${h(B.meta.name)}</h2><p class="rhint">${h([B.meta.strecke, B.meta.bereich].filter(Boolean).join(' · '))}</p>
+    <p class="rday">${dt ? 'Datum ' + dt : ''}${S.g.T ? ' · ' + h(String(S.g.T).replace('.', ',')) + ' °C' : ' · <b>Temperatur fehlt</b>'} · ${S.g.Name ? h(nmA(S.g.Name)) : '<b>Name fehlt</b>'} <button type="button" class="secbtn rdayb" id="rDayB">ändern</button></p></div>
+    <div class="rtiles">
+      ${tile('be', 'Bestücken', `${x.beOk} von ${x.be} Masten bestückt`, x.beOk, x.be)}
+      ${tile('ar', 'Ausrichten', `${x.arOk} von ${x.ar} Masten ausgerichtet`, x.arOk, x.ar)}
+      ${tile('stp', 'Messen', `${x.st.ok} von ${n} Stützpunkten i.O.`, x.st.ok, n, x.st.nok ? `<span class="rtag nok">${x.st.nok} außer Toleranz</span>` : '')}
+      ${tile('kw', 'Kettenwerke', `${x.rsOk} von ${x.rs} Radspannern i.O. · ${B.kettenwerke.length} KW`, x.rsOk, x.rs)}
+      ${!prf() ? '' : tile('aus', 'Fertigmeldung', x.st.nok ? `${x.st.nok} außer Toleranz · ${x.st.op} offen` : x.st.op ? `${x.st.op} Stützpunkte offen` : 'alles i.O. – bereit zur Meldung', x.st.ok, n)}
+      ${tile('cfg', 'Einstellungen', prf() ? 'Mein Gerät (Abgleich, Admin) · Baustelle (Toleranzen)' : 'Mein Gerät: Abgleich, Stand teilen, Admin-Anmeldung', 0, 0)}
+    </div>
+    <div class="rleg" title="Farben überall in der App"><span class="rtag ok">i.O.</span><span class="rtag nok">außer Toleranz</span><span class="rtag open">offen</span><span class="rtag warn">prüfen</span></div>`;
+  qa('#r-home [data-go]').forEach(b => { b.onclick = () => selTab(b.dataset.go); });
+  q('#rDayB').onclick = () => { dayBox(true); q('#rT').focus(); }; }
+function renderEmpty() { ['home', 'kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = true); q('#r-stp').hidden = false;
   q('#rSub').textContent = ''; q('#r-stp').innerHTML = `<div class="rnote">Noch keine Baustelle auf diesem Gerät. Die Baustellen-Datei (<b>*.olreg</b>) wird am PC erzeugt und hier über <b>Import</b> geladen.</div>`; }
 function head() {
   const sel = q('#rBs'); sel.innerHTML = list.map(b => `<option value="${h(b.id)}">${h(b.name)}</option>`).join('') + (list.length ? '' : '<option value="">– keine Baustelle –</option>');
   if (!B) return; sel.value = B.meta.id;
   q('#rSub').textContent = [B.meta.strecke, B.meta.bereich, B.meta.bauart].filter(Boolean).join(' · ');
   q('#rKw').innerHTML = '<option value="">alle Kettenwerke</option>' + B.kettenwerke.map(k => `<option value="${k.nr}">KW ${k.nr} – ${h(k.name)} (${k.von}–${k.bis})</option>`).join('');
-  q('#rKw').value = kwSel(); kwPBtn(); q('#rT').value = S.g.T || ''; q('#rDate').value = S.g.Date || new Date().toISOString().slice(0, 10); S.g.Date = q('#rDate').value; q('#rName').value = S.g.Name || ''; nameLock();
+  q('#rKw').value = kwSel(); kwPBtn(); if (S.g.dayOk !== todayIso()) S.g.Date = todayIso();
+  q('#rT').value = S.g.T || ''; q('#rDate').value = S.g.Date || todayIso(); S.g.Date = q('#rDate').value; q('#rName').value = S.g.Name || ''; nameLock();
+  dayChip(); dayBox(S.g.dayOk !== todayIso());
 }
 
 /* Soll-b-Maß je Stützpunkt (mit Korrekturen aus der App) für die zugeklappte Zeile */
@@ -197,11 +249,20 @@ function renderAr() {
   B.maste.forEach(m => { const a = A[m.id]; if (!a) return;
     if (qq && !(m.id + ' ' + (m.bem || '')).toLowerCase().includes(qq)) return;
     if (ks && !kwEnd(m.id) && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)) return;
-    const w = a.w ? a.w.map(v => `<td>${v}</td>`).join('') : '<td colspan="4" class="rhint">offen</td>', ok = !!S.ar[m.id];
-    o += `<tr class="${ok ? 'rardone' : ''}"><td class="rarm">${(B.lageplan?.[m.id] || B.querprofil?.[m.id]) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}${a.gl ? `<span>${h(a.gl)}</span>` : ''}${a.hw ? `<span class="rkortxt">${h(a.hw)}</span>` : ''}</td><td>${a.t}</td>${w}<td><input type="checkbox" data-arok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="ausgerichtet">${whoSp('ar|' + m.id, ok)}</td></tr>`; });
-  q('#r-ar').innerHTML = `<p class="rhint rpad">Eckstiel-Abstand zur Lotrechten in mm/m (Waage 1,0 m), Blick vom Gleis zum Mast. FM = Flachmast, WM = Winkelmast.<br>Prüfen: ${ebsTag('02.03.13', 'Ebs 02.03.13 Bl. 1')} ${ebsTag('02.03.14', 'Ebs 02.03.14 Bl. 1')}</p>
-    <table class="rart"><thead><tr><th>Mast</th><th></th><th>vorne</th><th>hinten</th><th>links</th><th>rechts</th><th>✓</th></tr></thead><tbody>${o || '<tr><td colspan="7" class="rhint">keine Maste</td></tr>'}</tbody></table>`;
+    o += arRow(m, a); });
+  q('#r-ar').innerHTML = `<p class="rhint rpad">Eckstiel-Abstand zur Lotrechten in mm/m (Waage 1,0 m), Blick vom Gleis zum Mast. FM = Flachmast, WM = Winkelmast. Mast ›  = Mastseite.<br>Prüfen: ${ebsTag('02.03.13', 'Ebs 02.03.13 Bl. 1')} ${ebsTag('02.03.14', 'Ebs 02.03.14 Bl. 1')}</p>
+    <table class="rart"><thead>${AR_HEAD}</thead><tbody>${o || '<tr><td colspan="7" class="rhint">keine Maste</td></tr>'}</tbody></table>`;
 }
+const mpBtn = id => `<button type="button" class="rmpb" data-mp="${h(id)}" title="Mastseite ${h(id)}" aria-label="Mastseite ${h(id)}">›</button>`;
+const mastLink = (id, t = 'Lageplan / Querprofil') => (B.lageplan?.[id] || B.querprofil?.[id]) ? `<button type="button" class="rlpb" data-lp="${h(id)}" title="${t}">${h(id)}</button>` : `<b>${h(id)}</b>`;
+const AR_HEAD = '<tr><th>Mast</th><th></th><th>vorne</th><th>hinten</th><th>links</th><th>rechts</th><th>✓</th></tr>';
+function arRow(m, a, noMp) { const w = a.w ? a.w.map(v => `<td>${v}</td>`).join('') : '<td colspan="4" class="rhint">offen</td>', ok = !!S.ar[m.id];
+  return `<tr class="${ok ? 'rardone' : ''}"><td class="rarm">${mastLink(m.id)}${noMp ? '' : mpBtn(m.id)}${a.gl ? `<span>${h(a.gl)}</span>` : ''}${a.hw ? `<span class="rkortxt">${h(a.hw)}</span>` : ''}</td><td>${a.t}</td>${w}<td><input type="checkbox" data-arok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="ausgerichtet">${whoSp('ar|' + m.id, ok)}</td></tr>`; }
+const BE_HEAD = '<tr><th>Mast</th><th>Ausl.<br>MF</th><th>Ausl.<br>SO</th><th>SO<br>/MF</th><th>Rsp<br>MF</th><th>FA<br>MF</th><th>MGA<br>MF</th><th>✓</th></tr>';
+function beRow(m, a, noMp) { const ok = !!S.be[m.id], two = (x, y) => [x, y].filter(v => v != null).map(mtF).join('<br>');
+  return `<tr class="${ok ? 'rardone' : ''}"><td class="rarm">${mastLink(m.id, 'Lageplan-Ausschnitt')}${noMp ? '' : mpBtn(m.id)}</td><td>${two(a.ab[0], a.ab[1])}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soMF(a)}</td>
+      <td>${a.rsp.map(mtF).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a.fa.map(mtF).join('<br>')}</td><td>${mtF(a.mga)}${ankerHtml(m, a)}</td>
+      <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; }
 const whoSp = (p, ok) => `<span class="rwho">${ok ? h(whoT(stOf(p))) : ''}</span>`;
 function okCell(t, p) { t.closest('tr').classList.toggle('rardone', t.checked); const w = t.parentElement.querySelector('.rwho'); if (w) w.textContent = t.checked ? whoT(stOf(p)) : ''; }
 /* Bestücken: Montagehöhen je Mast (m) – Ausleger, Radspanner, feste Abfangung, Mehrgleisausleger */
@@ -220,15 +281,10 @@ function mastVis(m, qq, ks) { return !(qq && !(m.id + ' ' + (m.bem || '')).toLow
 function renderBe() {
   const A = B.bestueckung, qq = (q('#rQ').value || '').toLowerCase(), ks = kwSel();
   if (!A) { q('#r-be').innerHTML = '<div class="rnote">Diese Baustellen-Datei enthält noch keine Montagehöhen. Neue .olreg vom PC importieren.</div>'; return; }
-  const two = (a, b) => [a, b].filter(v => v != null).map(mtF).join('<br>');
   let o = '';
-  B.maste.forEach(m => { const a = A[m.id]; if (!a || !mastVis(m, qq, ks)) return; const ok = !!S.be[m.id];
-    const lp = B.lageplan?.[m.id] || B.querprofil?.[m.id];
-    o += `<tr class="${ok ? 'rardone' : ''}"><td class="rarm">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}</td><td>${two(a.ab[0], a.ab[1])}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soMF(a)}</td>
-      <td>${a.rsp.map(mtF).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a.fa.map(mtF).join('<br>')}</td><td>${mtF(a.mga)}${ankerHtml(m, a)}</td>
-      <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; });
+  B.maste.forEach(m => { const a = A[m.id]; if (!a || !mastVis(m, qq, ks)) return; o += beRow(m, a); });
   q('#r-be').innerHTML = `<p class="rhint rpad">Montagehöhen in m. MF = von Mastfuß, SO = von Schienenoberkante. Ausleger: oben / unten. GFW = Radspanner v. MF-GFW. SO/MF: ↑ SO liegt über MF, ↓ SO liegt unter MF. Ankerseil MGA: berechnet von 0,25 m unter Mastspitze bis 0,5 m vor MGA-Ende, abzüglich Zugstange 0,15 m; Bestell = aufgerundet auf 0,5 m + 1 m Zuschlag.${B.lageplan || B.querprofil ? ' Unterstrichene Mastnummer antippen = Lageplan' + (B.querprofil ? ', Bild antippen = Querprofil.' : '-Ausschnitt.') : ''}</p>
-    <table class="rart rbet"><thead><tr><th>Mast</th><th>Ausl.<br>MF</th><th>Ausl.<br>SO</th><th>SO<br>/MF</th><th>Rsp<br>MF</th><th>FA<br>MF</th><th>MGA<br>MF</th><th>✓</th></tr></thead><tbody>${o || '<tr><td colspan="8" class="rhint">keine Maste</td></tr>'}</tbody></table>`;
+    <table class="rart rbet"><thead>${BE_HEAD}</thead><tbody>${o || '<tr><td colspan="8" class="rhint">keine Maste</td></tr>'}</tbody></table>`;
 }
 /* Stützpunkte */
 function renderStp() {
@@ -241,9 +297,9 @@ function renderStp() {
     const sts = m.stp.map((s, i) => (!ks || kwOf(m.id + '#' + i) === ks) ? stpStatus(m.id + '#' + i, m, s) : null).filter(Boolean);
     const st = sts.includes('nok') ? 'nok' : sts.length && sts.every(x => x === 'ok') ? 'ok' : 'open';
     if (fl && fl !== st) return;
-    o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id]) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag nok">${endT}</span>` : ''}
+    o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id]) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag rinfo">${endT}</span>` : ''}
       ${m.stp.map(s => ebsTag(s.sys.startsWith('30.') ? s.sys : '', s.bauart)).join('')}
-      ${fp[m.id] ? `<span class="rtag nok">× ${h(fp[m.id])}</span>` : ''}<span class="rtag open" data-bsum="${m.id}">${bsumTxt(m)}</span>
+      ${fp[m.id] ? `<span class="rtag rinfo">× ${h(fp[m.id])}</span>` : ''}<span class="rtag" data-bsum="${m.id}">${bsumTxt(m)}</span>
       <span class="rtag" data-asum="${m.id}">${asumTxt(m)}</span><span class="rtag ${st}">${st === 'ok' ? 'i.O.' : st === 'nok' ? 'außer Tol.' : 'offen'}</span></summary><div class="rbody"></div></details>`;
   });
   const k = kwObj();
@@ -251,7 +307,41 @@ function renderStp() {
     if (ext(k.von)) o = fm(k.von) + o; if (ext(k.bis)) o += fm(k.bis); }
   q('#r-stp').innerHTML = o || '<p class="rhint">Keine Treffer.</p>';
   qa('#r-stp details').forEach(d => d.addEventListener('toggle', () => { if (d.open) fillBody(d); }));
+  qa('#r-stp details > summary').forEach(sm => sm.addEventListener('click', e => { if (e.target.closest('[data-lp], [data-ebs], a')) return; e.preventDefault(); openMast(sm.parentElement.dataset.m); }));
 }
+/* ---------- Mastseite (v57): alles zum Mast auf einer Seite; wischen / ‹ › = nächster Mast (im gewählten Kettenwerk) ---------- */
+let mpSeq = [], mpI = -1;
+function mastSeq() { const ks = kwSel(); return B.maste.filter(m => mastVis(m, '', ks)).map(m => m.id); }
+function openMast(id) { if (!mast(id)) return; mpSeq = mastSeq(); if (!mpSeq.includes(id)) mpSeq = B.maste.map(m => m.id); mpI = mpSeq.indexOf(id);
+  let w = document.getElementById('rMp');
+  if (!w) { w = document.createElement('div'); w.id = 'rMp'; w.setAttribute('role', 'dialog');
+    w.innerHTML = `<div class="rlph"><button type="button" class="iconbtn" id="rMpX" aria-label="Zurück zur Liste">←</button><button type="button" class="iconbtn" id="rMpP" aria-label="Vorheriger Mast">‹</button><div class="rmpt"><b id="rMpT"></b><span class="rhint" id="rMpS"></span></div><button type="button" class="iconbtn" id="rMpN" aria-label="Nächster Mast">›</button></div><div class="rmpw" id="rMpW"></div>`;
+    REG.appendChild(w);
+    w.querySelector('#rMpX').onclick = closeMast; w.querySelector('#rMpP').onclick = () => stepMast(-1); w.querySelector('#rMpN').onclick = () => stepMast(1);
+    const W = w.querySelector('#rMpW'); let x0 = null, y0 = 0, t0 = 0;
+    W.addEventListener('touchstart', e => { if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .rtw, table')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+    W.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * 0.6 && Date.now() - t0 < 700) stepMast(dx < 0 ? 1 : -1); }, { passive: true });
+    document.addEventListener('keydown', e => { if (w.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return; if (e.key === 'ArrowRight') stepMast(1); else if (e.key === 'ArrowLeft') stepMast(-1); else if (e.key === 'Escape') closeMast(); }); }
+  w.hidden = false; fillMast(); }
+function stepMast(d) { const j = mpI + d; if (j < 0 || j >= mpSeq.length) return; mpI = j; fillMast(d); }
+function closeMast() { const w = document.getElementById('rMp'); if (!w || w.hidden) return; w.hidden = true; render(); }
+function fillMast(dir) { const id = mpSeq[mpI], m = mast(id), w = document.getElementById('rMp'), W = w.querySelector('#rMpW'), k = kwObj();
+  w.querySelector('#rMpT').textContent = id;
+  w.querySelector('#rMpS').textContent = `${mpI + 1} von ${mpSeq.length}${k ? ' · KW ' + k.nr : ' · alle Maste'}`;
+  w.querySelector('#rMpP').disabled = mpI <= 0; w.querySelector('#rMpN').disabled = mpI >= mpSeq.length - 1;
+  const lp = B.lageplan?.[id], qp = B.querprofil?.[id], ab = B.bestueckung?.[id], ar = B.ausrichtung?.[id];
+  const sec = (t, st, body) => `<section class="rcard rmps"><h3>${t}${st}</h3>${body}</section>`;
+  const tag = ok => ok ? '<span class="rtag ok">erledigt</span>' : '<span class="rtag open">offen</span>';
+  W.innerHTML = `<div class="rmpd" data-m="${h(id)}"><div class="rmplinks">${lp ? `<button type="button" class="secbtn" data-lp="${h(id)}">Lageplan</button>` : ''}${qp ? `<button type="button" class="secbtn" data-lpq="${h(id)}">Querprofil</button>` : ''}${k && B.kwPlan?.[k.nr] ? `<button type="button" class="secbtn" data-kwp="${k.nr}">Plan KW ${k.nr}</button>` : ''}</div>
+    <div class="rbody"></div></div>`;
+  fillBody(W.querySelector('.rmpd'));
+  const body = W.querySelector('.rmpd .rbody'), first = body.querySelector('.rstp');
+  let extra = '';
+  if (ab) extra += sec('Bestücken ', tag(!!S.be[id]), `<div class="rtw"><table class="rart rbet"><thead>${BE_HEAD}</thead><tbody>${beRow(m, ab, 1)}</tbody></table></div>`);
+  if (ar) extra += sec('Ausrichten ', tag(!!S.ar[id]), `<div class="rtw"><table class="rart"><thead>${AR_HEAD}</thead><tbody>${arRow(m, ar, 1)}</tbody></table></div>`);
+  if (extra) { const box = document.createElement('div'); box.innerHTML = extra + '<h3 class="rmph">Messen</h3>'; if (first) body.insertBefore(box, first); else body.append(box); }
+  W.scrollTop = 0; if (dir) { W.classList.remove('rmpin-l', 'rmpin-r'); void W.offsetWidth; W.classList.add(dir > 0 ? 'rmpin-r' : 'rmpin-l'); } }
 function fld(f, lab, r, sol, sf, tol, bv) { const kor = num(r[sf]) != null && num(r[sf]) !== bv, u = U[f], im = u.sg ? '' : ' inputmode="decimal"', w = 'rv' + (u.sg ? ' rvs' : '');
   return `<label class="rf">${lab}<span class="rrow"><span class="rpre">Ist</span><input type="text"${im} data-f="${f}" value="${h(fmtU(f, num(r[f])))}" class="${w}"><label class="rok"><input type="checkbox" data-f="ok_${f}" ${r['ok_' + f] ? 'checked' : ''}>i.O.</label></span>
   <span class="rrow rhint"><span class="rpre">Soll</span><input type="text"${im} data-f="${sf}" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"> ±${fmtU(f, tol).replace(/^[+-]/, '')} ${u.u}</span>${kor ? `<span class="rhint rkortxt">korrigiert – Stammdaten ${fmtU(f, bv, { unit: 1 })}</span>` : ''}<span class="rd" data-d="${f}"></span></label>`; }
@@ -267,7 +357,7 @@ function fillBody(d) {
     x += `<div class="rstp" data-key="${key}"><h4>${stpLbl(s, i)} ${ebsTag(s.sys.startsWith('30.') ? s.sys : '', 'Ebs ' + h(s.sys) + ' · Bauart ' + h(s.bauart))}${ebsTag(aus, 'Ausleger ' + h(s.ausleger))}${/\+ 30\.05\.01/.test(s.ausleger) ? ebsTag('30.05.01', '30.05.01') : ''}<span class="rtag">MVK ${f2(m.mvk[Math.min(i, m.mvk.length - 1)])} m</span></h4>
       ${s.sl ? `<div class="rhint">b-Maß lt. Lageplan: <b>${slTxt(s.sl[0])}</b>${s.sl[3] ? ' ' + h(s.sl[3]) : ''}</div>` : '<div class="rhint">b-Maß: Vorbelegung aus Bauart</div>'}
       <div class="rgrid">
-        <div class="rf">Kettenwerk<b>${k ? 'KW ' + k.nr + ' – ' + h(k.name) : '–'}</b><span class="rhint">lt. KW-Tabelle + Lageplan${(B.kwPruefen || []).includes(id) ? ' – ⚠ prüfen' : ''}</span></div>
+        <div class="rf">Kettenwerk<b>${k ? 'KW ' + k.nr + ' – ' + h(k.name) : '–'}</b><span class="rhint">lt. KW-Tabelle + Lageplan</span>${(B.kwPruefen || []).includes(id) ? '<span class="rtag warn">⚠ prüfen</span>' : ''}</div>
         ${fld('fh', 'FH [m]', r, so.fh, 'sFH', c.tolFH, bs.fh)}
         ${fld('sl', 'b-Maß [cm]', r, so.sl, 'sSL', c.tolSL, bs.sl)}
         ${fld('sh', 'SH [m]', r, so.sh, 'sSH', c.tolSH, bs.sh)}
@@ -318,21 +408,22 @@ function renderAus() {
     return `<tr data-st="${st}"><td>${m.id} ${stpLbl(s, i)}</td><td>${s.bauart}</td><td>${kwOf(key) ? 'KW ' + kwOf(key) : ''}</td>${cell('fh', so.fh, c.tolFH)}${cell('sl', so.sl, c.tolSL)}${cell('sh', so.sh, c.tolSH)}${(() => { const x = ck(r, 'aus', as, c.tolAus); return x?.hk ? '<td class="rd ok">✓ i.O.</td>' : x ? `<td class="rd ${x.ok ? 'ok' : 'nok'}">${ausFmt(num(r.aus), key)} (Soll ${ausFmt(as, key)})</td>` : '<td class="rhint">–</td>'; })()}<td>${r.done ? '✓' : ''}</td><td>${h(r.note || '')}</td></tr>`; });
   q('#r-aus').innerHTML = `<div class="rstats"><div><b>${all.length}</b>Stützpunkte</div><div><b class="ok">${ok}</b>i.O.</div><div><b class="nok">${nok}</b>außer Toleranz</div><div><b>${op}</b>offen</div><div><b>${done}</b>reguliert</div></div>
     <p class="rrow"><button type="button" class="primarybtn" id="rXlsx">Fertigmeldung als Excel</button></p>
-    <div class="rcard rpad rsync"><h3>Abgleich mit Kollegen</h3>${syCfg()
-      ? '<p class="rsyok">● Automatischer Abgleich ist an: Deine Einträge gehen sofort an alle Kollegen mit gleichem Zugang, deren Einträge kommen sofort zu dir. Status: <b id="rSyS2"></b></p>'
-      : '<p class="rhint"><b>Automatisch abgleichen:</b> Einmal den Online-Abgleich verbinden, dann sehen alle sofort, was die anderen eintragen. Dateien teilen ist dann nicht mehr nötig.</p><p class="rrow"><button type="button" class="primarybtn" id="rSyGo">Automatischen Abgleich einrichten</button></p>'}${syncInfo()}
-    <p class="rrow"><button type="button" class="secbtn" id="rBak">Stand teilen</button><label class="secbtn rfile">Stand einlesen<input type="file" id="rBakIn" multiple hidden></label></p>
-    <p class="rhint">${syCfg() ? '„Stand teilen“ brauchst du nur noch ohne Netz oder als Sicherung.' : '„Stand teilen“ schickt deine Einträge als Datei (Teams, WhatsApp, Mail, OneDrive). Die Kollegen tippen „Stand einlesen“ und wählen die Datei, auch mehrere auf einmal.'} Pro Feld gilt der neueste Eintrag, nichts wird doppelt.</p></div>
     <p class="rhint">${kwSel() ? 'Fertigmeldung für KW ' + kwSel() + ' – ' + h(kwObj().name) : 'Fertigmeldung für alle Kettenwerke'} (Auswahl oben „Kettenwerk / Abschnitt“). <label><input type="checkbox" id="rOnlyNok"> nur außer Toleranz anzeigen</label></p>
     <div class="rtw"><table id="rAt"><tr><th>Mast / Stp</th><th>Bauart</th><th>KW</th><th>FH [m] (Abw.)</th><th>b [cm] (Abw.)</th><th>SH [m] (Abw.)</th><th>Ausl. [cm] (Abw.)</th><th>Reg.</th><th>Bemerkung</th></tr>${tr.join('')}</table></div>`;
   q('#rOnlyNok').onchange = e => qa('#rAt tr[data-st]').forEach(t => t.hidden = e.target.checked && t.dataset.st !== 'nok');
   q('#rXlsx').onclick = exportXlsx;
-  q('#rBak').onclick = shareStand;
-  const go = q('#rSyGo'); if (go) go.onclick = () => { q('#rTabs button[data-t="cfg"]').click(); q('#rSyC')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  qa('[data-mg]').forEach(b => { b.onclick = () => mergeName(b.dataset.mg); });
-  syShow();
-  q('#rBakIn').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) readStand(fs); };
 }
+/* Abgleich mit Kollegen (Prüferliste, Namensanträge, Stand teilen) – seit v57 unter ⚙ „Mein Gerät“ */
+function syncCardHtml() { return `<div class="rcard rpad rsync"><h3>Abgleich mit Kollegen</h3>${syCfg()
+      ? '<p class="rsyok">● Automatischer Abgleich ist an: Deine Einträge gehen sofort an alle Kollegen mit gleichem Zugang, deren Einträge kommen sofort zu dir. Status: <b id="rSyS2"></b></p>'
+      : '<p class="rhint"><b>Automatisch abgleichen:</b> Einmal den Online-Abgleich verbinden, dann sehen alle sofort, was die anderen eintragen. Dateien teilen ist dann nicht mehr nötig.</p><p class="rrow"><button type="button" class="primarybtn" id="rSyGo">Automatischen Abgleich einrichten</button></p>'}${syncInfo()}
+    <p class="rrow"><button type="button" class="secbtn" id="rBak">Stand teilen</button><label class="secbtn rfile">Stand einlesen<input type="file" id="rBakIn" multiple hidden></label></p>
+    <p class="rhint">${syCfg() ? '„Stand teilen“ brauchst du nur noch ohne Netz oder als Sicherung.' : '„Stand teilen“ schickt deine Einträge als Datei (Teams, WhatsApp, Mail, OneDrive). Die Kollegen tippen „Stand einlesen“ und wählen die Datei, auch mehrere auf einmal.'} Pro Feld gilt der neueste Eintrag, nichts wird doppelt.</p></div>`; }
+function bindSyncCard() { const b = q('#rBak'); if (!b) return; b.onclick = shareStand;
+  const go = q('#rSyGo'); if (go) go.onclick = () => q('#rSyC')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  qa('[data-mg]').forEach(x => { x.onclick = () => mergeName(x.dataset.mg); });
+  syShow();
+  q('#rBakIn').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) readStand(fs); }; }
 /* ---------- Abgleich ohne Server: Stand-Datei teilen / einlesen ---------- */
 function syncInfo() { const mine = Object.values(S.st || {}).filter(s => s[1] === (S.g.Name || '') && s[0] > (S.sent || '')).length;
   const oth = Object.entries(S.sy || {}).sort((a, b) => b[1].localeCompare(a[1])).map(([n, t]) => `${h(n || '?')} (${dtT(t)})`);
@@ -353,7 +444,7 @@ async function shareStand() {
   const t = nowIso(), nm = S.g.Name.replace(/[^\wäöüÄÖÜß-]+/g, '_');
   const o = { format: 'olreg-stand', baustelle: B.meta.id, von: S.g.Name, erstellt: t, ...S };
   await share(`OL-Stand_${B.meta.id}_${nm}_${t.slice(0, 16).replace(/[-:T]/g, '')}.json`, new Blob([JSON.stringify(o)], { type: 'application/json' }));
-  S.sent = t; save(); if (tab() === 'aus') renderAus(); }
+  S.sent = t; save(); if (tab() === 'cfg') renderCfg(); }
 function setVal(p, v, t) { const [a, b, c] = p.split('|'), dst = S[a]; if (!dst || !b) return false;
   if (c === undefined) { if (v != null) dst[b] = v; else delete dst[b]; }
   else { const tg = dst[b] ||= {}; if (v == null) delete tg[c]; else tg[c] = v; if (a === 'm' && (!tg.ts || tg.ts < t)) tg.ts = t; } return true; }
@@ -408,6 +499,8 @@ function gApply() { const g = gP(); let ch = false;
     (S.cf ||= {}).adm = { n: g.adm.n, h: g.adm.h }; stamp('cf|adm'); ch = true; }
   gLearn(S, S.al); if (ch) save(); }
 const admOf = () => S.cf?.adm || null;
+/* Ansicht nach Rolle (v57): Prüfer = als Admin angemeldet; ohne eingerichteten Admin sehen alle die Prüfer-Ansicht */
+const prf = () => !admOf() || isAdm();
 const isAdm = () => { const a = admOf(); if (!a) return false; if (S.g.admH && S.g.admH === a.h) return true; const g = gP(); return !!(g.admOn && g.adm?.h === a.h); };
 async function pinHash(pin, id = '*') { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('olreg-adm|' + id + '|' + pin));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -506,19 +599,26 @@ async function readStand(fs) { let n = 0, f0 = 0; const von = [];
 async function appVer() { try { const v = (await caches.keys()).map(k => +(k.match(/^ebs2-v(\d+)$/) || [])[1]).filter(n => n).sort((a, b) => a - b);
   return v.length ? `App-Version v${v[0]}${v.length > 1 ? ` · v${v[v.length - 1]} ist geladen – App neu starten` : ''}` : 'App-Version: unbekannt (ohne Offline-Speicher)'; } catch { return ''; } }
 function renderCfg() { const c = cfg(), i = (k, l, u) => `<label class="rf">${l}<span class="rrow"><input type="number" data-cfg="${k}" value="${c[k]}"> ${u}</span></label>`;
-  q('#r-cfg').innerHTML = `<div class="rcard rpad"><h3>Regelwerte</h3><div class="rgrid">${i('fh', 'Regel-FH', 'mm')}${i('sh', 'Regel-SH', 'mm')}${i('sl', 'Regel-b-Maß ±', 'mm')}</div>
+  const P = prf();
+  q('#r-cfg').innerHTML = `<h2 class="rcfgh">Mein Gerät</h2>
+    ${syncCardHtml()}
+    <div class="rcard rpad" id="rSyC"></div>
+    <div class="rcard rpad">${admCard()}</div>
+    <div class="rcard rpad"><h3>Daten auf diesem Gerät</h3><p class="rhint">${h(B.meta.name)} · erstellt ${h(B.meta.erstellt || '')}</p>
+    <p class="rrow"><button type="button" class="secbtn danger" id="rClr">Messwerte dieser Baustelle löschen</button><button type="button" class="secbtn danger" id="rDel">Baustelle vom Gerät entfernen</button></p></div>
+    <h2 class="rcfgh">Baustelle <span class="rtag">${P ? (isAdm() ? 'Prüfer' : 'kein Admin eingerichtet') : 'nur Prüfer'}</span></h2>
+    ${P ? `<div class="rcard rpad"><h3>Regelwerte</h3><div class="rgrid">${i('fh', 'Regel-FH', 'mm')}${i('sh', 'Regel-SH', 'mm')}${i('sl', 'Regel-b-Maß ±', 'mm')}</div>
     <p class="rhint">b-Maß von Gleismitte (0): Pfeil zum Mast = −, Pfeil vom Mast weg = +. Pfeil ohne Zahl = Regelmaß. Werte hier in mm, in der Erfassung FH/SH in m, b-Maß in cm.</p></div>
     <div class="rcard rpad"><h3>Toleranzen</h3><div class="rgrid">${i('tolFH', 'FH ±', 'mm')}${i('tolSL', 'b-Maß ±', 'mm')}${i('tolSH', 'SH ±', 'mm')}${i('tolAus', 'Auslegerstellung ±', 'mm')}${i('tolRS', 'Radspanner-Gewicht ±', 'mm')}</div>
     <p class="rhint">Auslegerstellung ±50 mm nach ${ebsTag('02.05.33', 'Ebs 02.05.33')}. Übrige Toleranzen mit den Abnahmewerten abgleichen.</p></div>
     <div class="rcard rpad"><h3>Temperaturdehnung</h3><div class="rgrid">${i('alpha', 'α (×10⁻⁶ /K)', '')}${i('tm', 'Mittelstellung bei', '°C')}${i('rsMitte', 'Radspanner a bei Tm', 'mm')}${i('rsUe', 'Radspanner Übersetzung 1:', '')}</div></div>
-    <div class="rcard rpad" id="rSyC"></div>
-    <div class="rcard rpad">${admCard()}</div>
-    <div class="rcard rpad"><h3>Baustelle</h3><p class="rhint">${h(B.meta.name)} · erstellt ${h(B.meta.erstellt || '')}<br>Quellen: ${(B.meta.quellen || []).map(h).join(' · ')}</p>
+    <div class="rcard rpad"><h3>Stammdaten</h3><p class="rhint">Quellen: ${(B.meta.quellen || []).map(h).join(' · ')}</p>
     <div id="rKorr"></div>
-    <p class="rrow"><button type="button" class="secbtn" id="rRst">Toleranzen auf Standard</button><button type="button" class="secbtn danger" id="rClr">Messwerte dieser Baustelle löschen</button><button type="button" class="secbtn danger" id="rDel">Baustelle vom Gerät entfernen</button></p></div>
+    <p class="rrow"><button type="button" class="secbtn" id="rRst">Toleranzen auf Standard</button></p></div>`
+    : `<div class="rcard rpad"><p class="rhint">Regelwerte, Toleranzen, Soll-Korrekturen und die Fertigmeldung sieht nur der Prüfer (oben „Als Admin anmelden“). Toleranzen: FH ±${c.tolFH} mm · b-Maß ±${c.tolSL} mm · SH ±${c.tolSH} mm · Auslegerstellung ±${c.tolAus} mm.</p></div>`}
     <p class="rhint rpad" id="rVer"></p>`;
-  renderKorr(); renderSync(); appVer().then(t => { const e = q('#rVer'); if (e) e.textContent = t; });
-  q('#rRst').onclick = () => { S.cfg = { ...DEF, ...(B.cfg || {}) }; save(); renderCfg(); };
+  if (P) renderKorr(); renderSync(); bindSyncCard(); appVer().then(t => { const e = q('#rVer'); if (e) e.textContent = t; });
+  const rst = q('#rRst'); if (rst) rst.onclick = () => { S.cfg = { ...DEF, ...(B.cfg || {}) }; save(); renderCfg(); };
   q('#rClr').onclick = () => { if (confirm('Alle Messwerte dieser Baustelle auf diesem Gerät löschen? Vorher „Sicherung speichern“!')) { S.m = {}; S.kw = {}; S.km = {}; save(); render(); } };
   q('#rDel').onclick = async () => { if (!confirm(`Baustelle „${B.meta.name}“ samt Messwerten von diesem Gerät entfernen?`)) return;
     await DB.del('baustellen', B.meta.id); await DB.del('mess', B.meta.id); B = null; await refreshList(); if (list[0]) await loadBs(list[0].id); else { head(); render(); } };
@@ -610,10 +710,11 @@ function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k)
   w.querySelector('#rKpT').textContent = `KW ${nr} · ${k.von} – ${k.bis}`;
   w.querySelector('#rKpS').textContent = `${k.name} · Bl. ${p.bl.join(', ')}${p.fehlt?.length ? ' · nicht im Plan: ' + p.fehlt.join(', ') : ''} · Mast antippen = Mastkarte`;
   w.hidden = false; const W = w.querySelector('#rKpW'); W.scrollLeft = 0; W.scrollTop = 0; }
-function goMast(id) { q('#rTabs button[data-t="stp"]')?.click(); const Q = q('#rQ'); Q.value = id; renderStp();
-  const d = q(`#r-stp details[data-m="${CSS.escape(id)}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
+function goMast(id) { openMast(id); }
 REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); if (lpb) { e.preventDefault(); showLp(lpb.dataset.lp); return; }
   const kpb = e.target.closest('[data-kwp]'); if (kpb) { e.preventDefault(); showKwPlan(kpb.dataset.kwp); return; }
+  const mpb = e.target.closest('[data-mp]'); if (mpb) { e.preventDefault(); openMast(mpb.dataset.mp); return; }
+  const lpq = e.target.closest('[data-lpq]'); if (lpq) { e.preventDefault(); showLp(lpq.dataset.lpq, 'qp'); return; }
   if (!B) return; const ct = e.target.closest('#rNameCh, #rAdm, [data-rq]');
   if (ct) { e.preventDefault(); if (ct.id === 'rNameCh') nameChange(); else if (ct.id === 'rAdm') admSetup(); else rqDo(ct.dataset.rq, ct.dataset.ok === '1'); return; }
   const ar = e.target.closest('[data-ar]');
@@ -731,10 +832,15 @@ function exportXlsx() {
 }
 
 /* ---------- Öffnen / Schließen ---------- */
-async function open() { REG.hidden = false; document.body.classList.add('regopen');
+async function open(want) { REG.hidden = false; document.body.classList.add('regopen');
   if (!REG.firstChild) { shell(); await refreshList(); let id = null; try { id = localStorage.getItem(LAST); } catch {}
-    if (id && list.some(b => b.id === id)) await loadBs(id); else if (list[0]) await loadBs(list[0].id); else { head(); render(); } } }
-function close() { REG.hidden = true; document.body.classList.remove('regopen'); }
+    if (want && list.some(b => b.id === want)) id = want;
+    if (id && list.some(b => b.id === id)) await loadBs(id); else if (list[0]) await loadBs(list[0].id); else { head(); render(); } }
+  else if (want && want !== B?.meta?.id && list.some(b => b.id === want)) await loadBs(want);
+  if (B) selTab('home'); }
+function close() { REG.hidden = true; document.body.classList.remove('regopen'); window.EBS_START?.show(); }
+/* für den Startbildschirm (start.js) */
+window.EBS_REG = { open, list: async () => { await refreshList(); return list.slice(); } };
 /* ---------- Online-Abgleich: Firebase Realtime Database (REST + Stream), Zugang NUR auf dem Gerät (localStorage) ----------
    Pfad /t/<Team-Code>/<Baustelle>/e/<Feld> = { v: Wert, t: Zeit, n: Name }. Regeln: nur /t/$code mit Code ≥ 20 Zeichen lesbar/schreibbar. */
 const SYK = 'ebs2.sync';
@@ -845,6 +951,6 @@ window.addEventListener('online', () => { olDist(true); syPush(); if (!ES || ES.
 setInterval(() => { if (B && syCfg()) syPush(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') olDist(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && B && syCfg()) { if (!ES || ES.readyState === 2) syConnect(); syPush(); } });
-document.getElementById('regBtn').onclick = open;
+document.getElementById('regBtn').onclick = () => open();
 window.OLREG = { open, close };
 })();

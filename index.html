@@ -28,8 +28,9 @@
       <input id="nq" type="text" inputmode="numeric" placeholder="Ebs-Nummer oder Gruppe" autocomplete="off" spellcheck="false" aria-label="Ebs-Nummer oder Gruppe">
       <button id="nqClear" type="button" hidden title="Nummer löschen" aria-label="Nummer löschen">✕</button>
     </div>
+    <button id="homeBtn" class="iconbtn" title="Startseite: Zeichnungen oder Baustellen" aria-label="Startseite">⌂</button>
     <button id="tocBtn" class="iconbtn" title="Inhalt wie im Zeichnungsverzeichnis (Lesezeichen)">Inhalt</button>
-    <button id="regBtn" class="iconbtn" title="Oberleitung regulieren (Baustellen, Messwerte, Fertigmeldung)"><span class="lg">Regulierung</span><span class="sm">Regul.</span></button>
+    <button id="regBtn" class="iconbtn" title="Oberleitung regulieren (Baustellen, Messwerte, Fertigmeldung)"><span class="lg">Baustellen</span><span class="sm">Baust.</span></button>
     <button id="dataBtn" class="iconbtn" title="Daten auf diesem Gerät" aria-label="Daten auf diesem Gerät">Daten</button>
   </div>
   <details id="filters">
@@ -52,6 +53,17 @@
   <div id="banner" hidden></div>
 </header>
 
+<section id="start" hidden>
+  <div class="stwrap">
+    <h1 class="sth">EBS 2026-10</h1>
+    <button type="button" class="sttile" id="stZ"><span class="stt">Zeichnungen</span><span class="stx">Ebs-Zeichnungswerk durchsuchen und anzeigen</span><span class="sthint" id="stZStat"></span></button>
+    <div class="sttile stb">
+      <button type="button" class="stbh" id="stB"><span class="stt">Baustellen</span><span class="stx">Regulierung · Bestücken · Ausrichten · Fertigmeldung</span></button>
+      <div class="stbl" id="stBs"></div>
+    </div>
+    <button type="button" class="linkbtn" id="stData">Daten auf diesem Gerät</button>
+  </div>
+</section>
 <section id="guide" hidden></section>
 <main id="list"></main>
 
@@ -183,5 +195,6 @@
 <script src="store.js"></script>
 <script src="app.js"></script>
 <script src="olreg.js"></script>
+<script src="start.js"></script>
 </body>
 </html>
