@@ -339,7 +339,6 @@ function renderAus() {
 function syncInfo() { const mine = Object.values(S.st || {}).filter(s => s[1] === (S.g.Name || '') && s[0] > (S.sent || '')).length;
   const oth = Object.entries(S.sy || {}).sort((a, b) => b[1].localeCompare(a[1])).map(([n, t]) => `${h(n || '?')} (${dtT(t)})`);
   const pr = {}; for (const [p, s] of Object.entries(S.st || {})) { if (/^(al|rq|cf)\|/.test(p) || !liveSt(p)) continue; const n = s[1] || '?', x = pr[n] ||= { c: 0, t: '' }; x.c++; if (s[0] > x.t) x.t = s[0]; }
-  for (const [n, t] of Object.entries(S.sy || {})) { const x = pr[n || '?'] ||= { c: 0, t: '' }; if (t > x.t) x.t = t; }
   const ga = gP().alle || {}; for (const n of [...Object.keys(ga), admOf()?.n, myN()]) { if (!n) continue; const k = nmOf(n); if (k && !pr[k]) pr[k] = { c: 0, t: '' }; }   // alle Prüfer aller Baustellen
   const isA = n => !!(admOf() && nmOf(n) === nmOf(admOf().n));
   const prL = Object.entries(pr).sort((a, b) => (isA(b[0]) - isA(a[0])) || (!!b[1].c - !!a[1].c) || b[1].t.localeCompare(a[1].t) || a[0].localeCompare(b[0], 'de')).map(([n, x]) => `<tr><td>${h(nmA(n))}${n === S.g.Name ? ' (du)' : ''}</td><td>${x.c}</td><td>${x.t ? dtT(x.t) : ''}</td><td>${isAdm() && n !== (S.g.Name || '') && (x.c || x.t) && Object.keys(pr).length > 1 ? `<button type="button" class="secbtn rmg" data-mg="${h(n === '?' ? '' : n)}" title="Einträge dieses Namens einem anderen Namen zuordnen (z. B. nach Namensänderung)">zusammenführen</button>` : ''}</td></tr>`).join('');
