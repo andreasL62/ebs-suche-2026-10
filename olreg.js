@@ -47,7 +47,9 @@ const dtT = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2
 const whoT = s => s ? `${nmA(s[1] || '?')} ${dtT(s[0])}` : '';
 // Admin-Name mit ★ kennzeichnen (Admin = cf|adm.n, auch nach Namensänderung über al|)
 const nmA = n => n && S?.cf?.adm && nmOf(n) === nmOf(S.cf.adm.n) ? n + ' ★' : n;
-function lastOf(pre) { let b = null; for (const p in S.st || {}) if (p.startsWith(pre) && (!b || S.st[p][0] > b[0])) b = S.st[p]; return b; }
+/* Stempel zählt nur, solange der Wert noch steht: zurückgenommener Haken / gelöschter Wert = kein Eintrag mehr */
+const liveSt = p => { const v = valOf(p); return !(v == null || v === false || v === ''); };
+function lastOf(pre) { let b = null; for (const p in S.st || {}) if (p.startsWith(pre) && liveSt(p) && (!b || S.st[p][0] > b[0])) b = S.st[p]; return b; }
 const cfg = () => S.cfg;
 const T = () => num(S.g.T);
 const mast = id => B.maste.find(m => m.id === id);
@@ -336,7 +338,7 @@ function renderAus() {
 /* ---------- Abgleich ohne Server: Stand-Datei teilen / einlesen ---------- */
 function syncInfo() { const mine = Object.values(S.st || {}).filter(s => s[1] === (S.g.Name || '') && s[0] > (S.sent || '')).length;
   const oth = Object.entries(S.sy || {}).sort((a, b) => b[1].localeCompare(a[1])).map(([n, t]) => `${h(n || '?')} (${dtT(t)})`);
-  const pr = {}; for (const [p, s] of Object.entries(S.st || {})) { if (/^(al|rq|cf)\|/.test(p)) continue; const n = s[1] || '?', x = pr[n] ||= { c: 0, t: '' }; x.c++; if (s[0] > x.t) x.t = s[0]; }
+  const pr = {}; for (const [p, s] of Object.entries(S.st || {})) { if (/^(al|rq|cf)\|/.test(p) || !liveSt(p)) continue; const n = s[1] || '?', x = pr[n] ||= { c: 0, t: '' }; x.c++; if (s[0] > x.t) x.t = s[0]; }
   for (const [n, t] of Object.entries(S.sy || {})) { const x = pr[n || '?'] ||= { c: 0, t: '' }; if (t > x.t) x.t = t; }
   const ga = gP().alle || {}; for (const n of [...Object.keys(ga), admOf()?.n, myN()]) { if (!n) continue; const k = nmOf(n); if (k && !pr[k]) pr[k] = { c: 0, t: '' }; }   // alle Prüfer aller Baustellen
   const isA = n => !!(admOf() && nmOf(n) === nmOf(admOf().n));
