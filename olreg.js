@@ -163,6 +163,7 @@ function shell() {
     </div>
     </div>
     <nav class="rtabs" id="rTabs"><button data-t="stp" class="on"><span class="rlg">Stützpunkte</span><span class="rsm">Stp</span></button><button data-t="kw"><span class="rlg">Kettenwerke</span><span class="rsm">KW</span></button><button data-t="ar"><span class="rlg">Ausrichtung</span><span class="rsm">Ausr.</span></button><button data-t="be"><span class="rlg">Bestücken</span><span class="rsm">Best.</span></button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meldung</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav>
+    <button type="button" class="rgrip" id="rGrip" aria-label="Kopfzeilen ein- oder ausklappen" title="Baustelle, Kettenwerk und Temperatur ein-/ausklappen"></button>
   </div>
   <div class="rmain"><section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
   q('#rClose').onclick = close;
@@ -178,9 +179,10 @@ function shell() {
      nur die Reiter bleiben; beim Zurückziehen nach oben kommen sie wieder. */
   const mn = q('.rmain'), co = q('.rcoll'); let lastY = 0, lock = 0;
   const hide = on => { if (REG.classList.contains('rhid') === on) return; REG.classList.toggle('rhid', on); lock = Date.now() + 350; };
+  q('#rGrip').onclick = () => { if (!REG.classList.contains('rhid')) { document.activeElement?.blur?.(); q('#rMore').hidden = true; } hide(!REG.classList.contains('rhid')); lastY = mn.scrollTop; };
   mn.addEventListener('scroll', () => { const y = mn.scrollTop, dy = y - lastY;
     if (Date.now() < lock) { lastY = y; return; }
-    if (y < 30) hide(false);
+    if (y < 30 && dy < 0) hide(false);
     else if (dy > 12 && !co.contains(document.activeElement) && q('#rMore').hidden) hide(true);
     else if (dy < -24) hide(false);
     if (Math.abs(dy) > 12 || y < 30) lastY = y; }, { passive: true });
