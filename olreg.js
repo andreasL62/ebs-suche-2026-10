@@ -142,6 +142,7 @@ function shell() {
   REG.innerHTML = `
   <div class="rhead">
     <nav class="modesw" aria-label="Bereich"><button type="button" id="rClose" title="Zur EBS-Suche">EBS-Suche</button><button type="button" class="on" aria-current="page">Regulieren</button></nav>
+    <div class="rcoll">
     <div class="rrow1"><span id="rSyD" class="rsyd" hidden></span>
       <select id="rBs" aria-label="Baustelle"></select>
       <button type="button" class="iconbtn" id="rMoreB" title="Datum, Prüfer, Import" aria-expanded="false">⋯</button></div>
@@ -160,6 +161,7 @@ function shell() {
       <input id="rQ" type="search" placeholder="Mast suchen" aria-label="Suche">
       <select id="rFlt" aria-label="Filter"><option value="">alle</option><option value="open">offen</option><option value="nok">außer Tol.</option><option value="ok">i.O.</option></select>
     </div>
+    </div>
     <nav class="rtabs" id="rTabs"><button data-t="stp" class="on"><span class="rlg">Stützpunkte</span><span class="rsm">Stp</span></button><button data-t="kw"><span class="rlg">Kettenwerke</span><span class="rsm">KW</span></button><button data-t="ar"><span class="rlg">Ausrichtung</span><span class="rsm">Ausr.</span></button><button data-t="be"><span class="rlg">Bestücken</span><span class="rsm">Best.</span></button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meldung</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav>
   </div>
   <div class="rmain"><section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
@@ -172,6 +174,16 @@ function shell() {
   q('#rKwP').onclick = () => showKwPlan(kwSel());
   q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
   q('#rFlt').onchange = renderStp;
+  /* Beim Hochscrollen der Liste verschwinden Baustelle, Kettenwerk, Temperatur/Suche hinter dem Umschalter,
+     nur die Reiter bleiben; beim Zurückziehen nach oben kommen sie wieder. */
+  const mn = q('.rmain'), co = q('.rcoll'); let lastY = 0, lock = 0;
+  const hide = on => { if (REG.classList.contains('rhid') === on) return; REG.classList.toggle('rhid', on); lock = Date.now() + 350; };
+  mn.addEventListener('scroll', () => { const y = mn.scrollTop, dy = y - lastY;
+    if (Date.now() < lock) { lastY = y; return; }
+    if (y < 30) hide(false);
+    else if (dy > 12 && !co.contains(document.activeElement) && q('#rMore').hidden) hide(true);
+    else if (dy < -24) hide(false);
+    if (Math.abs(dy) > 12 || y < 30) lastY = y; }, { passive: true });
 }
 const tab = () => q('#rTabs button.on').dataset.t;
 function render() { if (!B) return renderEmpty(); ['stp', 'kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = t !== tab());

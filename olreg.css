@@ -175,3 +175,7 @@ body.regopen { overflow: hidden; }
 #rKp.rganz .rkpi { height: auto; width: 100%; }
 #rKp .rkpm { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 0; background: transparent; cursor: pointer; padding: 0; }
 #rKp .rkpm:focus-visible, #rKp .rkpm:hover { background: rgba(200, 0, 200, .18); }
+/* Kopf einklappen beim Scrollen: nur Umschalter und Reiter bleiben */
+#reg .rcoll { max-height: 70vh; overflow: hidden; transition: max-height .25s ease, opacity .2s ease; }
+#reg.rhid .rcoll { max-height: 0; opacity: 0; pointer-events: none; }
+#reg.rhid .modesw { margin-bottom: 0; }
