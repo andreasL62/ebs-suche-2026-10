@@ -270,6 +270,16 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padd
 #updBar > span { flex: 1 1 auto; min-width: 0; line-height: 1.25; }
 #updLater { flex: none; height: 34px; width: 30px; border: 0; background: none; color: var(--accent-ink); font-size: 15px; cursor: pointer; }
 
+/* Umschalter EBS-Suche / Regulieren (in beiden Köpfen gleich) und Reiter der EBS-Suche */
+.modesw { display: flex; max-width: 980px; margin: 0 auto 8px; border: 1px solid var(--accent); border-radius: 12px; overflow: hidden; }
+.modesw button { flex: 1; border: 0; background: var(--bg); color: var(--text); padding: 9px 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.modesw button + button { border-left: 1px solid var(--accent); }
+.modesw button.on { background: var(--accent); color: var(--accent-ink); cursor: default; }
+.etabs { display: flex; gap: 4px; max-width: 980px; margin: 0 auto 8px; overflow-x: auto; }
+.etabs button { border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 6px 14px; border-radius: 16px; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.etabs button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+#reg .modesw { margin-bottom: 8px; }
+
 /* Knöpfe Inhalt/Regulierung/Daten in der Ebs-Nummer-Zeile, Textsuche hat die volle Breite */
 .iconbtn .sm { display: none; }
 @media (max-width: 600px) {

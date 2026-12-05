@@ -141,7 +141,8 @@ function openEbs(nr) {
 function shell() {
   REG.innerHTML = `
   <div class="rhead">
-    <div class="rrow1"><button type="button" class="iconbtn" id="rClose" title="Zurück zur Suche">←</button><b class="rtitle">OL-Regulierung</b><span id="rSyD" class="rsyd" hidden></span>
+    <nav class="modesw" aria-label="Bereich"><button type="button" id="rClose" title="Zur EBS-Suche">EBS-Suche</button><button type="button" class="on" aria-current="page">Regulieren</button></nav>
+    <div class="rrow1"><span id="rSyD" class="rsyd" hidden></span>
       <select id="rBs" aria-label="Baustelle"></select>
       <button type="button" class="iconbtn" id="rMoreB" title="Datum, Prüfer, Import" aria-expanded="false">⋯</button></div>
     <div class="rmore" id="rMore" hidden>
@@ -732,10 +733,12 @@ function exportXlsx() {
 }
 
 /* ---------- Öffnen / Schließen ---------- */
-async function open() { REG.hidden = false; document.body.classList.add('regopen');
+/* Gewählter Bereich (EBS-Suche / Regulieren) bleibt beim nächsten Start erhalten */
+const MODE = 'ebs2.mode', setMode = m => { try { localStorage.setItem(MODE, m); } catch {} };
+async function open() { REG.hidden = false; document.body.classList.add('regopen'); setMode('reg');
   if (!REG.firstChild) { shell(); await refreshList(); let id = null; try { id = localStorage.getItem(LAST); } catch {}
     if (id && list.some(b => b.id === id)) await loadBs(id); else if (list[0]) await loadBs(list[0].id); else { head(); render(); } } }
-function close() { REG.hidden = true; document.body.classList.remove('regopen'); }
+function close() { REG.hidden = true; document.body.classList.remove('regopen'); setMode('ebs'); }
 /* ---------- Online-Abgleich: Firebase Realtime Database (REST + Stream), Zugang NUR auf dem Gerät (localStorage) ----------
    Pfad /t/<Team-Code>/<Baustelle>/e/<Feld> = { v: Wert, t: Zeit, n: Name }. Regeln: nur /t/$code mit Code ≥ 20 Zeichen lesbar/schreibbar. */
 const SYK = 'ebs2.sync';
@@ -847,5 +850,7 @@ setInterval(() => { if (B && syCfg()) syPush(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') olDist(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && B && syCfg()) { if (!ES || ES.readyState === 2) syConnect(); syPush(); } });
 document.getElementById('regBtn').onclick = open;
+document.getElementById('eSearch').onclick = () => document.getElementById('q').focus();
 window.OLREG = { open, close };
+try { if (localStorage.getItem(MODE) === 'reg') open(); } catch {}
 })();

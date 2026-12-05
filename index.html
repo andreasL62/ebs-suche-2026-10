@@ -17,6 +17,8 @@
 </head>
 <body>
 <header class="bar">
+  <nav class="modesw" aria-label="Bereich"><button type="button" class="on" aria-current="page">EBS-Suche</button><button type="button" id="regBtn" title="Oberleitung regulieren (Baustellen, Messwerte, Fertigmeldung)">Regulieren</button></nav>
+  <nav class="etabs" aria-label="EBS-Suche"><button type="button" class="on" id="eSearch">Suche</button><button type="button" id="tocBtn" title="Inhalt wie im Zeichnungsverzeichnis (Lesezeichen)">Inhalt</button><button type="button" id="dataBtn" title="Daten auf diesem Gerät">Daten</button></nav>
   <div class="searchrow">
     <div class="qwrap">
       <input id="q" type="search" placeholder="Suchen, z. B.  trafo 110kv feld" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Suchbegriffe">
@@ -28,9 +30,6 @@
       <input id="nq" type="text" inputmode="numeric" placeholder="Ebs-Nummer oder Gruppe" autocomplete="off" spellcheck="false" aria-label="Ebs-Nummer oder Gruppe">
       <button id="nqClear" type="button" hidden title="Nummer löschen" aria-label="Nummer löschen">✕</button>
     </div>
-    <button id="tocBtn" class="iconbtn" title="Inhalt wie im Zeichnungsverzeichnis (Lesezeichen)">Inhalt</button>
-    <button id="regBtn" class="iconbtn" title="Oberleitung regulieren (Baustellen, Messwerte, Fertigmeldung)"><span class="lg">Regulierung</span><span class="sm">Regul.</span></button>
-    <button id="dataBtn" class="iconbtn" title="Daten auf diesem Gerät" aria-label="Daten auf diesem Gerät">Daten</button>
   </div>
   <details id="filters">
     <summary id="filterSum">Filter</summary>
