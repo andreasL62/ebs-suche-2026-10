@@ -175,17 +175,8 @@ function shell() {
   q('#rKwP').onclick = () => showKwPlan(kwSel());
   q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
   q('#rFlt').onchange = renderStp;
-  /* Beim Hochscrollen der Liste verschwinden Baustelle, Kettenwerk, Temperatur/Suche hinter dem Umschalter,
-     nur die Reiter bleiben; beim Zurückziehen nach oben kommen sie wieder. */
-  const mn = q('.rmain'), co = q('.rcoll'); let lastY = 0, lock = 0;
-  const hide = on => { if (REG.classList.contains('rhid') === on) return; REG.classList.toggle('rhid', on); lock = Date.now() + 350; };
-  q('#rGrip').onclick = () => { if (!REG.classList.contains('rhid')) { document.activeElement?.blur?.(); q('#rMore').hidden = true; } hide(!REG.classList.contains('rhid')); lastY = mn.scrollTop; };
-  mn.addEventListener('scroll', () => { const y = mn.scrollTop, dy = y - lastY;
-    if (Date.now() < lock) { lastY = y; return; }
-    if (y < 30 && dy < 0) hide(false);
-    else if (dy > 12 && !co.contains(document.activeElement) && q('#rMore').hidden) hide(true);
-    else if (dy < -24) hide(false);
-    if (Math.abs(dy) > 12 || y < 30) lastY = y; }, { passive: true });
+/* Griff-Strich unter den Reitern: Baustelle, Kettenwerk, Temperatur/Suche ein-/ausklappen (nur per Antippen, nicht beim Scrollen) */
+  q('#rGrip').onclick = () => { const on = !REG.classList.contains('rhid'); if (on) { document.activeElement?.blur?.(); q('#rMore').hidden = true; } REG.classList.toggle('rhid', on); };
 }
 const tab = () => q('#rTabs button.on').dataset.t;
 function render() { if (!B) return renderEmpty(); ['stp', 'kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = t !== tab());
