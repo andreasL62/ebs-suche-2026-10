@@ -304,3 +304,10 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padd
 #setupBar { position: sticky; top: 0; z-index: 1; }
 #setupBar[hidden] { display: none; }
 .meta .sortlbl[hidden] { display: none; }
+/* Inhalt/Daten/Filter offen: beide Knopfreihen bleiben oben stehen, die Seite beginnt darunter */
+body.ovl .bar .searchrow, body.ovl .bar .meta, body.ovl #banner { display: none; }
+body.ovl #toc, body.ovl #setup, body.ovl #filters[open] { top: var(--hdr, 0px); }
+body.ovl .tocbar { padding-top: 10px; }
+#filters[open] > .tocbar, #setupBar { display: none !important; }
+#tocClose[hidden] { display: none; }
+.etabs button.sel { border-color: var(--accent); color: var(--accent); font-weight: 600; }

@@ -482,7 +482,8 @@ function helpEl() {
     <li>Groß/klein und Umlaute sind egal: <code>pruefung</code> = <code>Prüfung</code>.</li>
     <li><code>-wort</code> schließt Seiten mit diesem Begriff aus.</li>
     <li><code>"genaue folge"</code> sucht eine feste Wortfolge.</li>
-    <li><b>Unscharf</b> (Standard): findet auch Wörter mit Lesefehlern aus der Texterkennung, z. B. „nnchgespannt“ bei <code>nachgespannt</code>. Exakte Treffer stehen oben.</li>
+    <li><b>Ähnlich</b> (Standard): findet auch Wörter mit Lesefehlern aus der Texterkennung, z. B. „nnchgespannt“ bei <code>nachgespannt</code>. Exakte Treffer stehen oben. Antippen schaltet auf <b>Exakt</b> (nur genau geschriebene Wörter) und zurück.</li>
+    <li><b>Beste ↓</b>: Seiten mit den meisten und besten Treffern zuerst. Antippen schaltet auf <b>Seite ↓</b>: Treffer in der Reihenfolge der PDF-Seiten.</li>
     <li><b>Ebs-Nummernfeld</b> (zweites Feld): Ziffer für Ziffer eingeben – nach jeder Ziffer zeigt die Auswahl, welche Hauptgruppen, Nebengruppen und Zeichnungen in Frage kommen; antippen übernimmt die Ziffer. Mit Suchbegriffen kombinierbar, z. B. Nummer <code>10.01</code> + Text <code>klemme</code>.</li>
     <li>Im Textfeld gefundene Ebs-Nummern wie <code>05.71.32</code> finden auch Blätter, die darauf verweisen.</li>
     <li><b>Inhalt</b>: wie die Lesezeichen der PDF – Ebs-Hauptgruppen → Gruppe → Blatt, außerdem Re 250 NBS, Technische Mitteilungen, Technische Freigaben, Montageanleitungen, Ebgw u. a.</li>
@@ -1046,6 +1047,7 @@ function openToc() {
   renderToc();
 }
 function closeToc() { $('toc').hidden = true; document.body.classList.remove('viewing'); }
+const tocUp = () => { $('tocClose').hidden = !T.path.length; };   // ← nur zum Hochgehen im Lesezeichenbaum
 function tocRow(main, sub, count, onClick, extra = '') {
   const b = clickBox('tocrow');
   b.innerHTML = `<span class="tmain">${main}</span>${count != null ? `<span class="tcount">${count}</span>` : ''}`
@@ -1060,7 +1062,7 @@ function nodeStart(k) {                     // erste Seite eines Lesezeichens (Z
 function renderToc() {
   const list = $('tocList'); list.textContent = '';
   const cur = T.path.length ? T.path[T.path.length - 1] : -1;
-  $('tocPath').textContent = cur < 0 ? 'Inhalt' : S.toc[cur][1];
+  $('tocPath').textContent = cur < 0 ? 'Inhalt' : S.toc[cur][1]; tocUp();
   const n = activeFilters();
   if (n) list.insertAdjacentHTML('beforeend', `<div class="tocnote">${n} Filter aktiv – ausgeblendete Blätter fehlen hier.</div>`);
   const kids = children(cur).filter(k => S.toc[k][2] > 0);
@@ -1085,7 +1087,7 @@ function renderToc() {
   });
   if (!list.querySelector('.tocrow')) list.insertAdjacentHTML('beforeend', '<div class="empty">Keine Einträge (Filter prüfen).</div>');
 }
-$('tocBtn').onclick = openToc;
+$('tocBtn').onclick = () => { closeViews('toc'); openToc(); };
 $('tocClose').onclick = () => {
   if (T.path.length) { T.path.pop(); renderToc(); }
   else if (history.state?.toc) history.back(); else closeToc();
@@ -1528,7 +1530,7 @@ async function boot() {
   checkUpdate();
   setTimeout(() => distCheck(true), 3000);
 }
-$('dataBtn').onclick = () => showSetup();
+$('dataBtn').onclick = () => { closeViews('data'); showSetup(); };
 
 /* Freigabe-Link zum OneDrive-Ordner (PDF, ebs-daten.bin, *.olreg) – nur auf diesem Gerät gespeichert, nie im Code */
 const LINK_KEY = 'ebs2.shareLink';
@@ -1541,11 +1543,30 @@ $('shareLink').addEventListener('input', e => { const v = e.target.value.trim();
 $('setupClose').onclick = () => { $('setup').hidden = true; };
 $('setupBack').onclick = () => $('setupClose').click();
 /* Knopfreihe im Kopf: Filter als eigene Seite mit ← oben, Sortierung und Unscharf als Umschalter */
-$('filterBtn').onclick = () => { $('filters').open = true; $('filters').scrollTop = 0; };
+/* Inhalt, Daten, Filter öffnen unter den beiden Knopfreihen (die bleiben stehen, kein Zurück nötig);
+   „Suche“ schließt sie wieder. Welche Seite offen ist, ergibt sich aus #toc/#setup/#filters. */
+function syncView() {
+  const v = !$('toc').hidden ? 'toc' : !$('setup').hidden ? 'data' : $('filters').open ? 'filter' : 'search';
+  document.body.classList.toggle('ovl', v !== 'search');
+  for (const [b, w] of [['eSearch', 'search'], ['tocBtn', 'toc'], ['dataBtn', 'data']]) $(b).classList.toggle('on', v === w);
+  $('filterBtn').classList.toggle('sel', v === 'filter');
+  document.documentElement.style.setProperty('--hdr', Math.round(document.querySelector('header.bar').getBoundingClientRect().bottom) + 'px');
+}
+new MutationObserver(syncView).observe($('toc'), { attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(syncView).observe($('setup'), { attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(syncView).observe($('filters'), { attributes: true, attributeFilter: ['open'] });
+window.addEventListener('resize', syncView);
+function closeViews(keep) {
+  if (keep !== 'toc' && !$('toc').hidden) { T.path = []; if (history.state?.toc) history.back(); else closeToc(); }
+  if (keep !== 'data' && S.pages.length) $('setup').hidden = true;
+  if (keep !== 'filter') $('filters').open = false;
+}
+$('eSearch').addEventListener('click', () => closeViews());
+$('filterBtn').onclick = () => { closeViews('filter'); $('filters').open = true; $('filters').scrollTop = 0; };
 $('filterBack').onclick = () => { $('filters').open = false; };
-const sortLbl = () => { $('sortBtn').textContent = el.sort.value === 'page' ? 'Seitenfolge' : 'Relevanz'; };
+const sortLbl = () => { $('sortBtn').textContent = el.sort.value === 'page' ? 'Seite ↓' : 'Beste ↓'; };
 $('sortBtn').onclick = () => { el.sort.value = el.sort.value === 'page' ? 'rel' : 'page'; sortLbl(); el.sort.dispatchEvent(new Event('change')); };
-const fuzzyLbl = () => $('fuzzyBtn').classList.toggle('on', $('fuzzy').checked);
+const fuzzyLbl = () => { $('fuzzyBtn').textContent = $('fuzzy').checked ? 'Ähnlich' : 'Exakt'; };
 $('fuzzyBtn').onclick = () => { $('fuzzy').checked = !$('fuzzy').checked; fuzzyLbl(); $('fuzzy').dispatchEvent(new Event('change')); };
 $('fromPc').onclick = loadFromPc;
 $('pick').onchange = e => importPicked(e.target.files);
@@ -1579,3 +1600,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 }
 $('updGo').onclick = () => location.reload();
 $('updLater').onclick = () => { $('updBar').hidden = true; };
+syncView();
