@@ -300,7 +300,7 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padd
 #filters > .tocbar { display: none; }
 #filters[open] { position: fixed; inset: 0; z-index: 20; max-width: none; margin: 0; background: var(--bg); overflow: auto; font-size: 15px; }
 #filters[open] > .tocbar { display: flex; position: sticky; top: 0; z-index: 1; }
-#filters[open] .fbody { max-width: 980px; margin: 0 auto; padding: 12px 16px 24px; }
+#filters[open] .fbody { max-width: 980px; max-height: none; overflow: visible; margin: 0 auto; padding: 12px 16px calc(24px + env(safe-area-inset-bottom)); }
 #setupBar { position: sticky; top: 0; z-index: 1; }
 #setupBar[hidden] { display: none; }
 .meta .sortlbl[hidden] { display: none; }
