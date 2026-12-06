@@ -312,3 +312,6 @@ body.ovl .tocbar { padding-top: 10px; }
 #tocClose[hidden] { display: none; }
 .etabs button.sel { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 #toc > .tocbar[hidden] { display: none; }
+
+/* Daten: Button "Zur Suche" entfällt (Tab-Leiste reicht) */
+#setupClose { display: none !important; }
