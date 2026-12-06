@@ -1022,8 +1022,13 @@ function children(k) {
   if (!S.tocKids || S.tocKids.src !== S.toc) {
     S.tocKids = new Map(); S.tocKids.src = S.toc;
     S.tocNotes = new Map();
+    // Verweis-Lesezeichen unter einem Ebs-Blatt (z. B. „TM 01 / 1999“ unter Ebs 10.01.02), das auf eine Seite
+    // außerhalb des Blatts zeigt: nur Hinweis, sonst würde das Blatt im Inhalt als Ordner erscheinen
+    const endOf = p => { for (let j = p + 1; j < S.toc.length; j++) if (S.toc[j][0] <= S.toc[p][0]) return S.toc[j][2]; return Infinity; };
+    const isRef = n => { const P = S.toc[n[3]]; if (!P || !/^Ebs \d\d\.\d\d\.\d/.test(P[1])) return false;
+      return n[2] < P[2] || n[2] >= Math.max(endOf(n[3]), P[2] + 1); };
     S.toc.forEach((n, i) => {
-      const m = n[4] ? S.tocNotes : S.tocKids;           // n[4]: Hinweis wie „ersetzt durch Ebs …“
+      const m = n[4] || isRef(n) ? S.tocNotes : S.tocKids;  // n[4]: Hinweis wie „ersetzt durch Ebs …“
       if (!m.has(n[3])) m.set(n[3], []);
       m.get(n[3]).push(i);
     });
