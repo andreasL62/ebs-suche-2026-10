@@ -192,3 +192,28 @@ body.regopen { overflow: hidden; }
 #reg .rmain > .rdev { max-width: 1100px; margin: 0 auto 8px; }
 #reg .rdev[hidden] { display: none; }
 #reg .rdev .rbar { margin-top: 0; }
+/* Ausrichtung: Tabelle passt immer in die Breite, Seite lässt sich nicht seitlich verschieben */
+#reg #r-ar { overflow-x: hidden; touch-action: pan-y; }
+#reg .rmain { overscroll-behavior-x: none; }
+@media (max-width: 420px) {
+  #reg table.rart { font-size: 14px; }
+  #reg table.rart th, #reg table.rart td { padding: 6px 2px; }
+  #reg table.rart th { font-size: 12px; }
+  #reg table.rart .rwho { width: 40px; font-size: 9px; }
+}
+/* Ausrichtung: feste Spaltenanteile – die Tabelle passt sich jeder Bildschirmbreite an (iPhone mini bis Pro Max, PC) */
+#reg table.rart { table-layout: fixed; }
+#reg table.rart th:nth-child(1) { width: 26%; }
+#reg table.rart th:nth-child(2) { width: 10%; }
+#reg table.rart th:nth-child(n+3):nth-child(-n+6) { width: 13%; }
+#reg table.rart th:nth-child(7) { width: 12%; }
+#reg table.rart th, #reg table.rart td { overflow: hidden; text-overflow: ellipsis; }
+#reg table.rart td.rarm { overflow-wrap: anywhere; }
+#reg table.rart .rwho { width: auto; max-width: 100%; }
+#reg .rmain { overflow-x: hidden; }
+@media (max-width: 380px) {
+  #reg table.rart th:nth-child(1) { width: 22%; }
+  #reg table.rart th:nth-child(2) { width: 12%; }
+  #reg table.rart th:nth-child(7) { width: 14%; }
+  #reg table.rart th { font-size: 11px; }
+}
