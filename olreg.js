@@ -484,7 +484,8 @@ function admCard() { const a = admOf();
   return `<h3>Admin</h3><p class="rhint">${a ? (isAdm() ? `<b>Du bist Admin</b> (${h(a.n)} ★). Du gibst Namensänderungen frei (Reiter Meldung) und darfst auch fremde Haken entfernen.`
     : `Admin: <b>${h(a.n)} ★</b>. Namen ändern nur mit seiner Freigabe; Haken entfernen nur die eigenen.`)
     : 'Noch kein Admin. Wer Admin wird, gibt Namensänderungen frei und darf fremde Haken entfernen. Die anderen dürfen nur ihre eigenen Haken entfernen.'}</p>
-    <p class="rrow"><button type="button" class="secbtn" id="rAdm">${a ? (isAdm() ? 'Admin abmelden' : 'Als Admin anmelden (PIN)') : 'Admin einrichten'}</button></p>`; }
+    <p class="rrow"><button type="button" class="secbtn" id="rAdm">${a ? (isAdm() ? 'Admin abmelden' : 'Als Admin anmelden (PIN)') : 'Admin einrichten'}</button></p>`
+    + (isAdm() && syCfg() ? `<h3>Geräte der Kollegen</h3><div id="rOn"><p class="rhint">lädt …</p></div><p class="rrow"><button type="button" class="secbtn" id="rOnR">Aktualisieren</button></p>` : ''); }
 /* Haken: Pfad des Kontrollkästchens; Entfernen nur durch den, der ihn gesetzt hat, oder den Admin */
 function tickPath(t) { if (t.type !== 'checkbox') return null; if (t.dataset.beok) return 'be|' + t.dataset.beok; if (t.dataset.arok) return 'ar|' + t.dataset.arok;
   const st = t.closest('.rstp'); if (st && t.dataset.f) return 'm|' + st.dataset.key + '|' + t.dataset.f;
@@ -524,7 +525,7 @@ function renderCfg() { const c = cfg(), i = (k, l, u) => `<label class="rf">${l}
     <div id="rKorr"></div>
     <p class="rrow"><button type="button" class="secbtn" id="rRst">Toleranzen auf Standard</button><button type="button" class="secbtn danger" id="rClr">Messwerte dieser Baustelle löschen</button><button type="button" class="secbtn danger" id="rDel">Baustelle vom Gerät entfernen</button></p></div>
     <p class="rhint rpad" id="rVer"></p>`;
-  renderKorr(); renderSync(); appVer().then(t => { const e = q('#rVer'); if (e) e.textContent = t; });
+  renderKorr(); renderSync(); renderOn(); appVer().then(t => { const e = q('#rVer'); if (e) e.textContent = t; });
   q('#rRst').onclick = () => { S.cfg = { ...DEF, ...(B.cfg || {}) }; save(); renderCfg(); };
   q('#rClr').onclick = () => { if (confirm('Alle Messwerte dieser Baustelle auf diesem Gerät löschen? Vorher „Sicherung speichern“!')) { S.m = {}; S.kw = {}; S.km = {}; save(); render(); } };
   q('#rDel').onclick = async () => { if (!confirm(`Baustelle „${B.meta.name}“ samt Messwerten von diesem Gerät entfernen?`)) return;
@@ -850,6 +851,33 @@ async function olDist(force) {
   finally { odRun = false; }
 }
 setTimeout(() => olDist(true), 4000);
+/* Anwesenheit (nur mit Online-Abgleich): jedes Gerät meldet Name, laufende App-Version und Zeit nach
+   /t/<Team-Code>/_on/<Geräte-Id>; der Admin sieht unter ⚙ die Liste. Keine Standortdaten. */
+const DIDK = 'ebs2.did';
+const devId = () => { try { let d = localStorage.getItem(DIDK); if (!d) { d = syCode().slice(0, 12); localStorage.setItem(DIDK, d); } return d; } catch { return 'unbekannt'; } };
+const runVer = (async () => { try { const v = (await caches.keys()).map(k => +(k.match(/^ebs2-v(\d+)$/) || [])[1]).filter(n => n);
+  return v.length ? Math.min(...v) : 0; } catch { return 0; } })();   // beim Start: älteste Cache-Version = laufender Code
+const devTyp = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(u) ? 'Android' : 'PC'; };
+const onBase = () => { const c = syCfg(); return c ? `${c.url.replace(/\/+$/, '')}/t/${encodeURIComponent(c.code)}/_on` : null; };
+async function onPing() { const u = onBase(); if (!u || document.visibilityState !== 'visible' || !navigator.onLine) return;
+  const n = (S && S.g && S.g.Name) || gP().name || ''; if (n && gP().name !== n) gPset(g => { g.name = n; });
+  const body = { n, v: await runVer, t: Date.now(), d: devTyp(), b: B ? B.meta.name : '' };
+  try { await fetch(`${u}/${devId()}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch {} }
+async function renderOn() { const el = q('#rOn'); if (!el) return; const btn = q('#rOnR'); if (btn) btn.onclick = () => { el.innerHTML = '<p class="rhint">lädt …</p>'; onPing().then(renderOn); };
+  let o = null; try { const r = await fetch(onBase() + '.json'); if (r.ok) o = await r.json(); } catch {}
+  if (!q('#rOn')) return;
+  if (!o || !Object.keys(o).length) { el.innerHTML = '<p class="rhint">Keine Daten – offline oder noch kein Gerät gemeldet.</p>'; return; }
+  const L = Object.entries(o).map(([id, x]) => ({ id, ...x })).filter(x => x.t).sort((a, b) => b.t - a.t);
+  const top = Math.max(await runVer, ...L.map(x => +x.v || 0)), now = Date.now();
+  const ago = t => { const m = Math.round((now - t) / 60000); return m < 60 ? `vor ${m} Min.` : m < 2880 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tagen`; };
+  el.innerHTML = `<p class="rhint">Online = App in den letzten 5 Minuten offen. Version mit ✓ = neueste (v${top}). Nur Geräte mit eingerichtetem Online-Abgleich.</p>
+    <table class="rart"><thead><tr><th>Name</th><th>Gerät</th><th>Version</th><th>Zuletzt</th></tr></thead><tbody>${L.map(x => {
+      const on = now - x.t < 5 * 60000, cur = +x.v >= top;
+      return `<tr><td>${h(x.n ? nmA(x.n) : '(ohne Namen)')}${x.id === devId() ? ' (dieses Gerät)' : ''}${x.b ? `<br><span class="rhint">${h(x.b)}</span>` : ''}</td><td>${h(x.d || '')}</td>
+        <td class="rd ${cur ? 'ok' : 'nok'}">${x.v ? 'v' + x.v : '?'} ${cur ? '✓' : '⚠ alt'}</td><td class="rd ${on ? 'ok' : ''}">${on ? '● online' : ago(x.t)}</td></tr>`; }).join('')}</tbody></table>`; }
+setTimeout(onPing, 3000);
+setInterval(onPing, 120000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onPing(); });
 window.addEventListener('online', () => { olDist(true); syPush(); if (!ES || ES.readyState === 2) syConnect(); });
 setInterval(() => { if (B && syCfg()) syPush(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') olDist(); });
