@@ -1047,7 +1047,7 @@ function openToc() {
   renderToc();
 }
 function closeToc() { $('toc').hidden = true; document.body.classList.remove('viewing'); }
-const tocUp = () => { $('tocClose').hidden = !T.path.length; };   // ← nur zum Hochgehen im Lesezeichenbaum
+const tocUp = () => { $('tocClose').hidden = !T.path.length; document.querySelector('#toc > .tocbar').hidden = !T.path.length; };   // Kopf mit ← nur in Unterebenen (oben steht schon „Inhalt“)
 function tocRow(main, sub, count, onClick, extra = '') {
   const b = clickBox('tocrow');
   b.innerHTML = `<span class="tmain">${main}</span>${count != null ? `<span class="tcount">${count}</span>` : ''}`

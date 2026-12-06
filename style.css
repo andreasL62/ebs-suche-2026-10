@@ -311,3 +311,4 @@ body.ovl .tocbar { padding-top: 10px; }
 #filters[open] > .tocbar, #setupBar { display: none !important; }
 #tocClose[hidden] { display: none; }
 .etabs button.sel { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+#toc > .tocbar[hidden] { display: none; }
