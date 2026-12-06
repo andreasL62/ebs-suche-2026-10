@@ -193,7 +193,7 @@ body.regopen { overflow: hidden; }
 #reg .rdev[hidden] { display: none; }
 #reg .rdev .rbar { margin-top: 0; }
 /* Ausrichtung: Tabelle passt immer in die Breite, Seite lässt sich nicht seitlich verschieben */
-#reg #r-ar { overflow-x: hidden; touch-action: pan-y; }
+#reg #r-ar { overflow-x: clip; touch-action: pan-y; }
 #reg .rmain { overscroll-behavior-x: none; }
 @media (max-width: 420px) {
   #reg table.rart { font-size: 14px; }
