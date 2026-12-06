@@ -239,6 +239,9 @@ function renderBe() {
     <table class="rart rbet"><thead><tr><th>Mast</th><th>Ausl.<br>MF</th><th>Ausl.<br>SO</th><th>SO<br>/MF</th><th>Rsp<br>MF</th><th>FA<br>MF</th><th>MGA<br>MF</th><th>✓</th></tr></thead><tbody>${o || '<tr><td colspan="8" class="rhint">keine Maste</td></tr>'}</tbody></table>`;
 }
 /* Stützpunkte */
+/* Grüner Haken in der Mastzeile, wenn alle (im gewählten Kettenwerk sichtbaren) Stützpunkte als „reguliert“ abgehakt sind */
+function doneTxt(m) { const ks = kwSel(), ks2 = m.stp.map((s, i) => m.id + '#' + i).filter(k => !ks || kwOf(k) === ks);
+  return ks2.length && ks2.every(k => S.m[k]?.done) ? '✓' : ''; }
 function renderStp() {
   const qq = (q('#rQ').value || '').toLowerCase(), fl = q('#rFlt').value, ks = kwSel(); let o = '';
   const fp = B.festpunktMaste || {};
@@ -250,9 +253,8 @@ function renderStp() {
     const st = sts.includes('nok') ? 'nok' : sts.length && sts.every(x => x === 'ok') ? 'ok' : 'open';
     if (fl && fl !== st) return;
     o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id]) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag nok">${endT}</span>` : ''}
-      ${m.stp.map(s => ebsTag(s.sys.startsWith('30.') ? s.sys : '', s.bauart)).join('')}
       ${fp[m.id] ? `<span class="rtag nok">× ${h(fp[m.id])}</span>` : ''}<span class="rtag open" data-bsum="${m.id}">${bsumTxt(m)}</span>
-      <span class="rtag" data-asum="${m.id}">${asumTxt(m)}</span><span class="rtag ${st}">${st === 'ok' ? 'i.O.' : st === 'nok' ? 'außer Tol.' : 'offen'}</span></summary><div class="rbody"></div></details>`;
+      <span class="rtag" data-asum="${m.id}">${asumTxt(m)}</span>${st !== 'open' ? `<span class="rtag ${st}">${st === 'ok' ? 'i.O.' : 'außer Tol.'}</span>` : ''}<span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span></summary><div class="rbody"></div></details>`;
   });
   const k = kwObj();
   if (k && !qq) { const ext = id => !mast(id), fm = id => `<div class="rnote">${kwEnd(id)}: Mast ${id}${mastKm(id) != null ? ' (km ' + mastKm(id).toFixed(4).replace('.', ',') + ')' : ''} – außerhalb dieser Unterlagen</div>`;
@@ -287,7 +289,7 @@ function fillBody(d) {
   d.querySelectorAll('.rstp').forEach(upd);
 }
 function upd(el) { const key0 = el.dataset.key, m0 = mast(key0.split('#')[0]), sumB = el.closest('details')?.querySelector('[data-bsum]'), sumA = el.closest('details')?.querySelector('[data-asum]');
-  if (sumB) sumB.textContent = bsumTxt(m0); if (sumA) sumA.textContent = asumTxt(m0);
+  if (sumB) sumB.textContent = bsumTxt(m0); if (sumA) sumA.textContent = asumTxt(m0); const sumD = el.closest('details')?.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m0);
   const key = el.dataset.key, [id, i] = key.split('#'), m = mast(id), s = m.stp[+i], r = S.m[key] || {}, so = soll(key, m, s), c = cfg();
   const set = (f, res) => { const d = el.querySelector(`[data-d="${f}"]`); if (!d) return; if (!res) { d.textContent = ''; d.className = 'rd'; return; }
     d.textContent = res.hk ? '✓ i.O. (abgehakt)' : fmtU(f, res.d, { sign: 1, unit: 1 }) + ' ' + (res.ok ? '✓ i.O.' : '✗ korrigieren'); d.className = 'rd ' + (res.ok ? 'ok' : 'nok'); };

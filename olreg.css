@@ -183,3 +183,8 @@ body.regopen { overflow: hidden; }
 #reg .rgrip::before { content: ""; position: absolute; left: 50%; top: 7px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--muted); opacity: .55; }
 #reg .rgrip:hover::before, #reg .rgrip:focus-visible::before { opacity: .9; }
 #rOn td + td { white-space: nowrap; }
+/* Grüner Haken „reguliert“ in der Mastzeile */
+#reg .rdone { color: #1a7f37; font-weight: 700; font-size: 20px; line-height: 1; margin-left: auto; }
+#reg .rdone:empty { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg .rdone { color: #4ade80; } }
+:root[data-theme="dark"] #reg .rdone { color: #4ade80; }
