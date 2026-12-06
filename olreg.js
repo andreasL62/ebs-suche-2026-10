@@ -144,9 +144,8 @@ function shell() {
     <nav class="modesw" aria-label="Bereich"><button type="button" id="rClose" title="Zur EBS-Suche">EBS-Suche</button><button type="button" class="on" aria-current="page">Regulieren</button></nav>
     <div class="rcoll">
     <div class="rrow1"><span id="rSyD" class="rsyd" hidden></span>
-      <select id="rBs" aria-label="Baustelle"></select>
-      <button type="button" class="iconbtn" id="rMoreB" title="Datum, Prüfer, Import" aria-expanded="false">⋯</button></div>
-    <div class="rmore" id="rMore" hidden>
+      <select id="rBs" aria-label="Baustelle"></select></div>
+    <div class="rmore" id="rMore">
       <div class="rsub" id="rSub"></div>
       <div class="rbar">
         <label>Datum<input id="rDate" type="date"></label>
@@ -167,7 +166,8 @@ function shell() {
   </div>
   <div class="rmain"><section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
   q('#rClose').onclick = close;
-  q('#rMoreB').onclick = () => { const lk = window.EBS_LINK?.() || '', fo = q('#rFolder'); fo.hidden = !lk; if (lk) fo.href = lk; const p = q('#rMore'); p.hidden = !p.hidden; q('#rMoreB').setAttribute('aria-expanded', !p.hidden); };
+  const fldUp = () => { const lk = window.EBS_LINK?.() || '', fo = q('#rFolder'); fo.hidden = !lk; if (lk) fo.href = lk; };   // OneDrive-Ordner-Knopf nur mit hinterlegtem Link
+  fldUp();
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   q('#rBs').onchange = e => e.target.value === '' ? null : loadBs(e.target.value);
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); };
@@ -176,7 +176,7 @@ function shell() {
   q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
   q('#rFlt').onchange = renderStp;
 /* Griff-Strich unter den Reitern: Baustelle, Kettenwerk, Temperatur/Suche ein-/ausklappen (nur per Antippen, nicht beim Scrollen) */
-  q('#rGrip').onclick = () => { const on = !REG.classList.contains('rhid'); if (on) { document.activeElement?.blur?.(); q('#rMore').hidden = true; } REG.classList.toggle('rhid', on); };
+  q('#rGrip').onclick = () => { const on = !REG.classList.contains('rhid'); if (on) document.activeElement?.blur?.(); else fldUp(); REG.classList.toggle('rhid', on); };
 }
 const tab = () => q('#rTabs button.on').dataset.t;
 function render() { if (!B) return renderEmpty(); ['stp', 'kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = t !== tab());
@@ -353,7 +353,7 @@ function syncInfo() { const mine = Object.values(S.st || {}).filter(s => s[1] ==
   const rqs = Object.entries(S.rq || {}).filter(([, n]) => n);
   const rqT = isAdm() ? (rqs.length ? `<div class="rnote"><b>Namensänderung beantragt</b>${rqs.map(([a, n]) => `<p class="rrow">${h(a)} → <b>${h(n)}</b> <button type="button" class="primarybtn" data-rq="${h(a)}" data-ok="1">Freigeben</button><button type="button" class="secbtn" data-rq="${h(a)}" data-ok="0">Ablehnen</button></p>`).join('')}</div>` : '')
     : (S.rq?.[myN()] ? `<p class="rnote">Namensänderung zu „${h(S.rq[myN()])}“ wartet auf Freigabe durch ${h(admOf()?.n || 'den Admin')}.</p>` : '');
-  return `${rqT}${S.g.Name ? '' :'<p class="rnote">Bitte oben unter ⋯ „Prüfer / Trupp“ eintragen, damit die Kollegen sehen, wer was abgehakt hat.</p>'}
+  return `${rqT}${S.g.Name ? '' :'<p class="rnote">Bitte oben bei „Prüfer / Trupp“ deinen Namen eintragen, damit die Kollegen sehen, wer was abgehakt hat.</p>'}
     <p class="rhint">${syCfg() ? (Object.keys(S.q || {}).length ? `<b>${Object.keys(S.q).length}</b> Einträge warten auf Netz und gehen automatisch raus.` : 'Alle eigenen Einträge übertragen.') : mine ? `<b>${mine}</b> eigene Einträge noch nicht geteilt.` : 'Alle eigenen Einträge geteilt.'}${S.sent ? ' Zuletzt als Datei geteilt: ' + dtT(S.sent) + '.' : ''}<br>${oth.length ? 'Eingelesen von: ' + oth.join(', ') : 'Noch nichts von Kollegen eingelesen.'}</p>${prT}`; }
 async function shareStand() {
   if (!S.g.Name && !askFirstName()) return;
@@ -383,7 +383,7 @@ function applyAl() { let n = 0; if (!S.al || !Object.keys(S.al).length) return 0
   const me = S.g.Name || '', nn = nmOf(me); if (me && nn && nn !== me) { S.g.Name = nn; if (S.rq?.[me]) delete S.rq[me]; if (q('#rName')) q('#rName').value = nn; nameLock(); }   // eigener Name freigegeben
   return n; }
 function mergeName(alt) { const an = alt || '?'; if (!isAdm()) return;
-  if (alt === (S.g.Name || '')) return alert('Das ist dein aktueller Name. Ändere ihn oben unter ⋯ „Prüfer / Trupp“.');
+  if (alt === (S.g.Name || '')) return alert('Das ist dein aktueller Name. Ändere ihn oben bei „Prüfer / Trupp“.');
   const names = [...new Set([...Object.values(S.st || {}).map(s => s[1] || ''), ...Object.keys(S.sy || {}).map(k => k === '?' ? '' : k), S.g.Name || ''])].filter(n => n && n !== alt).sort((a, b) => a.localeCompare(b));
   if (!names.length) return alert('Kein anderer Name zum Zusammenführen vorhanden.');
   const a = prompt(`Einträge von „${an}“ gehören zu:\n${names.map((n, i) => `${i + 1} = ${n}${n === S.g.Name ? ' (du)' : ''}`).join('\n')}\n\nNummer eingeben:`);
@@ -476,7 +476,7 @@ async function admSetup() {
     if (await pinHash(p) !== admOf().h && await pinHash(p, B.meta.id) !== admOf().h) return alert('PIN falsch.');
     const bad = await admAll(p, admOf().n); render();
     if (bad.length) alert('Auf ' + bad.length + ' Baustelle(n) ist jemand anderes Admin – dort nicht angemeldet.'); return; }
-  if (!myN()) return alert('Zuerst oben unter ⋯ „Prüfer / Trupp“ deinen Namen eintragen.');
+  if (!myN()) return alert('Zuerst oben bei „Prüfer / Trupp“ deinen Namen eintragen.');
   const p1 = await askPin(`Admin einrichten für „${myN()}“ (gilt für alle Baustellen). Neue PIN aus mindestens 6 Ziffern – gut merken, sie steht nirgends.`, true); if (p1 == null) return;
   const bad = await admAll(p1, myN()); render();
   if (bad.length) alert('Auf ' + bad.length + ' Baustelle(n) ist schon jemand anderes Admin – dort nicht eingerichtet.'); }
