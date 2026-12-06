@@ -162,7 +162,7 @@ function shell() {
       <select id="rFlt" aria-label="Filter"><option value="">alle</option><option value="open">offen</option><option value="nok">außer Tol.</option><option value="ok">i.O.</option></select>
     </div>
     </div>
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on"><span class="rlg">Stützpunkte</span><span class="rsm">Stp</span></button><button data-t="kw"><span class="rlg">Kettenwerke</span><span class="rsm">KW</span></button><button data-t="ar"><span class="rlg">Ausrichtung</span><span class="rsm">Ausr.</span></button><button data-t="be"><span class="rlg">Bestücken</span><span class="rsm">Best.</span></button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meldung</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav>
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on"><span class="rlg">Stützpunkte</span><span class="rsm">Stp</span></button><button data-t="kw"><span class="rlg">Kettenwerke</span><span class="rsm">KW</span></button><button data-t="ar"><span class="rlg">Ausrichtung</span><span class="rsm">Ausr.</span></button><button data-t="be"><span class="rlg">Bestücken</span><span class="rsm">Best.</span></button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav>
     <button type="button" class="rgrip" id="rGrip" aria-label="Kopfzeilen ein- oder ausklappen" title="Baustelle, Kettenwerk und Temperatur ein-/ausklappen"></button>
   </div>
   <div class="rmain"><section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
@@ -873,7 +873,7 @@ async function renderOn() { const el = q('#rOn'); if (!el) return; const btn = q
   el.innerHTML = `<p class="rhint">Online = App in den letzten 5 Minuten offen. Version mit ✓ = neueste (v${top}). Nur Geräte mit eingerichtetem Online-Abgleich.</p>
     <table class="rart"><thead><tr><th>Name</th><th>Gerät</th><th>Version</th><th>Zuletzt</th></tr></thead><tbody>${L.map(x => {
       const on = now - x.t < 5 * 60000, cur = +x.v >= top;
-      return `<tr><td>${h(x.n ? nmA(x.n) : '(ohne Namen)')}${x.id === devId() ? ' (dieses Gerät)' : ''}${x.b ? `<br><span class="rhint">${h(x.b)}</span>` : ''}</td><td>${h(x.d || '')}</td>
+      return `<tr><td>${h(x.n ? nmA(x.n) : '(o. Name)')}${x.id === devId() ? ' (du)' : ''}${x.b ? `<br><span class="rhint">${h(x.b)}</span>` : ''}</td><td>${h(x.d || '')}</td>
         <td class="rd ${cur ? 'ok' : 'nok'}">${x.v ? 'v' + x.v : '?'} ${cur ? '✓' : '⚠ alt'}</td><td class="rd ${on ? 'ok' : ''}">${on ? '● online' : ago(x.t)}</td></tr>`; }).join('')}</tbody></table>`; }
 setTimeout(onPing, 3000);
 setInterval(onPing, 120000);
