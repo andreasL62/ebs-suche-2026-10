@@ -188,3 +188,7 @@ body.regopen { overflow: hidden; }
 #reg .rdone:empty { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg .rdone { color: #4ade80; } }
 :root[data-theme="dark"] #reg .rdone { color: #4ade80; }
+/* „Mein Gerät“ (Prüfer/Trupp, Import, Ordner) oben unter ⚙ */
+#reg .rmain > .rdev { max-width: 1100px; margin: 0 auto 8px; }
+#reg .rdev[hidden] { display: none; }
+#reg .rdev .rbar { margin-top: 0; }
