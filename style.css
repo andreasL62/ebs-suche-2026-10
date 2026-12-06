@@ -291,3 +291,16 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padd
 .linkrow .secbtn { flex: none; display: inline-flex; align-items: center; text-decoration: none; color: var(--text); padding: 0 12px; border-radius: 10px; }
 .small { font-size: 12.5px; }
 #list .palt{font-weight:400;font-size:.85em;color:var(--muted,#666);margin-left:.4em}
+
+/* Kopfzeile: Suche · Inhalt · Daten · Filter · Sortierung · Unscharf als eine Knopfreihe */
+.etabs { flex-wrap: nowrap; }
+.etabs button { flex: 1 1 auto; padding: 6px 10px; }
+@media (max-width: 520px) { .etabs { gap: 3px; } .etabs button { padding: 6px 5px; font-size: 13px; border-radius: 14px; } }
+#filters summary { display: none; }
+#filters > .tocbar { display: none; }
+#filters[open] { position: fixed; inset: 0; z-index: 20; max-width: none; margin: 0; background: var(--bg); overflow: auto; font-size: 15px; }
+#filters[open] > .tocbar { display: flex; position: sticky; top: 0; z-index: 1; }
+#filters[open] .fbody { max-width: 980px; margin: 0 auto; padding: 12px 16px 24px; }
+#setupBar { position: sticky; top: 0; z-index: 1; }
+#setupBar[hidden] { display: none; }
+.meta .sortlbl[hidden] { display: none; }

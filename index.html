@@ -18,7 +18,7 @@
 <body>
 <header class="bar">
   <nav class="modesw" aria-label="Bereich"><button type="button" class="on" aria-current="page">EBS-Suche</button><button type="button" id="regBtn" title="Oberleitung regulieren (Baustellen, Messwerte, Fertigmeldung)">Regulieren</button></nav>
-  <nav class="etabs" aria-label="EBS-Suche"><button type="button" class="on" id="eSearch">Suche</button><button type="button" id="tocBtn" title="Inhalt wie im Zeichnungsverzeichnis (Lesezeichen)">Inhalt</button><button type="button" id="dataBtn" title="Daten auf diesem Gerät">Daten</button></nav>
+  <nav class="etabs" aria-label="EBS-Suche"><button type="button" class="on" id="eSearch">Suche</button><button type="button" id="tocBtn" title="Inhalt wie im Zeichnungsverzeichnis (Lesezeichen)">Inhalt</button><button type="button" id="dataBtn" title="Daten auf diesem Gerät">Daten</button><button type="button" id="filterBtn" title="Filter: Bauarten und Gültigkeitsvermerke">Filter</button><button type="button" id="sortBtn" title="Sortierung umschalten: Relevanz / Seitenfolge">Relevanz</button><button type="button" id="fuzzyBtn" class="on" title="Findet auch Wörter mit Lesefehlern der Texterkennung (1–2 Zeichen Abweichung)">Unscharf</button></nav>
   <div class="searchrow">
     <div class="qwrap">
       <input id="q" type="search" placeholder="Suchen, z. B.  trafo 110kv feld" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Suchbegriffe">
@@ -33,6 +33,7 @@
   </div>
   <details id="filters">
     <summary id="filterSum">Filter</summary>
+    <div class="tocbar"><button id="filterBack" type="button" class="iconbtn" aria-label="Zurück">←</button><span>Filter</span></div>
     <div class="fbody">
       <div class="fhead">Verwendbar für <small>(antippen = ein-/ausblenden)</small></div>
       <div id="fUse" class="chips"></div>
@@ -43,8 +44,8 @@
   </details>
   <div class="meta">
     <span id="status">Starte …</span>
-    <label class="sortlbl" title="Findet auch Wörter mit Lesefehlern der Texterkennung (1–2 Zeichen Abweichung)"><input type="checkbox" id="fuzzy" checked> Unscharf</label>
-    <label class="sortlbl">Sortierung
+    <label class="sortlbl" hidden><input type="checkbox" id="fuzzy" checked> Unscharf</label>
+    <label class="sortlbl" hidden>Sortierung
       <select id="sort"><option value="rel">Relevanz</option><option value="page">Seitenfolge</option></select>
     </label>
   </div>
@@ -63,6 +64,7 @@
 </section>
 
 <section id="setup" hidden>
+  <div class="tocbar" id="setupBar"><button id="setupBack" type="button" class="iconbtn" aria-label="Zurück">←</button><span>Daten</span></div>
   <div class="setupbox">
     <h1>Daten auf diesem Gerät</h1>
     <p id="setupIntro">Damit die Suche ohne Verbindung funktioniert, werden die Zeichnungen (PDF „Zeichnungsverzeichnis – 2026-10“, ca. 1 GB) und die Suchdaten (ca. 150 MB) einmalig auf diesem Gerät gespeichert.</p>

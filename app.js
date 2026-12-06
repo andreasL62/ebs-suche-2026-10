@@ -424,6 +424,8 @@ function updateFilterCount() {
   const n = activeFilters();
   $('filterSum').textContent = n ? `Filter (${n} aktiv)` : 'Filter';
   $('filterSum').classList.toggle('active', !!n);
+  $('filterBtn').textContent = n ? `Filter ${n}` : 'Filter';
+  $('filterBtn').classList.toggle('on', !!n);
 }
 function filterChanged() { saveFilter(); updateFilterCount(); run(); }
 $('fReset').onclick = () => { F.offUse.clear(); F.offValid.clear(); F.noUse = true; saveFilter(); buildFilterUI(); run(); };
@@ -1096,6 +1098,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); closeGoto(); return; }
   }
   if (el.viewer.hidden) {
+    if (e.key === 'Escape' && $('filters').open) { $('filters').open = false; return; }
     if (e.key === 'Escape' && !$('toc').hidden) $('tocClose').click();
     else if (e.key === '/' && document.activeElement !== el.q) { e.preventDefault(); el.q.focus(); }
     return;
@@ -1290,6 +1293,7 @@ async function refreshState(msg) {
   else t = 'Noch keine Daten auf diesem Gerät.';
   $('stateBox').textContent = msg || t;
   $('setupClose').hidden = !(st && st.done);
+  $('setupBar').hidden = !(st && st.done);
   $('wipe').hidden = !(st && (st.pdfBytes || st.dataBytes));
   try {
     const e = await navigator.storage.estimate();
@@ -1535,6 +1539,14 @@ $('shareLink').addEventListener('input', e => { const v = e.target.value.trim();
   try { if (/^https:\/\//i.test(v)) localStorage.setItem(LINK_KEY, v); else if (!v) localStorage.removeItem(LINK_KEY); } catch {}
   showLink(); });
 $('setupClose').onclick = () => { $('setup').hidden = true; };
+$('setupBack').onclick = () => $('setupClose').click();
+/* Knopfreihe im Kopf: Filter als eigene Seite mit ← oben, Sortierung und Unscharf als Umschalter */
+$('filterBtn').onclick = () => { $('filters').open = true; $('filters').scrollTop = 0; };
+$('filterBack').onclick = () => { $('filters').open = false; };
+const sortLbl = () => { $('sortBtn').textContent = el.sort.value === 'page' ? 'Seitenfolge' : 'Relevanz'; };
+$('sortBtn').onclick = () => { el.sort.value = el.sort.value === 'page' ? 'rel' : 'page'; sortLbl(); el.sort.dispatchEvent(new Event('change')); };
+const fuzzyLbl = () => $('fuzzyBtn').classList.toggle('on', $('fuzzy').checked);
+$('fuzzyBtn').onclick = () => { $('fuzzy').checked = !$('fuzzy').checked; fuzzyLbl(); $('fuzzy').dispatchEvent(new Event('change')); };
 $('fromPc').onclick = loadFromPc;
 $('pick').onchange = e => importPicked(e.target.files);
 $('wipe').onclick = wipe;
@@ -1548,6 +1560,7 @@ el.q.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qT
 el.sort.addEventListener('change', run);
 $('fuzzy').addEventListener('change', () => { try { localStorage.setItem('ebs2.fuzzy', $('fuzzy').checked ? '1' : '0'); } catch {} run(); });
 try { el.q.value = localStorage.getItem('ebs2.q') || ''; if (localStorage.getItem('ebs2.fuzzy') === '0') $('fuzzy').checked = false; } catch {}
+fuzzyLbl(); sortLbl();
 syncClear();
 $('nq').value = N.digits ? gotoFmt(N.digits) : ''; $('nqClear').hidden = !N.digits;
 boot();
