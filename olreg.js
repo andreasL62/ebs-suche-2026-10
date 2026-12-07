@@ -308,13 +308,13 @@ function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = 
   let rows = ''; [['a', k.von, k.vonFD, k.vonTS], ['b', k.bis, k.bisFD, k.bisTS]].forEach(([e, mid, fd, ts]) => {
     if (fd !== 'b' && ts !== 'b') { rows += `<tr><td>${mid}</td><td>FA</td><td colspan="4" class="rhint">kein Radspanner</td></tr>`; return; }
     const x = rsEnd(k, e);
-    rows += `<tr><td>${mid}</td><td>Rsp</td><td><input type="number" class="rL" max="750" data-k="L${e}" value="${h(r['L' + e] ?? '')}" placeholder="${x.auto != null ? Math.round(x.auto) : 'm'}"></td>
-      <td>${x.so ? mA(x.so.a) + ' m' : '–'}</td>
+    rows += `<tr><td>${mid}</td><td>Rsp</td><td><input type="number" class="rL" max="750" data-k="L${e}" value="${h(r['L' + e] ?? '')}" placeholder="${x.auto != null ? Math.round(x.auto) : ''}"></td>
+      <td>${x.so ? mA(x.so.a) : '–'}</td>
       <td><label class="rok"><input type="checkbox" data-k="ok${e}" ${r['ok' + e] ? 'checked' : ''}>i.O.</label></td>
       <td><input data-k="n${e}" value="${h(r['n' + e] ?? '')}" placeholder="Notiz"></td></tr>`; });
-  el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag">${f2(k.laenge, 1)} m</span>${B.kwPlan?.[k.nr] ? `<button type="button" class="secbtn rkwpb" data-kwp="${k.nr}" title="Lageplan von ${h(k.von)} bis ${h(k.bis)}">Plan</button>` : ''}
+  el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag" title="Länge [m]">${f2(k.laenge, 1)}</span>${B.kwPlan?.[k.nr] ? `<button type="button" class="secbtn rkwpb" data-kwp="${k.nr}" title="Lageplan von ${h(k.von)} bis ${h(k.bis)}">Plan</button>` : ''}
     <label class="rhint">FP <select data-k="fp"><option value="">${fp && !r.fp ? fp + (k.fp ? ' (lt. Lageplan)' : ' (FA)') : '– wählen –'}</option>${ms}</select></label>${k.fpText ? `<span class="rhint">${h(k.fpText)}</span>` : ''}</div>
-    <div class="rtw"><table><tr><th>Abfangung</th><th>Art</th><th>L zum FP [m]</th><th>Soll a [m]</th><th>Ist</th><th></th></tr>${rows}</table></div>`;
+    <div class="rtw"><table><tr><th>Abfangung</th><th>Art</th><th>L zum FP</th><th>Soll a</th><th>Ist</th><th></th></tr>${rows}</table></div>`;
   el.querySelector('[data-k="fp"]').onchange = e => { (S.kw[k.nr] ||= {}).fp = e.target.value; stamp('kw|' + k.nr + '|fp'); save(); kwRow(el); }; }
 
 /* Auswertung */
