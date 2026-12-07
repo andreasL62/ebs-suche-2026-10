@@ -314,7 +314,7 @@ function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = 
       <td><input data-k="n${e}" value="${h(r['n' + e] ?? '')}" placeholder="Notiz"></td></tr>`; });
   el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag" title="Länge [m]">${f2(k.laenge, 1)}</span>${B.kwPlan?.[k.nr] ? `<button type="button" class="secbtn rkwpb" data-kwp="${k.nr}" title="Lageplan von ${h(k.von)} bis ${h(k.bis)}">Plan</button>` : ''}
     <label class="rhint">FP <select data-k="fp"><option value="">${fp && !r.fp ? fp + (k.fp ? ' (lt. Lageplan)' : ' (FA)') : '– wählen –'}</option>${ms}</select></label>${k.fpText ? `<span class="rhint">${h(k.fpText)}</span>` : ''}</div>
-    <div class="rtw"><table><tr><th>Abfangung</th><th>Art</th><th>L zum FP</th><th>Soll a</th><th>Ist</th><th></th></tr>${rows}</table></div>`;
+    <div class="rtw"><table class="rkwt"><tr><th>Abfangung</th><th>Art</th><th>L zum FP</th><th>Soll</th><th>Ist</th><th>Notiz</th></tr>${rows}</table></div>`;
   el.querySelector('[data-k="fp"]').onchange = e => { (S.kw[k.nr] ||= {}).fp = e.target.value; stamp('kw|' + k.nr + '|fp'); save(); kwRow(el); }; }
 
 /* Auswertung */
