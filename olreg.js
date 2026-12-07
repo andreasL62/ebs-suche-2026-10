@@ -237,17 +237,56 @@ function mbCalc(zm) { const [a, b] = MB.sp.split('x').map(Number), h = num(MB.h)
   const H = h * 1000, L = H - 330, da = (a - 334) / L, db = (b - 334) / L;
   const w = z => { if (z == null) return null; const Z = z * 1000; if (Z < 0 || Z > H) return { x: 1 }; if (Z >= H - 330) return { kopf: 1 };
     const d = Math.max(0, Z - 25); return { a: Math.round(a - da * d), b: Math.round(b - db * d) }; };
-  return { a, b, h, da: da * 1000, db: db * 1000, w, r: w(zm) }; }
+  return { a, b, h, da: da * 1000, db: db * 1000, w, r: w(zm), kl: klSperr(h, a, b, da, db) }; }
+/* Klaue 3 Ebs 04.54.07 (Kopf Ø 50, Nase 18 auf dem Schenkel) gegen Diagonalen L 50x5 am Eckstiel L 90:
+   Knoten nach Tab. 1 ab Mastfuß alle δ und δ/2 (volle Knoten der einen, halbe der anderen Seite), Anschluss nach 4 Ebs 04.10.11:
+   abgehende Diagonale l2 = 15 über, ankommende l3 = 45 unter dem Knoten auf der Systemlinie c = 45; im Klauenbereich des Schenkels
+   (72…90 mm von der Ecke) liegt die Stabachse um 27…45 · tanθ höher bzw. tiefer, Stab ±25 · √(1+tan²θ). Klauenkopf ±25. */
+const DEL = { 7: [1400, 1300, 1200, 1050, 950, 800], 7.5: [1350, 1250, 1100, 950, 900, 850, 800], 8: [1300, 1200, 1100, 1000, 950, 900, 850, 400],
+  8.5: [1400, 1300, 1200, 1100, 1000, 950, 850, 400], 9: [1400, 1300, 1200, 1100, 1000, 1000, 900, 800], 9.5: [1300, 1250, 1200, 1150, 1100, 1000, 950, 850, 400],
+  10: [1500, 1400, 1300, 1200, 1100, 1000, 900, 900, 400], 11: [1500, 1400, 1300, 1200, 1100, 1000, 1000, 900, 900, 400],
+  12.5: [1500, 1400, 1300, 1200, 1100, 1100, 1000, 1000, 900, 900, 800], 14: [1500, 1400, 1300, 1200, 1100, 1100, 1000, 1000, 1000, 900, 900, 900, 400],
+  16: [1500, 1400, 1300, 1200, 1100, 1000, 1000, 1000, 1000, 900, 900, 900, 900, 800, 800],
+  18: [1500, 1400, 1300, 1300, 1200, 1200, 1100, 1100, 1100, 1000, 1000, 1000, 900, 900, 900, 800],
+  20: [1500, 1400, 1400, 1300, 1300, 1300, 1200, 1200, 1200, 1100, 1100, 1100, 1000, 1000, 900, 900, 800],
+  22: [1500, 1400, 1300, 1300, 1300, 1200, 1200, 1200, 1200, 1100, 1100, 1000, 1000, 1000, 1000, 900, 900, 900, 800, 400],
+  25: [1500, 1400, 1400, 1400, 1350, 1350, 1200, 1200, 1200, 1200, 1200, 1100, 1100, 1000, 1000, 1000, 900, 900, 900, 800, 800, 800],
+  28: [1500, 1500, 1500, 1500, 1500, 1500, 1500, 1450, 1450, 1400, 1400, 1300, 1200, 1100, 1100, 1000, 1000, 1000, 900, 900, 800, 800, 400] };
+// je Mastseite (Schenkel, den die Klaue greift): beide Eckstiele der Seite → Knoten bei δ und δ/2
+function klSperr(h, a, b, da, db) { const D = DEL[h]; if (!D) return null;
+  const one = (F, dF) => { const iv = [], run = z => Math.max(100, F - dF * Math.max(0, z - 25) - 90);   // Abstand der Systemlinien
+    let z = 0; D.forEach(d => { [[z, z + d / 2], [z + d / 2, z + d]].forEach(([z0, z1]) => {   // Diagonale von Knoten z0 (abgehend) bis z1 (ankommend)
+        const t = (z1 - z0) / run((z0 + z1) / 2), s = 25 * Math.sqrt(1 + t * t);
+        iv.push([z0 + 15 + 27 * t - s - 20, z0 + 15 + 45 * t + s + 20]);      // abgehend über dem unteren Knoten
+        iv.push([z1 - 45 - 45 * t - s - 20, z1 - 45 - 27 * t + s + 20]); });   // ankommend unter dem oberen Knoten
+      z += d; });
+    iv.sort((x, y) => x[0] - y[0]); const m = [];
+    iv.forEach(v => { const l = m[m.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else m.push([...v]); });
+    return m; };
+  return { a: one(a, da), b: one(b, db) }; }
+function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = zm * 1000; if (Z < 0 || Z > c.h * 1000 - 330) return null;
+  const v = c.kl[sd].find(([lo, hi]) => Z > lo && Z < hi); if (!v) return { ok: 1 };
+  const up = Math.ceil((v[1] - Z) / 10) / 100, dn = Math.ceil((Z - v[0]) / 10) / 100, dnOk = v[0] > 0, upOk = v[1] < c.h * 1000 - 355;
+  return { up, dn, hoch: upOk && (!dnOk || up <= dn), tief: dnOk && (!upOk || dn < up) }; }
+const klTxt1 = k => !k ? '' : k.ok ? '<span class="rklok">frei</span>'
+  : `<span class="rklno">${k.hoch ? '↑ ' + mtF(k.up) : k.tief ? '↓ ' + mtF(k.dn) : 'Diag.'}</span>`;
+const klTxt = (c, v) => c.kl ? `${c.a}: ${klTxt1(klChk(c, v, 'a'))}<br>${c.b}: ${klTxt1(klChk(c, v, 'b'))}` : '';
 const mbW = (c, r) => !r ? '' : r.x ? '<span class="rhint">außerhalb der Mastlänge</span>' : r.kopf ? 'Mastkopf 350 x 350' : `${r.a} x ${r.b}`;
 function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint">Spreizung und Mastlänge h eingeben.</p>';
   const r = c.r; let o = !r ? '<p class="rhint">Höhe über Mastfuß eingeben.</p>'
     : r.x ? '<p class="rhint">Höhe liegt außerhalb der Mastlänge.</p>'
     : r.kopf ? '<div class="rmbo"><span>Mastkopf: <b>350</b> x <b>350</b> mm</span></div>'
     : `<div class="rmbo"><span>Seite ${c.a}: <b>${r.a}</b> mm</span><span>Seite ${c.b}: <b>${r.b}</b> mm</span></div>`;
+  const zz = num(MB.z), kz = sd => { const k = klChk(c, zz, sd), L = `Klaue an Seite ${c[sd]}: `; if (!k) return '';
+    return k.ok ? `<p class="rklz">${L}<span class="rklok">frei</span></p>`
+      : `<p class="rklz">${L}<span class="rklno">Diagonale im Weg</span><br>${mtF(k.up)} m höher (${mtF(zz + k.up)}) oder ${mtF(k.dn)} m tiefer (${mtF(zz - k.dn)}) → <b>${k.hoch ? 'höher' : k.tief ? 'tiefer' : '?'} anbauen</b></p>`; };
+  if (r && !r.x && !r.kopf && c.kl) o += kz('a') + kz('b');
+  else if (r && !r.x && !r.kopf && !c.kl) o += '<p class="rhint">Klauenprüfung nur für Mastlängen aus Tab. 1.</p>';
   const m = MB.m && mast(MB.m), A = m && B.bestueckung?.[m.id];
   if (A) { const hs = [['Ausl. oben', A.ab?.[0]], ['Ausl. unten', A.ab?.[1]], ...(A.rsp || []).map(v => ['Radspanner', v]), ...(A.fa || []).map(v => ['feste Abf.', v]), ['MGA', A.mga]].filter(x => x[1] != null);
-    if (hs.length) o += `<table class="rmbt"><tr><th>Mast ${h(m.id)}</th><th>Höhe MF</th><th>Breite ${c.a} x ${c.b}</th></tr>${hs.map(([l, v]) => `<tr><td>${l}</td><td>${mtF(v)}</td><td>${mbW(c, c.w(v))}</td></tr>`).join('')}</table>`; }
-  return o + `<p class="rhint">Außenkante Eckwinkel, Höhe in m über Mastfuß. Δa ${f2(c.da)} / Δb ${f2(c.db)} mm/m. ${ebsTag('04.10.01', 'Ebs 04.10.01 Bl. 1')}</p>`; }
+    if (hs.length) o += `<table class="rmbt"><tr><th>Mast ${h(m.id)}</th><th>Höhe MF</th><th>Breite ${c.a} x ${c.b}</th><th>Klaue</th></tr>${hs.map(([l, v]) => `<tr><td>${l}</td><td>${mtF(v)}</td><td>${mbW(c, c.w(v))}</td><td>${klTxt(c, v)}</td></tr>`).join('')}</table>`; }
+  return o + `<p class="rhint">Außenkante Eckwinkel, Höhe in m über Mastfuß. Δa ${f2(c.da)} / Δb ${f2(c.db)} mm/m. ${ebsTag('04.10.01', 'Ebs 04.10.01 Bl. 1')}</p>
+    <p class="rhint">Klaue: Höhe = Mitte der Klaue (Schraube), Seite = Mastseite, in der der gegriffene Eckwinkel-Schenkel liegt (beide Eckstiele). Geprüft gegen die Diagonalen nach Tab. 1 (Knoten alle δ/2), Anschluss ${ebsTag('04.10.11', 'Ebs 04.10.11')}, Klaue ${ebsTag('04.54.07', 'Ebs 04.54.07')}. Tabelle: ↑/↓ = kürzere nötige Verschiebung in m.</p>`; }
 const hTxt = v => v.toFixed(1).replace('.', ',');
 function mbBody() { const ms = B.maste.filter(m => mbSp(m) && m.ml), mm = MB.m && mast(MB.m), sp = Object.keys(SPR);
   if (!sp.includes(MB.sp)) sp.push(MB.sp);

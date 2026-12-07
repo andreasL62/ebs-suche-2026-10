@@ -263,3 +263,7 @@ body.regopen { overflow: hidden; }
 #reg .rmbo b { font-size: 20px; }
 #reg table.rmbt { width: 100%; table-layout: fixed; margin: 6px 0; }
 #reg table.rmbt th, #reg table.rmbt td { padding: 4px 3px; overflow-wrap: anywhere; }
+#reg .rklok { color: #1a7f37; font-weight: 600; }
+#reg .rklno { color: #c0392b; font-weight: 600; }
+#reg .rklz { margin: 4px 0 8px; }
+#reg table.rmbt th:nth-child(1){width:27%} #reg table.rmbt th:nth-child(2){width:17%} #reg table.rmbt th:nth-child(3){width:28%}
