@@ -224,6 +224,35 @@ const ankerSeil = (m, a) => { const L = mgaL(m); if (!L || a?.mga == null || !m.
   const s = Math.hypot(dx, dh) - 0.15; return { L, s, b: Math.ceil(s * 2 - 1e-9) / 2 + 1 }; };
 const ankerHtml = (m, a) => { const k = ankerSeil(m, a); return k ? `<span class="rgfw" title="MGA L=${mtF(k.L)} m, Mastlänge ${mtF(m.ml)} m">Ankerseil ${mtF(k.s)}<br>Bestell ${mtF(k.b)} m</span>` : ''; };
 function mastVis(m, qq, ks) { return !(qq && !(m.id + ' ' + (m.bem || '')).toLowerCase().includes(qq)) && !(ks && !kwEnd(m.id) && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)); }
+/* Mastbreite Aufsetz-Winkelmast (3 Ebs 04.10.01 Bl. 1): Spreizung (Außenkante Eckwinkel) nimmt vom Fuß a_M x b_M linear
+   bis zum Mastkopf auf 334 (350 − 2 x 8, Ebs 04.55.07) ab. Δ = (Fußmaß − 334) / L, L = h − 330 + 25 − S1 (S1 = 25 wie Tab. 1).
+   Eckwinkel beginnen auf der Fußplatte (25 mm über Mastfuß); ab h − 330 Mastkopf 350 x 350. */
+const SPR = ['400x800', '600x800', '800x1000', '1000x1250', '1250x1600', '1600x2000'];
+const MB = { sp: '600x800', h: '', z: '', m: '', open: false };
+const mbSp = m => (/^(\d+)\s*x\s*(\d+)/.exec(m?.profil || '') || []).slice(1, 3).join('x');
+function mbCalc(zm) { const [a, b] = MB.sp.split('x').map(Number), h = num(MB.h); if (!a || !b || !h || h < 5 || h > 40) return null;
+  const H = h * 1000, L = H - 330, da = (a - 334) / L, db = (b - 334) / L;
+  const w = z => { if (z == null) return null; const Z = z * 1000; if (Z < 0 || Z > H) return { x: 1 }; if (Z >= H - 330) return { kopf: 1 };
+    const d = Math.max(0, Z - 25); return { a: Math.round(a - da * d), b: Math.round(b - db * d) }; };
+  return { a, b, h, da: da * 1000, db: db * 1000, w, r: w(zm) }; }
+const mbW = (c, r) => !r ? '' : r.x ? '<span class="rhint">außerhalb der Mastlänge</span>' : r.kopf ? 'Mastkopf 350 x 350' : `${r.a} x ${r.b}`;
+function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint">Spreizung und Mastlänge h eingeben.</p>';
+  const r = c.r; let o = !r ? '<p class="rhint">Höhe über Mastfuß eingeben.</p>'
+    : r.x ? '<p class="rhint">Höhe liegt außerhalb der Mastlänge.</p>'
+    : r.kopf ? '<div class="rmbo"><span>Mastkopf: <b>350</b> x <b>350</b> mm</span></div>'
+    : `<div class="rmbo"><span>Seite ${c.a}: <b>${r.a}</b> mm</span><span>Seite ${c.b}: <b>${r.b}</b> mm</span></div>`;
+  const m = MB.m && mast(MB.m), A = m && B.bestueckung?.[m.id];
+  if (A) { const hs = [['Ausl. oben', A.ab?.[0]], ['Ausl. unten', A.ab?.[1]], ...(A.rsp || []).map(v => ['Radspanner', v]), ...(A.fa || []).map(v => ['feste Abf.', v]), ['MGA', A.mga]].filter(x => x[1] != null);
+    if (hs.length) o += `<table class="rmbt"><tr><th>Mast ${h(m.id)}</th><th>Höhe MF</th><th>Breite ${c.a} x ${c.b}</th></tr>${hs.map(([l, v]) => `<tr><td>${l}</td><td>${mtF(v)}</td><td>${mbW(c, c.w(v))}</td></tr>`).join('')}</table>`; }
+  return o + `<p class="rhint">Außenkante Eckwinkel, Höhe in m über Mastfuß. Δa ${f2(c.da)} / Δb ${f2(c.db)} mm/m. ${ebsTag('04.10.01', 'Ebs 04.10.01 Bl. 1')}</p>`; }
+function mbBody() { const ms = B.maste.filter(m => mbSp(m) && m.ml), sp = SPR.includes(MB.sp) ? SPR : [...SPR, MB.sp];
+  return `<div class="rmbg"><label>Mast<select data-mb="m"><option value="">– frei –</option>${ms.map(m => `<option value="${h(m.id)}"${m.id === MB.m ? ' selected' : ''}>${h(m.id)} · ${h(mbSp(m))} · ${mtF(m.ml)} m</option>`).join('')}</select></label>
+    <label>Spreizung a x b<select data-mb="sp">${sp.map(v => `<option${v === MB.sp ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Mastlänge h [m]<input type="text" inputmode="decimal" data-mb="h" value="${h(MB.h)}"></label>
+    <label>Höhe ü. MF [m]<input type="text" inputmode="decimal" data-mb="z" value="${h(MB.z)}"></label></div><div id="rMbR">${mbRes()}</div>`; }
+function mbInput(t) { const k = t.dataset.mb; MB[k] = t.value;
+  if (k === 'm') { const m = mast(t.value); if (m) { MB.sp = mbSp(m) || MB.sp; MB.h = mtF(m.ml); } q('#rMbB').innerHTML = mbBody(); return; }
+  q('#rMbR').innerHTML = mbRes(); }
 function renderBe() {
   const A = B.bestueckung, qq = (q('#rQ').value || '').toLowerCase(), ks = kwSel();
   if (!A) { q('#r-be').innerHTML = '<div class="rnote">Diese Baustellen-Datei enthält noch keine Montagehöhen. Neue .olreg vom PC importieren.</div>'; return; }
@@ -234,8 +263,10 @@ function renderBe() {
     o += `<tr class="${ok ? 'rardone' : ''}"><td class="rarm">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}</td><td>${two(a.ab[0], a.ab[1])}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soMF(a)}</td>
       <td>${a.rsp.map(mtF).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a.fa.map(mtF).join('<br>')}</td><td>${mtF(a.mga)}${ankerHtml(m, a)}</td>
       <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; });
-  q('#r-be').innerHTML = `<p class="rhint rpad">Montagehöhen in m. MF = von Mastfuß, SO = von Schienenoberkante. Ausleger: oben / unten. GFW = Radspanner v. MF-GFW. SO/MF: ↑ SO liegt über MF, ↓ SO liegt unter MF. Ankerseil MGA: berechnet von 0,25 m unter Mastspitze bis 0,5 m vor MGA-Ende, abzüglich Zugstange 0,15 m; Bestell = aufgerundet auf 0,5 m + 1 m Zuschlag.${B.lageplan || B.querprofil ? ' Unterstrichene Mastnummer antippen = Lageplan' + (B.querprofil ? ', Bild antippen = Querprofil.' : '-Ausschnitt.') : ''}</p>
+  q('#r-be').innerHTML = `<details class="rcard rmb" id="rMb"${MB.open ? ' open' : ''}><summary><b>Mastbreite berechnen</b><span class="rhint">Aufsetz-Winkelmast</span></summary><div class="rpad" id="rMbB">${mbBody()}</div></details>
+    <p class="rhint rpad">Montagehöhen in m. MF = von Mastfuß, SO = von Schienenoberkante. Ausleger: oben / unten. GFW = Radspanner v. MF-GFW. SO/MF: ↑ SO liegt über MF, ↓ SO liegt unter MF. Ankerseil MGA: berechnet von 0,25 m unter Mastspitze bis 0,5 m vor MGA-Ende, abzüglich Zugstange 0,15 m; Bestell = aufgerundet auf 0,5 m + 1 m Zuschlag.${B.lageplan || B.querprofil ? ' Unterstrichene Mastnummer antippen = Lageplan' + (B.querprofil ? ', Bild antippen = Querprofil.' : '-Ausschnitt.') : ''}</p>
     <table class="rart rbet"><thead><tr><th>Mast</th><th>Ausl.<br>MF</th><th>Ausl.<br>SO</th><th>SO<br>/MF</th><th>Rsp<br>MF</th><th>FA<br>MF</th><th>MGA<br>MF</th><th>✓</th></tr></thead><tbody>${o || '<tr><td colspan="8" class="rhint">keine Maste</td></tr>'}</tbody></table>`;
+  q('#rMb').addEventListener('toggle', e => { MB.open = e.target.open; });
 }
 /* Stützpunkte */
 /* Grüner Haken in der Mastzeile, wenn alle (im gewählten Kettenwerk sichtbaren) Stützpunkte als „reguliert“ abgehakt sind */
@@ -561,6 +592,7 @@ REG.addEventListener('input', e => { const t = e.target; if (!B) return;
     if (p && !mayUntick(p)) { t.checked = true; const s = stOf(p); const o = tickOwner(p), oa = o === nmOf(admOf()?.n || '');
       alert(`Abgehakt von ${nmA(o)}${s ? ' am ' + dtT(s[0]) : ''}.\nEntfernen kann nur ${o}${oa ? ' (Admin)' : ' selbst oder der Admin'}.`); return; } }
   if (t.id === 'rName' && t.readOnly) return;
+  if (t.dataset.mb) { mbInput(t); return; }
   if (t.dataset.km) { S.km[t.dataset.km] = t.value; stamp('km|' + t.dataset.km); save(); return; }
   if (t.dataset.beok) { if (t.checked) S.be[t.dataset.beok] = nowIso(); else delete S.be[t.dataset.beok]; stamp('be|' + t.dataset.beok); okCell(t, 'be|' + t.dataset.beok); save(); return; }
   if (t.dataset.arok) { if (t.checked) S.ar[t.dataset.arok] = nowIso(); else delete S.ar[t.dataset.arok]; stamp('ar|' + t.dataset.arok); okCell(t, 'ar|' + t.dataset.arok); save(); return; }
