@@ -301,7 +301,7 @@ function mbBody() { const ms = B.maste.filter(m => mbSp(m) && m.ml), mm = MB.m &
   return `<div class="rmbg"><label>Mast<select data-mb="m"><option value="">– frei –</option>${ms.map(m => `<option value="${h(m.id)}"${m.id === MB.m ? ' selected' : ''}>${h(m.id)} · ${h(mbSp(m))} · ${mtF(m.ml)} m</option>`).join('')}</select></label>
     <label>Spreizung a x b<select data-mb="sp">${sp.map(v => `<option${v === MB.sp ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Mastlänge h [m]<select data-mb="h">${hl.map(v => `<option value="${v}"${v === +MB.h ? ' selected' : ''}>${hTxt(v)}${SPR[MB.sp]?.includes(v) ? '' : ' (Mast)'}</option>`).join('')}</select></label>
-    <label>Höhe ü. MF [m]<input type="text" inputmode="decimal" data-mb="z" value="${h(MB.z)}"></label></div><div id="rMbR">${mbRes()}</div>`; }
+    <label>Höhe ü. MF [m]<span class="rmbz"><input type="text" inputmode="decimal" data-mb="z" value="${h(MB.z)}">${MB.from ? `<button type="button" class="secbtn" data-mbback="${h(MB.from)}" title="Zurück zu Mast ${h(MB.from)} in der Liste">↩ ${h(MB.from)}</button>` : ''}</span></label></div><div id="rMbR">${mbRes()}</div>`; }
 function mbInput(t) { const k = t.dataset.mb; MB[k] = t.value; MB.sd = '';
   if (k === 'm') { const m = mast(t.value); if (m) { MB.sp = mbSp(m) || MB.sp; MB.h = String(m.ml); } q('#rMbB').innerHTML = mbBody(); return; }
   if (k === 'sp') { MB.m = ''; const hl = SPR[MB.sp] || []; if (!hl.includes(+MB.h)) MB.h = String(hl.reduce((x, v) => Math.abs(v - +MB.h) < Math.abs(x - +MB.h) ? v : x, hl[0])); q('#rMbB').innerHTML = mbBody(); return; }
@@ -315,7 +315,7 @@ function renderBe() {
   B.maste.forEach(m => { const a = A[m.id]; if (!a || !mastVis(m, qq, ks)) return; const ok = !!S.be[m.id];
     const lp = B.lageplan?.[m.id] || B.querprofil?.[m.id], c = klMast(m), kv = (v, sd) => klVal(m, c, v, sd);
     const kol = c && ([a.ab[0], a.ab[1], a.mga].some(v => klBad(c, v, 'b')) || [...a.rsp, ...a.fa].some(v => klBad(c, v, 'a')));
-    o += `<tr class="${ok ? 'rardone' : ''}"><td class="rarm${kol ? ' rklm' : ''}">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}</td><td>${[a.ab[0], a.ab[1]].filter(v => v != null).map(v => kv(v, 'b')).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soMF(a)}</td>
+    o += `<tr class="${ok ? 'rardone' : ''}" data-bem="${h(m.id)}"><td class="rarm${kol ? ' rklm' : ''}">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}</td><td>${[a.ab[0], a.ab[1]].filter(v => v != null).map(v => kv(v, 'b')).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soMF(a)}</td>
       <td>${a.rsp.map(v => kv(v, 'a')).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a.fa.map(v => kv(v, 'a')).join('<br>')}</td><td>${kv(a.mga, 'b')}${ankerHtml(m, a)}</td>
       <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; });
   q('#r-be').innerHTML = `<details class="rcard rmb" id="rMb"${MB.open ? ' open' : ''}><summary><b>Mastbreite berechnen</b><span class="rhint">Aufsetz-Winkelmast</span></summary><div class="rpad" id="rMbB">${mbBody()}</div></details>
@@ -708,8 +708,11 @@ function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k)
 function goMast(id) { q('#rTabs button[data-t="stp"]')?.click(); const Q = q('#rQ'); Q.value = id; renderStp();
   const d = q(`#r-stp details[data-m="${CSS.escape(id)}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
 REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); if (lpb) { e.preventDefault(); showLp(lpb.dataset.lp); return; }
+  const bk = e.target.closest('[data-mbback]'); if (bk) { const id = bk.dataset.mbback; MB.from = ''; bk.remove();
+    const tr = qa('#r-be tr[data-bem]').find(r => r.dataset.bem === id); if (tr) { tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      tr.classList.add('rflash'); setTimeout(() => tr.classList.remove('rflash'), 1600); } return; }
   const klb = e.target.closest('[data-kl]'); if (klb) { const [id, v, sd] = klb.dataset.kl.split('|'), m = mast(id); if (!m) return;
-    Object.assign(MB, { m: id, sp: mbSp(m), h: String(m.ml), z: mtF(+v), sd, open: true }); q('#rMbB').innerHTML = mbBody(); const d = q('#rMb'); d.open = true;
+    Object.assign(MB, { m: id, sp: mbSp(m), h: String(m.ml), z: mtF(+v), sd, from: id, open: true }); q('#rMbB').innerHTML = mbBody(); const d = q('#rMb'); d.open = true;
     d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const kpb = e.target.closest('[data-kwp]'); if (kpb) { e.preventDefault(); showKwPlan(kpb.dataset.kwp); return; }
   if (!B) return; const ct = e.target.closest('#rNameCh, #rAdm, [data-rq]');

@@ -270,3 +270,7 @@ body.regopen { overflow: hidden; }
 #reg button.rklb { all: unset; cursor: pointer; color: #c0392b; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 #reg td.rklm > b, #reg td.rklm > .rlpb { color: #c0392b; }
 #reg table.rmbt tr.rklsel td { background: color-mix(in srgb, #c0392b 12%, transparent); }
+#reg .rmbz { display: flex; gap: 6px; align-items: stretch; }
+#reg .rmbz input { flex: 1 1 auto; }
+#reg .rmbz button { flex: 0 0 auto; white-space: nowrap; padding: 4px 8px; font-size: 13px; }
+#reg table.rbet tr.rflash td { background: color-mix(in srgb, #c0392b 22%, transparent); transition: background .4s; }
