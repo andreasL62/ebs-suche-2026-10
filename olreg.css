@@ -235,3 +235,21 @@ body.regopen { overflow: hidden; }
   #reg table.rkwt th:nth-child(3) { width: 24%; }
   #reg table.rkwt th { font-size: 10px; }
 }
+/* Bestücken: eigene feste Spaltenanteile (8 Spalten), passt ohne Wischen in jede Bildschirmbreite */
+#reg table.rart.rbet th:nth-child(1) { width: 17%; }
+#reg table.rart.rbet th:nth-child(2), #reg table.rart.rbet th:nth-child(3) { width: 11%; }
+#reg table.rart.rbet th:nth-child(4) { width: 12%; }
+#reg table.rart.rbet th:nth-child(5), #reg table.rart.rbet th:nth-child(6) { width: 11%; }
+#reg table.rart.rbet th:nth-child(7) { width: 15%; }
+#reg table.rart.rbet th:nth-child(8) { width: 12%; }
+#reg table.rbet th, #reg table.rbet td { text-overflow: clip; }
+#reg table.rbet td.rsomf { white-space: normal; }
+#reg table.rbet td.rarm { overflow-wrap: anywhere; }
+#reg table.rart.rbet td .rgfw { overflow-wrap: normal; word-break: normal; }
+@media (max-width: 380px) {
+  #reg table.rbet td { font-size: 12px; }
+  #reg table.rbet th { font-size: 10px; }
+  #reg table.rbet .rgfw { font-size: 10px; }
+  #reg table.rart.rbet th:nth-child(1) { width: 18%; }
+  #reg table.rart.rbet th:nth-child(8) { width: 11%; }
+}
