@@ -227,8 +227,11 @@ function mastVis(m, qq, ks) { return !(qq && !(m.id + ' ' + (m.bem || '')).toLow
 /* Mastbreite Aufsetz-Winkelmast (3 Ebs 04.10.01 Bl. 1): Spreizung (Außenkante Eckwinkel) nimmt vom Fuß a_M x b_M linear
    bis zum Mastkopf auf 334 (350 − 2 x 8, Ebs 04.55.07) ab. Δ = (Fußmaß − 334) / L, L = h − 330 + 25 − S1 (S1 = 25 wie Tab. 1).
    Eckwinkel beginnen auf der Fußplatte (25 mm über Mastfuß); ab h − 330 Mastkopf 350 x 350. */
-const SPR = ['400x800', '600x800', '800x1000', '1000x1250', '1250x1600', '1600x2000'];
-const MB = { sp: '600x800', h: '', z: '', m: '', open: false };
+// gültige Mastlängen h [m] je Spreizung (Tab. 1, Zeilen Δa_M/Δb_M)
+const SPR = { '400x800': [9, 11, 12.5, 14], '600x800': [7, 7.5, 8, 8.5, 9, 9.5, 10, 11, 12.5, 14, 16, 18],
+  '800x1000': [8.5, 9, 10, 11, 12.5, 14, 16, 18, 20], '1000x1250': [12.5, 14, 16, 18, 20, 22],
+  '1250x1600': [14, 16, 18, 20, 22], '1600x2000': [16, 18, 20, 22, 25, 28] };
+const MB = { sp: '600x800', h: '8.5', z: '', m: '', open: false };
 const mbSp = m => (/^(\d+)\s*x\s*(\d+)/.exec(m?.profil || '') || []).slice(1, 3).join('x');
 function mbCalc(zm) { const [a, b] = MB.sp.split('x').map(Number), h = num(MB.h); if (!a || !b || !h || h < 5 || h > 40) return null;
   const H = h * 1000, L = H - 330, da = (a - 334) / L, db = (b - 334) / L;
@@ -245,13 +248,18 @@ function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint"
   if (A) { const hs = [['Ausl. oben', A.ab?.[0]], ['Ausl. unten', A.ab?.[1]], ...(A.rsp || []).map(v => ['Radspanner', v]), ...(A.fa || []).map(v => ['feste Abf.', v]), ['MGA', A.mga]].filter(x => x[1] != null);
     if (hs.length) o += `<table class="rmbt"><tr><th>Mast ${h(m.id)}</th><th>Höhe MF</th><th>Breite ${c.a} x ${c.b}</th></tr>${hs.map(([l, v]) => `<tr><td>${l}</td><td>${mtF(v)}</td><td>${mbW(c, c.w(v))}</td></tr>`).join('')}</table>`; }
   return o + `<p class="rhint">Außenkante Eckwinkel, Höhe in m über Mastfuß. Δa ${f2(c.da)} / Δb ${f2(c.db)} mm/m. ${ebsTag('04.10.01', 'Ebs 04.10.01 Bl. 1')}</p>`; }
-function mbBody() { const ms = B.maste.filter(m => mbSp(m) && m.ml), sp = SPR.includes(MB.sp) ? SPR : [...SPR, MB.sp];
+const hTxt = v => v.toFixed(1).replace('.', ',');
+function mbBody() { const ms = B.maste.filter(m => mbSp(m) && m.ml), mm = MB.m && mast(MB.m), sp = Object.keys(SPR);
+  if (!sp.includes(MB.sp)) sp.push(MB.sp);
+  const hl = [...(SPR[MB.sp] || [])]; if (mm && mm.ml && !hl.includes(+MB.h)) { hl.push(+MB.h); hl.sort((a, b) => a - b); }
   return `<div class="rmbg"><label>Mast<select data-mb="m"><option value="">– frei –</option>${ms.map(m => `<option value="${h(m.id)}"${m.id === MB.m ? ' selected' : ''}>${h(m.id)} · ${h(mbSp(m))} · ${mtF(m.ml)} m</option>`).join('')}</select></label>
     <label>Spreizung a x b<select data-mb="sp">${sp.map(v => `<option${v === MB.sp ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-    <label>Mastlänge h [m]<input type="text" inputmode="decimal" data-mb="h" value="${h(MB.h)}"></label>
+    <label>Mastlänge h [m]<select data-mb="h">${hl.map(v => `<option value="${v}"${v === +MB.h ? ' selected' : ''}>${hTxt(v)}${SPR[MB.sp]?.includes(v) ? '' : ' (Mast)'}</option>`).join('')}</select></label>
     <label>Höhe ü. MF [m]<input type="text" inputmode="decimal" data-mb="z" value="${h(MB.z)}"></label></div><div id="rMbR">${mbRes()}</div>`; }
 function mbInput(t) { const k = t.dataset.mb; MB[k] = t.value;
-  if (k === 'm') { const m = mast(t.value); if (m) { MB.sp = mbSp(m) || MB.sp; MB.h = mtF(m.ml); } q('#rMbB').innerHTML = mbBody(); return; }
+  if (k === 'm') { const m = mast(t.value); if (m) { MB.sp = mbSp(m) || MB.sp; MB.h = String(m.ml); } q('#rMbB').innerHTML = mbBody(); return; }
+  if (k === 'sp') { MB.m = ''; const hl = SPR[MB.sp] || []; if (!hl.includes(+MB.h)) MB.h = String(hl.reduce((x, v) => Math.abs(v - +MB.h) < Math.abs(x - +MB.h) ? v : x, hl[0])); q('#rMbB').innerHTML = mbBody(); return; }
+  if (k === 'h' && MB.m && +MB.h !== mast(MB.m)?.ml) { MB.m = ''; q('#rMbB').innerHTML = mbBody(); return; }
   q('#rMbR').innerHTML = mbRes(); }
 function renderBe() {
   const A = B.bestueckung, qq = (q('#rQ').value || '').toLowerCase(), ks = kwSel();
