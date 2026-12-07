@@ -267,3 +267,6 @@ body.regopen { overflow: hidden; }
 #reg .rklno { color: #c0392b; font-weight: 600; }
 #reg .rklz { margin: 4px 0 8px; }
 #reg table.rmbt th:nth-child(1){width:27%} #reg table.rmbt th:nth-child(2){width:17%} #reg table.rmbt th:nth-child(3){width:28%}
+#reg button.rklb { all: unset; cursor: pointer; color: #c0392b; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+#reg td.rklm > b, #reg td.rklm > .rlpb { color: #c0392b; }
+#reg table.rmbt tr.rklsel td { background: color-mix(in srgb, #c0392b 12%, transparent); }

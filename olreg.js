@@ -233,7 +233,9 @@ const SPR = { '400x800': [9, 11, 12.5, 14], '600x800': [7, 7.5, 8, 8.5, 9, 9.5, 
   '1250x1600': [14, 16, 18, 20, 22], '1600x2000': [16, 18, 20, 22, 25, 28] };
 const MB = { sp: '600x800', h: '8.5', z: '', m: '', open: false };
 const mbSp = m => (/^(\d+)\s*x\s*(\d+)/.exec(m?.profil || '') || []).slice(1, 3).join('x');
-function mbCalc(zm) { const [a, b] = MB.sp.split('x').map(Number), h = num(MB.h); if (!a || !b || !h || h < 5 || h > 40) return null;
+// Seiten: a (z. B. 600) rechtwinklig zum Gleis = Radspanner/feste Abfangung, b (800) parallel zum Gleis = Ausleger/MGA
+const KLS = { ab: 'b', mga: 'b', rsp: 'a', fa: 'a' };
+function mbCalc(zm, sp = MB.sp, hv = MB.h) { const [a, b] = sp.split('x').map(Number), h = num(hv); if (!a || !b || !h || h < 5 || h > 40) return null;
   const H = h * 1000, L = H - 330, da = (a - 334) / L, db = (b - 334) / L;
   const w = z => { if (z == null) return null; const Z = z * 1000; if (Z < 0 || Z > H) return { x: 1 }; if (Z >= H - 330) return { kopf: 1 };
     const d = Math.max(0, Z - 25); return { a: Math.round(a - da * d), b: Math.round(b - db * d) }; };
@@ -268,25 +270,30 @@ function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = zm *
   const v = c.kl[sd].find(([lo, hi]) => Z > lo && Z < hi); if (!v) return { ok: 1 };
   const up = Math.ceil((v[1] - Z) / 10) / 100, dn = Math.ceil((Z - v[0]) / 10) / 100, dnOk = v[0] > 0, upOk = v[1] < c.h * 1000 - 355;
   return { up, dn, hoch: upOk && (!dnOk || up <= dn), tief: dnOk && (!upOk || dn < up) }; }
-const klTxt1 = k => !k ? '' : k.ok ? '<span class="rklok">frei</span>'
-  : `<span class="rklno">${k.hoch ? '↑ ' + mtF(k.up) : k.tief ? '↓ ' + mtF(k.dn) : 'Diag.'}</span>`;
-const klTxt = (c, v) => c.kl ? `${c.a}: ${klTxt1(klChk(c, v, 'a'))}<br>${c.b}: ${klTxt1(klChk(c, v, 'b'))}` : '';
+const klTxt = (c, v, sd) => { const k = c.kl && klChk(c, v, sd); return !k ? '' : k.ok ? '<span class="rklok">frei</span>'
+  : `<span class="rklno">${k.hoch ? '↑ ' + cmK(k.up) : k.tief ? '↓ ' + cmK(k.dn) : 'Diag.'}</span>${k.hoch || k.tief ? '<br>→ ' + mtF(Math.round((v + (k.hoch ? k.up : -k.dn)) * 100) / 100) : ''}`; };
+const cmK = v => Math.round(v * 100) + ' cm';
+const KLM = {}; function klMast(m) { const sp = mbSp(m), k = sp + '|' + m.ml; if (!sp || !m.ml) return null;
+  return k in KLM ? KLM[k] : (KLM[k] = mbCalc(null, sp, String(m.ml))); }
+// Höhe im Bestücken-Plan: rot + anklickbar, wenn die Klaue eine Diagonale trifft
+const klBad = (c, v, sd) => { const k = c && v != null && klChk(c, v, sd); return !!(k && !k.ok); };
+const klVal = (m, c, v, sd) => v == null ? '' : klBad(c, v, sd) ? `<button type="button" class="rklb" data-kl="${h(m.id)}|${v}|${sd}" title="Klaue 04.54.07 trifft eine Diagonale – antippen">${mtF(v)}</button>` : mtF(v);
 const mbW = (c, r) => !r ? '' : r.x ? '<span class="rhint">außerhalb der Mastlänge</span>' : r.kopf ? 'Mastkopf 350 x 350' : `${r.a} x ${r.b}`;
 function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint">Spreizung und Mastlänge h eingeben.</p>';
   const r = c.r; let o = !r ? '<p class="rhint">Höhe über Mastfuß eingeben.</p>'
     : r.x ? '<p class="rhint">Höhe liegt außerhalb der Mastlänge.</p>'
     : r.kopf ? '<div class="rmbo"><span>Mastkopf: <b>350</b> x <b>350</b> mm</span></div>'
     : `<div class="rmbo"><span>Seite ${c.a}: <b>${r.a}</b> mm</span><span>Seite ${c.b}: <b>${r.b}</b> mm</span></div>`;
-  const zz = num(MB.z), kz = sd => { const k = klChk(c, zz, sd), L = `Klaue an Seite ${c[sd]}: `; if (!k) return '';
+  const zz = num(MB.z), kz = sd => { const k = klChk(c, zz, sd), L = `Klaue Seite ${c[sd]} (${sd === 'a' ? 'rechtwinklig, Rsp/FA' : 'parallel, Ausleger/MGA'}): `; if (!k) return '';
     return k.ok ? `<p class="rklz">${L}<span class="rklok">frei</span></p>`
-      : `<p class="rklz">${L}<span class="rklno">Diagonale im Weg</span><br>${mtF(k.up)} m höher (${mtF(zz + k.up)}) oder ${mtF(k.dn)} m tiefer (${mtF(zz - k.dn)}) → <b>${k.hoch ? 'höher' : k.tief ? 'tiefer' : '?'} anbauen</b></p>`; };
-  if (r && !r.x && !r.kopf && c.kl) o += kz('a') + kz('b');
+      : `<p class="rklz">${L}<span class="rklno">Diagonale im Weg</span><br>${cmK(k.up)} höher (${mtF(zz + k.up)} m) oder ${cmK(k.dn)} tiefer (${mtF(zz - k.dn)} m) → <b>${k.hoch ? 'höher' : k.tief ? 'tiefer' : '?'} anbauen</b></p>`; };
+  if (r && !r.x && !r.kopf && c.kl) o += MB.sd ? kz(MB.sd) : kz('b') + kz('a');
   else if (r && !r.x && !r.kopf && !c.kl) o += '<p class="rhint">Klauenprüfung nur für Mastlängen aus Tab. 1.</p>';
   const m = MB.m && mast(MB.m), A = m && B.bestueckung?.[m.id];
-  if (A) { const hs = [['Ausl. oben', A.ab?.[0]], ['Ausl. unten', A.ab?.[1]], ...(A.rsp || []).map(v => ['Radspanner', v]), ...(A.fa || []).map(v => ['feste Abf.', v]), ['MGA', A.mga]].filter(x => x[1] != null);
-    if (hs.length) o += `<table class="rmbt"><tr><th>Mast ${h(m.id)}</th><th>Höhe MF</th><th>Breite ${c.a} x ${c.b}</th><th>Klaue</th></tr>${hs.map(([l, v]) => `<tr><td>${l}</td><td>${mtF(v)}</td><td>${mbW(c, c.w(v))}</td><td>${klTxt(c, v)}</td></tr>`).join('')}</table>`; }
+  if (A) { const hs = [['Ausl. oben', A.ab?.[0], 'b'], ['Ausl. unten', A.ab?.[1], 'b'], ...(A.rsp || []).map(v => ['Radspanner', v, 'a']), ...(A.fa || []).map(v => ['feste Abf.', v, 'a']), ['MGA', A.mga, 'b']].filter(x => x[1] != null);
+    if (hs.length) o += `<table class="rmbt"><tr><th>Mast ${h(m.id)}</th><th>Höhe MF</th><th>Breite ${c.a} x ${c.b}</th><th>Klaue</th></tr>${hs.map(([l, v, sd]) => `<tr${zz === v ? ' class="rklsel"' : ''}><td>${l}<br><span class="rhint">Seite ${c[sd]}</span></td><td>${mtF(v)}</td><td>${mbW(c, c.w(v))}</td><td>${klTxt(c, v, sd)}</td></tr>`).join('')}</table>`; }
   return o + `<p class="rhint">Außenkante Eckwinkel, Höhe in m über Mastfuß. Δa ${f2(c.da)} / Δb ${f2(c.db)} mm/m. ${ebsTag('04.10.01', 'Ebs 04.10.01 Bl. 1')}</p>
-    <p class="rhint">Klaue: Höhe = Mitte der Klaue (Schraube), Seite = Mastseite, in der der gegriffene Eckwinkel-Schenkel liegt (beide Eckstiele). Geprüft gegen die Diagonalen nach Tab. 1 (Knoten alle δ/2), Anschluss ${ebsTag('04.10.11', 'Ebs 04.10.11')}, Klaue ${ebsTag('04.54.07', 'Ebs 04.54.07')}. Tabelle: ↑/↓ = kürzere nötige Verschiebung in m.</p>`; }
+    <p class="rhint">Klaue: Höhe = Mitte der Klaue (Schraube). Ausleger und MGA an der Seite parallel zum Gleis (${c.b}), Radspanner und feste Abfangung an der Seite rechtwinklig zum Gleis (${c.a}); beide Eckstiele der Seite. Geprüft gegen die Diagonalen nach Tab. 1 (Knoten alle δ/2), Anschluss ${ebsTag('04.10.11', 'Ebs 04.10.11')}, Klaue ${ebsTag('04.54.07', 'Ebs 04.54.07')}. Tabelle: ↑/↓ = kürzere nötige Verschiebung in cm, → = neue Höhe in m.</p>`; }
 const hTxt = v => v.toFixed(1).replace('.', ',');
 function mbBody() { const ms = B.maste.filter(m => mbSp(m) && m.ml), mm = MB.m && mast(MB.m), sp = Object.keys(SPR);
   if (!sp.includes(MB.sp)) sp.push(MB.sp);
@@ -295,7 +302,7 @@ function mbBody() { const ms = B.maste.filter(m => mbSp(m) && m.ml), mm = MB.m &
     <label>Spreizung a x b<select data-mb="sp">${sp.map(v => `<option${v === MB.sp ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Mastlänge h [m]<select data-mb="h">${hl.map(v => `<option value="${v}"${v === +MB.h ? ' selected' : ''}>${hTxt(v)}${SPR[MB.sp]?.includes(v) ? '' : ' (Mast)'}</option>`).join('')}</select></label>
     <label>Höhe ü. MF [m]<input type="text" inputmode="decimal" data-mb="z" value="${h(MB.z)}"></label></div><div id="rMbR">${mbRes()}</div>`; }
-function mbInput(t) { const k = t.dataset.mb; MB[k] = t.value;
+function mbInput(t) { const k = t.dataset.mb; MB[k] = t.value; MB.sd = '';
   if (k === 'm') { const m = mast(t.value); if (m) { MB.sp = mbSp(m) || MB.sp; MB.h = String(m.ml); } q('#rMbB').innerHTML = mbBody(); return; }
   if (k === 'sp') { MB.m = ''; const hl = SPR[MB.sp] || []; if (!hl.includes(+MB.h)) MB.h = String(hl.reduce((x, v) => Math.abs(v - +MB.h) < Math.abs(x - +MB.h) ? v : x, hl[0])); q('#rMbB').innerHTML = mbBody(); return; }
   if (k === 'h' && MB.m && +MB.h !== mast(MB.m)?.ml) { MB.m = ''; q('#rMbB').innerHTML = mbBody(); return; }
@@ -306,12 +313,13 @@ function renderBe() {
   const two = (a, b) => [a, b].filter(v => v != null).map(mtF).join('<br>');
   let o = '';
   B.maste.forEach(m => { const a = A[m.id]; if (!a || !mastVis(m, qq, ks)) return; const ok = !!S.be[m.id];
-    const lp = B.lageplan?.[m.id] || B.querprofil?.[m.id];
-    o += `<tr class="${ok ? 'rardone' : ''}"><td class="rarm">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}</td><td>${two(a.ab[0], a.ab[1])}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soMF(a)}</td>
-      <td>${a.rsp.map(mtF).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a.fa.map(mtF).join('<br>')}</td><td>${mtF(a.mga)}${ankerHtml(m, a)}</td>
+    const lp = B.lageplan?.[m.id] || B.querprofil?.[m.id], c = klMast(m), kv = (v, sd) => klVal(m, c, v, sd);
+    const kol = c && ([a.ab[0], a.ab[1], a.mga].some(v => klBad(c, v, 'b')) || [...a.rsp, ...a.fa].some(v => klBad(c, v, 'a')));
+    o += `<tr class="${ok ? 'rardone' : ''}"><td class="rarm${kol ? ' rklm' : ''}">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}</td><td>${[a.ab[0], a.ab[1]].filter(v => v != null).map(v => kv(v, 'b')).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soMF(a)}</td>
+      <td>${a.rsp.map(v => kv(v, 'a')).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a.fa.map(v => kv(v, 'a')).join('<br>')}</td><td>${kv(a.mga, 'b')}${ankerHtml(m, a)}</td>
       <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; });
   q('#r-be').innerHTML = `<details class="rcard rmb" id="rMb"${MB.open ? ' open' : ''}><summary><b>Mastbreite berechnen</b><span class="rhint">Aufsetz-Winkelmast</span></summary><div class="rpad" id="rMbB">${mbBody()}</div></details>
-    <p class="rhint rpad">Montagehöhen in m. MF = von Mastfuß, SO = von Schienenoberkante. Ausleger: oben / unten. GFW = Radspanner v. MF-GFW. SO/MF: ↑ SO liegt über MF, ↓ SO liegt unter MF. Ankerseil MGA: berechnet von 0,25 m unter Mastspitze bis 0,5 m vor MGA-Ende, abzüglich Zugstange 0,15 m; Bestell = aufgerundet auf 0,5 m + 1 m Zuschlag.${B.lageplan || B.querprofil ? ' Unterstrichene Mastnummer antippen = Lageplan' + (B.querprofil ? ', Bild antippen = Querprofil.' : '-Ausschnitt.') : ''}</p>
+    <p class="rhint rpad">Montagehöhen in m. MF = von Mastfuß, SO = von Schienenoberkante. <span class="rklno">Rot</span> = Klaue 04.54.07 trifft am Winkelmast eine Diagonale – Wert antippen zeigt das richtige Maß. Ausleger: oben / unten. GFW = Radspanner v. MF-GFW. SO/MF: ↑ SO liegt über MF, ↓ SO liegt unter MF. Ankerseil MGA: berechnet von 0,25 m unter Mastspitze bis 0,5 m vor MGA-Ende, abzüglich Zugstange 0,15 m; Bestell = aufgerundet auf 0,5 m + 1 m Zuschlag.${B.lageplan || B.querprofil ? ' Unterstrichene Mastnummer antippen = Lageplan' + (B.querprofil ? ', Bild antippen = Querprofil.' : '-Ausschnitt.') : ''}</p>
     <table class="rart rbet"><thead><tr><th>Mast</th><th>Ausl.<br>MF</th><th>Ausl.<br>SO</th><th>SO<br>/MF</th><th>Rsp<br>MF</th><th>FA<br>MF</th><th>MGA<br>MF</th><th>✓</th></tr></thead><tbody>${o || '<tr><td colspan="8" class="rhint">keine Maste</td></tr>'}</tbody></table>`;
   q('#rMb').addEventListener('toggle', e => { MB.open = e.target.open; });
 }
@@ -700,6 +708,9 @@ function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k)
 function goMast(id) { q('#rTabs button[data-t="stp"]')?.click(); const Q = q('#rQ'); Q.value = id; renderStp();
   const d = q(`#r-stp details[data-m="${CSS.escape(id)}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
 REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); if (lpb) { e.preventDefault(); showLp(lpb.dataset.lp); return; }
+  const klb = e.target.closest('[data-kl]'); if (klb) { const [id, v, sd] = klb.dataset.kl.split('|'), m = mast(id); if (!m) return;
+    Object.assign(MB, { m: id, sp: mbSp(m), h: String(m.ml), z: mtF(+v), sd, open: true }); q('#rMbB').innerHTML = mbBody(); const d = q('#rMb'); d.open = true;
+    d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const kpb = e.target.closest('[data-kwp]'); if (kpb) { e.preventDefault(); showKwPlan(kpb.dataset.kwp); return; }
   if (!B) return; const ct = e.target.closest('#rNameCh, #rAdm, [data-rq]');
   if (ct) { e.preventDefault(); if (ct.id === 'rNameCh') nameChange(); else if (ct.id === 'rAdm') admSetup(); else rqDo(ct.dataset.rq, ct.dataset.ok === '1'); return; }
