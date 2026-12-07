@@ -410,6 +410,13 @@ function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = zm *
 const klTxt = (c, v, sd) => { const k = c.kl && klChk(c, v, sd); return !k ? '' : k.ok ? '<span class="rklok">frei</span>'
   : `<span class="rklno">${k.hoch ? '↑ ' + cmK(k.up) : k.tief ? '↓ ' + cmK(k.dn) : 'keine freie Höhe'}</span>${k.hoch || k.tief ? '<br>→ ' + mtF(Math.round((v + (k.hoch ? k.up : -k.dn)) * 100) / 100) : ''}`; };
 const cmK = v => Math.round(v * 100) + ' cm';
+// 3D-Klauenprüfung (klauen.html, gleicher Code wie winkelmast-3d/klauen-pruefung.html) als Vollbild über der App
+const K3T = { b: 'aus', d: 'dop', r: 'rsp', f: 'fa', m: 'mga18', n: 'mga25' };
+function kl3d(sp, hm, ew, sd, z) { q('#rKl3d')?.remove();
+  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}`;
+  const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
+  d.innerHTML = `<iframe src="${h(u)}" title="3D-Klauenprüfung"></iframe><button type="button" class="rkl3dx" title="Schließen">✕</button>`;
+  d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d); }
 const KLM = {}; function klMast(m) { const sp = mbSp(m), ew = mbEw(m), k = sp + '|' + m.ml + '|' + ew; if (!sp || !m.ml) return null;
   return k in KLM ? KLM[k] : (KLM[k] = mbCalc(null, sp, String(m.ml), ew)); }
 // Höhe im Bestücken-Plan: rot + anklickbar, wenn die Klaue eine Diagonale trifft
@@ -421,7 +428,7 @@ function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint"
     : r.x ? '<p class="rhint">Höhe liegt außerhalb der Mastlänge.</p>'
     : r.kopf ? '<div class="rmbo"><span>Mastkopf: <b>350</b> x <b>350</b> mm</span></div>'
     : `<div class="rmbo"><span>Seite ${c.a}: <b>${r.a}</b> mm</span><span>Seite ${c.b}: <b>${r.b}</b> mm</span></div>`;
-  const zz = num(MB.z), kz = sd => { const k = klChk(c, zz, sd), L = `Klaue ${KLL[sd]}: `; if (!k) return '';
+  const zz = num(MB.z), kz = sd => { const k = klChk(c, zz, sd), L = `<button type="button" class="rkl3d" data-k3d="${c.a}x${c.b}|${c.h}|${c.ew}|${sd}|${zz}" title="3D-Klauenprüfung öffnen">3D</button>Klaue ${KLL[sd]}: `; if (!k) return '';
     return k.ok ? `<p class="rklz">${L}<span class="rklok">frei</span></p>`
       : !k.hoch && !k.tief ? `<p class="rklz">${L}<span class="rklno">Diagonale im Weg – keine freie Einbauhöhe am Mast</span></p>`
       : `<p class="rklz">${L}<span class="rklno">Diagonale im Weg</span><br>${cmK(k.up)} höher (${mtF(zz + k.up)} m) oder ${cmK(k.dn)} tiefer (${mtF(zz - k.dn)} m) → <b>${k.hoch ? 'höher' : k.tief ? 'tiefer' : '?'} anbauen</b></p>`; };
@@ -851,6 +858,7 @@ REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); 
   const bk = e.target.closest('[data-mbback]'); if (bk) { const id = bk.dataset.mbback; MB.from = ''; bk.remove();
     const tr = qa('#r-be tr[data-bem]').find(r => r.dataset.bem === id); if (tr) { tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
       tr.classList.add('rflash'); setTimeout(() => tr.classList.remove('rflash'), 1600); } return; }
+  const k3 = e.target.closest('[data-k3d]'); if (k3) { e.preventDefault(); kl3d(...k3.dataset.k3d.split('|')); return; }
   const klb = e.target.closest('[data-kl]'); if (klb) { const [id, v, sd] = klb.dataset.kl.split('|'), m = mast(id); if (!m) return;
     Object.assign(MB, { m: id, sp: mbSp(m), h: String(m.ml), ew: mbEw(m) || MB.ew, z: mtF(+v), sd, from: id, open: true }); q('#rMbB').innerHTML = mbBody(); const d = q('#rMb'); d.open = true;
     d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

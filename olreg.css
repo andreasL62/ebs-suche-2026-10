@@ -274,3 +274,8 @@ body.regopen { overflow: hidden; }
 #reg .rmbz input { flex: 1 1 auto; }
 #reg .rmbz button { flex: 0 0 auto; white-space: nowrap; padding: 4px 8px; font-size: 13px; }
 #reg table.rbet tr.rflash td { background: color-mix(in srgb, #c0392b 22%, transparent); transition: background .4s; }
+/* 3D-Klauenprüfung (klauen.html) als Vollbild */
+#reg .rkl3d { font: inherit; font-size: .8em; font-weight: 600; padding: 1px 7px; margin-right: 6px; border-radius: 6px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; }
+.rkl3dv { position: fixed; inset: 0; z-index: 9999; background: #15181c; }
+.rkl3dv iframe { width: 100%; height: 100%; border: 0; display: block; }
+.rkl3dx { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 8px; width: 40px; height: 40px; border-radius: 20px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; cursor: pointer; }
