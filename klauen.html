@@ -12,6 +12,9 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
 #app{display:grid;grid-template-columns:1fr 380px;height:100vh}
 #view{position:relative;background:var(--scene);min-height:0;touch-action:none}
+/* iPhone: langes Drücken im 3D-Bild und auf Knöpfen ohne Markieren / Kopieren / Nachschlagen */
+#view,#view *,button,label,.bar,summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select{-webkit-user-select:text;user-select:text}
 #view canvas{display:block;width:100%;height:100%}
 aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:16px 18px}
 h1{font-size:17px;margin:0 0 2px}
@@ -54992,6 +54995,7 @@ const KLV = { rsp: [-219, 219], mga18: [[-105, 0], [105, 1]], mga25: [[-230, 0],
 
 /* ---------- Szene ---------- */
 const view = document.getElementById('view');
+view.addEventListener('contextmenu', e => e.preventDefault());   // kein Kontextmenü bei langem Drücken
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 view.appendChild(renderer.domElement);
