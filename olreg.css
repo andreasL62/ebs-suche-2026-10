@@ -293,6 +293,7 @@ body.regopen { overflow: hidden; }
 #reg button.rklc small { display: block; font-size: 11px; font-weight: 400; opacity: .85; }
 #reg button.rklc.kor { border-color: #2e9d57; color: #2e9d57; }
 #reg button.rklc.kor.on { background: #2e9d57; color: #fff; }
+#reg .rfat { font-size: 10px; color: var(--muted); margin-right: 2px; }
 #reg .rkord { display: block; font-size: 11px; font-weight: 600; color: #2e9d57; white-space: nowrap; }
 #reg button.rklb.rkorv { color: #2e9d57; }
 #reg button.rklall { flex: 1 0 100%; padding: 8px 10px; border-radius: 8px; border: 0; background: #2e9d57; color: #fff; font-weight: 600; font-size: 14px; }
