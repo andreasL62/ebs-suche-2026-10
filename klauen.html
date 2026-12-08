@@ -42,7 +42,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
 .bar .zrow{margin-bottom:2px}
 .zl{font-size:12px;color:var(--muted);white-space:nowrap}
 .btns.two button{flex:1 1 0}
-#setSel[hidden]{display:none}#setSel button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+#setSel[hidden],#fixRow[hidden]{display:none}#setSel button{flex:1 1 auto}#setSel button.bad{color:#c0392b}#fixAll{flex:1 1 auto;border-color:var(--accent);font-weight:600}#st .set.kurz{font-size:13px}#setSel button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
 #st .set{padding:2px 0 2px 6px;border-left:3px solid transparent}#st .set+.set,#st .set+b{margin-top:6px;display:block}#st .set.akt{border-left-color:var(--accent)}
 #more{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 #more>summary{cursor:pointer;font-weight:600;font-size:13px;padding:6px 0;list-style-position:inside}
@@ -72,6 +72,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
       <div class="btns two" id="setSel" hidden><button id="s0" title="Höhenfeld, ± und Sprung wirken auf den FD-Radspanner">FD unten</button><button id="s1" title="Höhenfeld, ± und Sprung wirken auf den TS-Radspanner">TS oben</button></div>
       <div id="st"></div>
       <div class="btns two"><button id="up">↑ nächste freie Höhe</button><button id="dn">↓ nächste freie Höhe</button></div>
+      <div class="btns" id="fixRow" hidden><button id="fixAll">Alle korrigieren (nächste freie Höhe)</button></div>
     </div>
     <details id="more" open>
     <summary><span>Mast · Befestigung · Ansicht</span> <span id="sumTxt" class="sumt"></span></summary>
@@ -55221,6 +55222,14 @@ function sweep(typ) { const iv = []; let cur = null;
     groups.sperr.g.add(new THREE.Mesh(g, groups.sperr.mat)); }
   return SP; }
 
+// mehrere Befestigungsarten gleichzeitig (ganzer Mast): Sperrbereiche je Art merken, gezeichnet wird die des aktiven Satzes
+let SPC = {}, SPT = '';
+const baseT = t => t === 'rspFD' || t === 'rspTS' ? 'rsp' : t;
+function spFor(t) { t = baseT(t); if (!SPC[t]) { SPC[t] = sweep(t).map(x => [...x]); SPT = t; } return SPC[t]; }
+function showSp(t) { t = baseT(t); if (SPT !== t || !SPC[t]) { SPC[t] = sweep(t).map(x => [...x]); SPT = t; }
+  $('sperrT').innerHTML = '<tr><th>Sperrbereich (Klauenmitte)</th><th class="n">von</th><th class="n">bis</th></tr>' +
+    SP.map(([lo, hi]) => `<tr><td></td><td class="n">${fm(lo / 1000)}</td><td class="n">${fm(hi / 1000)}</td></tr>`).join(''); }
+
 /* ---------- Oberfläche ---------- */
 const $ = id => document.getElementById(id);
 const fm = (v, d = 2) => v.toFixed(d).replace('.', ',');
@@ -55231,54 +55240,77 @@ const ewFix = () => { const l = ewList(S.sp, S.h); if (!l.includes(S.ew)) S.ew =
 S.ew = qs.get('e') || '90x9'; ewFix();
 if (qs.get('z')) S.z = parseFloat(qs.get('z').replace(',', '.')) || S.z;
 S.z2 = qs.get('z2') ? parseFloat(qs.get('z2').replace(',', '.')) || S.z + 0.7 : S.z + 0.7; S.act = 0;
+// ganzer Mast aus der EBS-App: b=typ~z~schlüssel[~z2~schlüssel2],…  (a = Schlüssel des zuerst aktiven Satzes)
+const LBL = { ab0: 'Ausl. oben', ab1: 'Ausl. unten', fa0: 'Feste Endv.', fa1: 'Feste Endv. 2', mga: 'MGA', rsp0: 'Radspanner', rsp1: 'Radspanner 2' };
+const MULTI = (qs.get('b') || '').split(',').filter(Boolean).flatMap((e, n) => { const [t, z, k, z2, k2] = e.split('~'), zz = parseFloat(z);
+  if (!TYP[t] || isNaN(zz)) return [];
+  if (t === 'rsp') return [{ typ: 'rspFD', key: 'm' + n + 'a', ext: k, lbl: 'FD-Radspanner', z: zz }, { typ: 'rspTS', key: 'm' + n + 'b', ext: k2, lbl: 'TS-Radspanner', z: parseFloat(z2) || zz + 0.7 }];
+  return [{ typ: t, key: 'm' + n, ext: k, lbl: LBL[k] || TYP[t].name.split(' (')[0], z: zz }]; });
+MULTI.forEach(c => S[c.key] = c.z); S.multi = MULTI.length > 0;
+if (S.multi) { S.typ = baseT(MULTI[0].typ); S.act = Math.max(0, MULTI.findIndex(c => c.ext === qs.get('a'))); }
 function fillSel() {
   $('sp').innerHTML = Object.keys(SPR).map(v => `<option${v === S.sp ? ' selected' : ''}>${v}</option>`).join('');
   $('h').innerHTML = SPR[S.sp].map(v => `<option value="${v}"${v === S.h ? ' selected' : ''}>${fm(v, 1)}</option>`).join('');
   $('ew').innerHTML = ewList(S.sp, S.h).map(v => `<option${v === S.ew ? ' selected' : ''}>${v}</option>`).join('');
   $('typ').innerHTML = Object.entries(TYP).map(([k]) => `<option value="${k}"${k === S.typ ? ' selected' : ''}>${TYP[k].name}</option>`).join(''); }
 function rebuild() {
-  buildMast(S.sp, S.h, S.ew); sweep(S.typ);
-  const zmin = 0.3, zmax = (M.ZH - 80) / 1000; S.z = Math.min(zmax, Math.max(zmin, S.z)); S.z2 = Math.min(zmax, Math.max(zmin, S.z2));
+  buildMast(S.sp, S.h, S.ew); SPC = {}; SPT = ''; showSp((SETS()[S.act] || SETS()[0]).typ);
+  const zmin = 0.3, zmax = (M.ZH - 80) / 1000; for (const k of ['z', 'z2', ...MULTI.map(c => c.key)]) S[k] = Math.min(zmax, Math.max(zmin, S[k]));
   $('zr').min = zmin; $('zr').max = zmax.toFixed(3); $('zr').step = 0.005;
   const secTxt = M.SEC.map((c, i) => (M.SEC.length > 1 ? ['Unterschuss', ...(M.SEC.length > 2 ? ['Mittelschuss'] : []), 'Oberschuss'][i] + ' ' : '') + `L ${c.ew} / Diag. L ${c.dg}`).join(' · ');
   $('sub').textContent = `Spreizung ${S.sp} · h = ${fm(S.h, 1)} m · ${secTxt}${M.stoss.length ? ' · Schraubstoß ' + M.stoss.map(v => fm(v / 1000)).join(' / ') + ' m (±0,45 m gesperrt)' : ''} · δ nach Tab. 1`;
-  $('sperrT').innerHTML = '<tr><th>Sperrbereich (Klauenmitte)</th><th class="n">von</th><th class="n">bis</th></tr>' +
-    SP.map(([lo, hi]) => `<tr><td></td><td class="n">${fm(lo / 1000)}</td><td class="n">${fm(hi / 1000)}</td></tr>`).join('');
   update(true); }
 // Sätze: Radspanner übereinander = FD unten (S.z) + TS oben (S.z2), sonst ein Satz; S.act = aktiver Satz (Höhenfeld, ±, Sprung, Ziehen)
-const SETS = () => S.typ === 'rsp' ? [{ typ: 'rspFD', key: 'z', lbl: 'FD-Radspanner (unten)' }, { typ: 'rspTS', key: 'z2', lbl: 'TS-Radspanner (oben)' }] : [{ typ: S.typ, key: 'z' }];
+const SETS = () => S.multi ? MULTI : S.typ === 'rsp' ? [{ typ: 'rspFD', key: 'z', lbl: 'FD-Radspanner (unten)' }, { typ: 'rspTS', key: 'z2', lbl: 'TS-Radspanner (oben)' }] : [{ typ: S.typ, key: 'z' }];
 const zOf = j => Math.round(S[SETS()[j].key] * 1000 / 5) * 5;
 const AK = () => (SETS()[S.act] || SETS()[0]).key;
-function setStatus(j, typ, z, all, ks) {
+function setStatus(j, typ, z, all, ks) { const SPx = spFor(typ);
   const bad = all.map((x, i) => x && !ks[i].opt), nOpt = ks.filter(k => k.opt).length, nOff = ks.filter((k, i) => k.opt && OMIT.has(j * 100 + i)).length;
   const optBad = all.filter((x, i) => x && ks[i].opt && !OMIT.has(j * 100 + i)).length;
-  const st = stossHit(ks), iv = SP.find(([lo, hi]) => z >= lo && z <= hi), any = bad.some(Boolean) || st;
-  let t;
+  const st = stossHit(ks), iv = SPx.find(([lo, hi]) => z >= lo && z <= hi), any = bad.some(Boolean) || st;
+  let t, fix = null;
   const nb = bad.filter(Boolean).length;
   const optTxt = !nOpt ? '' : `<br><span class="optn">${typ === 'rspn' || typ === 'rspFD' || typ === 'rspTS' ? 'Optionale Schraube über dem oberen Winkel (Klaue am Eckstiel ' + (typ === 'rspFD' ? 'zum Gleis' : 'weg vom Gleis') + ', kann entfallen)' : 'Optionale Klauen an der durchgehenden Gewindestange (Stange bleibt)'}: ${nOpt === 1 ? (nOff ? 'weggelassen' : 'eingesetzt (blau)') : nOpt + ' (blau), davon ' + nOff + ' weggelassen'}` +
     (optBad ? ` – <b>${optBad > 1 ? optBad + ' treffen' : 'trifft'} eine Diagonale (orange) → weglassen</b>` : '') + '. Klaue antippen = weglassen / wieder einsetzen.</span>';
   if (!any) t = `<b class="ok">frei</b> – ${nOpt ? 'alle Pflicht-Klauen' : bad.length === 2 ? 'beide Klauen' : 'alle ' + bad.length + ' Klauen'} ohne Berührung einer Diagonale`;
   else { const up = iv ? iv[1] + 5 - z : 0, dn = iv ? z - (iv[0] - 5) : 0, upOk = iv && iv[1] + 5 <= M.ZH - 80, dnOk = iv && iv[0] - 5 >= 300;
     const hoch = upOk && (!dnOk || up <= dn), keine = iv && !upOk && !dnOk;
+    if (iv && !keine) fix = hoch ? Math.ceil((z + up) / 10) * 10 : Math.floor((z - dn) / 10) * 10;   // auf ganze cm, vom Sperrbereich weg
     t = (st && !bad.some(Boolean) ? `<b class="bad">Schraubstoß</b> – innerhalb ±0,45 m um den Stoß keine Anbauteile<br>` : `<b class="bad">Kollision</b> – ${bad.length === 2 ? 'Klaue ' + (bad[0] && bad[1] ? 'links und rechts' : bad[0] ? 'links' : 'rechts') : nb + ' von ' + (bad.length - nOpt) + (nOpt ? ' Pflicht-Klauen' : ' Klauen')} ${nb > 1 ? 'treffen' : 'trifft'} eine Diagonale<br>`) +
       (keine ? 'keine freie Einbauhöhe auf diesem Mast' : iv ? `${Math.round(up / 10)} cm höher (${fm((z + up) / 1000)} m) oder ${Math.round(dn / 10)} cm tiefer (${fm((z - dn) / 1000)} m) → <b>${hoch ? 'höher' : 'tiefer'} anbauen</b>` : ''); }
-  return t + optTxt; }
+  const optHit = all.some((x, i) => x && ks[i].opt && !OMIT.has(j * 100 + i));
+  return { t: t + optTxt, any, fix, optHit }; }
 function update(cam) {
   const sets = SETS(); if (S.act >= sets.length) S.act = 0;
-  const txt = sets.map((c, j) => { const z = zOf(j), all = hits(c.typ, z), ks = klauenAt(c.typ, z); drawBef(c.typ, z, all, j);
-    const t = setStatus(j, c.typ, z, all, ks);
-    return sets.length > 1 ? `<div class="set${j === S.act ? ' akt' : ''}"><b>${c.lbl} ${fm(z / 1000)} m:</b> ${t}</div>` : t; });
+  const R = sets.map((c, j) => { const z = zOf(j), all = hits(c.typ, z), ks = klauenAt(c.typ, z); drawBef(c.typ, z, all, j); return setStatus(j, c.typ, z, all, ks); });
+  // ganzer Mast: nur der aktive Satz ausführlich, die anderen als Kurzzeile
+  const txt = sets.map((c, j) => sets.length < 2 ? R[j].t : S.multi && j !== S.act ? `<div class="set kurz"><b>${c.lbl} ${fm(zOf(j) / 1000)} m:</b> ${R[j].any ? '<b class="bad">Kollision</b>' : '<b class="ok">frei</b>'}</div>`
+    : `<div class="set${j === S.act ? ' akt' : ''}"><b>${c.lbl} ${fm(zOf(j) / 1000)} m:</b> ${R[j].t}</div>`);
   // Radspanner übereinander: die Winkel der beiden Sätze dürfen sich nicht überschneiden (Außenkanten ±262)
-  if (sets.length > 1 && zOf(1) - zOf(0) < 524) txt.push(`<b class="bad">Sätze überschneiden sich</b> – der TS-Radspanner muss mindestens 0,53 m über dem FD-Radspanner sitzen`);
+  const jF = sets.findIndex(c => c.typ === 'rspFD'), jT = sets.findIndex(c => c.typ === 'rspTS');
+  if (jF >= 0 && jT >= 0 && zOf(jT) - zOf(jF) < 524) txt.push(`<b class="bad">Sätze überschneiden sich</b> – der TS-Radspanner muss mindestens 0,53 m über dem FD-Radspanner sitzen`);
+  showSp(sets[S.act].typ);
+  $('fixRow').hidden = !R.some(r => r.fix != null || r.optHit); $('fixAll').textContent = R.filter(r => r.fix != null).length > 1 ? 'Alle korrigieren (nächste freie Höhe)' : 'Korrigieren (nächste freie Höhe)';
   const z = zOf(S.act);
   $('z').value = fm(z / 1000); $('zr').value = z / 1000;
   $('st').innerHTML = txt.join('');
-  $('setSel').hidden = sets.length < 2; $('s0').classList.toggle('on', S.act === 0); $('s1').classList.toggle('on', S.act === 1);
+  $('setSel').hidden = sets.length < 2;
+  $('setSel').innerHTML = sets.map((c, j) => `<button type="button" data-j="${j}" class="${j === S.act ? 'on' : ''}${R[j].any ? ' bad' : ''}">${S.multi ? c.lbl + ' ' + fm(zOf(j) / 1000) : j ? 'TS oben' : 'FD unten'}</button>`).join('');
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TYP[S.typ].name.split(' (')[0]}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp); } catch (e) {}
   if (cam) focus(); }
+const bStr = () => MULTI.map((c, j) => c.typ === 'rspTS' ? null : c.typ === 'rspFD' ? `rsp~${zOf(j) / 1000}~${c.ext}~${zOf(j + 1) / 1000}~${MULTI[j + 1].ext}` : `${c.typ}~${zOf(j) / 1000}~${c.ext}`).filter(Boolean).join(',');
+// alle Sätze mit Kollision auf die nächste freie Höhe (ganze cm), treffende optionale Klauen weglassen
+function fixAll() { SETS().forEach((c, j) => { const z = zOf(j), all = hits(c.typ, z), r = setStatus(j, c.typ, z, all, klauenAt(c.typ, z)); if (r.fix != null) S[c.key] = r.fix / 1000;
+    const z2 = Math.round(S[c.key] * 1000 / 5) * 5, ks = klauenAt(c.typ, z2); hits(c.typ, z2).forEach((x, i) => { if (x && ks[i].opt) OMIT.add(j * 100 + i); }); });
+  update(false); }
+// Werte für die EBS-App (ganzer Mast): Schlüssel → Höhe in m auf ganze cm (bei 5-mm-Wert die freie Nachbarhöhe)
+function werte() { if (!S.multi) return null; const o = {};
+  MULTI.forEach((c, j) => { if (!c.ext) return; const z = zOf(j); let w = z;
+    if (z % 10) { const fr = zz => { const ks = klauenAt(c.typ, zz); return !stossHit(ks) && !hits(c.typ, zz).some((x, i) => x && !ks[i].opt); }; w = fr(z + 5) || !fr(z - 5) ? z + 5 : z - 5; }
+    o[c.ext] = w / 1000; }); return o; }
 let FOC = 0;   // 0 = ganze Befestigung, 1 = Klaue links, 2 = Klaue rechts
 function focus() { const sets = SETS(), ks = klauenAt(sets[S.act].typ, zOf(S.act));
   if (!FOC) { const all = sets.flatMap((c, j) => klauenAt(c.typ, zOf(j))), c = all.reduce((m, k) => m.add(k.edge), V3(0, 0, 0)).multiplyScalar(1 / all.length), o = (Math.abs(ks[0].v.y) > .5 ? V3(900, -1700, 600) : V3(1700, -900, 600))
@@ -55290,8 +55322,9 @@ function focus() { const sets = SETS(), ks = klauenAt(sets[S.act].typ, zOf(S.act
 $('sp').onchange = e => { S.sp = e.target.value; if (!SPR[S.sp].includes(S.h)) S.h = SPR[S.sp].reduce((x, v) => Math.abs(v - S.h) < Math.abs(x - S.h) ? v : x); ewFix(); fillSel(); rebuild(); };
 $('h').onchange = e => { S.h = +e.target.value; ewFix(); fillSel(); rebuild(); };
 $('ew').onchange = e => { S.ew = e.target.value; rebuild(); };
-$('typ').onchange = e => { S.typ = e.target.value; OMIT.clear(); S.act = 0; if (S.typ === 'rsp') S.z2 = S.z + 0.7; rebuild(); };
-$('s0').onclick = () => { S.act = 0; update(false); }; $('s1').onclick = () => { S.act = 1; update(false); };
+$('typ').onchange = e => { S.typ = e.target.value; S.multi = false; OMIT.clear(); S.act = 0; if (S.typ === 'rsp') S.z2 = S.z + 0.7; rebuild(); };
+$('setSel').onclick = e => { const b = e.target.closest('[data-j]'); if (b) { S.act = +b.dataset.j; update(false); } };
+$('fixAll').onclick = fixAll;
 // optionale Klauen (durchgehende Stange) per Antippen weglassen / einsetzen
 { const rc = new THREE.Raycaster(), p0 = { x: 0, y: 0 }, cv = renderer.domElement;
   cv.addEventListener('pointerdown', e => { p0.x = e.clientX; p0.y = e.clientY; });
@@ -55302,7 +55335,7 @@ $('s0').onclick = () => { S.act = 0; update(false); }; $('s1').onclick = () => {
     OMIT.has(ki) ? OMIT.delete(ki) : OMIT.add(ki); update(false); }); }
 $('zr').oninput = e => { S[AK()] = +e.target.value; update(false); };
 $('z').onchange = e => { const v = parseFloat(e.target.value.replace(',', '.')); if (!isNaN(v)) { S[AK()] = v; update(true); } };
-const jump = dir => { const z = zOf(S.act), iv = SP.find(([lo, hi]) => z >= lo && z <= hi);
+const jump = dir => { const z = zOf(S.act), iv = spFor(SETS()[S.act].typ).find(([lo, hi]) => z >= lo && z <= hi);
   if (!iv) return; S[AK()] = (dir > 0 ? iv[1] + 5 : iv[0] - 5) / 1000; update(false); };
 $('up').onclick = () => jump(1); $('dn').onclick = () => jump(-1);
 $('zp').onclick = () => { S[AK()] += 0.005; update(false); }; $('zm').onclick = () => { S[AK()] -= 0.005; update(false); };
@@ -55334,7 +55367,7 @@ if (matchMedia('(max-width: 820px)').matches) $('more').open = false;
 $('more').addEventListener('toggle', () => setTimeout(resize, 0));
 fillSel(); rebuild();
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
-window.__kl = { camera, controls, S, groups, OMIT, klauenAt, get M() { return M; }, get SP() { return SP; }, hits, sweep, rebuild };
+window.__kl = { camera, controls, S, groups, OMIT, klauenAt, werte, fixAll, get M() { return M; }, get SP() { return SP; }, hits, sweep, rebuild };
 </script>
 </body>
 </html>
