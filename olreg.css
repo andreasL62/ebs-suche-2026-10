@@ -254,7 +254,10 @@ body.regopen { overflow: hidden; }
   #reg table.rart.rbet th:nth-child(8) { width: 11%; }
 }
 /* Mastbreite berechnen (Best.) */
-#reg .rmb > summary { gap: 8px; }
+#reg .rmb { overflow: visible; }
+#reg .rmb[hidden] { display: none; }
+#reg .rmbh { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+#reg .rmbback { background: var(--accent); border: 1px solid var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; padding: 8px 14px; border-radius: 8px; }
 #reg .rmbg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #reg .rmbg label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
 #reg .rmbg label:first-child { grid-column: 1 / -1; }
