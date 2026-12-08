@@ -433,8 +433,9 @@ function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint"
     : r.kopf ? '<div class="rmbo"><span>Mastkopf: <b>350</b> x <b>350</b> mm</span></div>'
     : `<div class="rmbo"><span>Seite ${c.a}: <b>${r.a}</b> mm</span><span>Seite ${c.b}: <b>${r.b}</b> mm</span></div>`;
   const zz = num(MB.z), m0 = MB.m && mast(MB.m), RP = (B?.bestueckung?.[m0?.id]?.rsp || []).filter(v => v != null).sort((x, y) => x - y);
-  const k3z = sd => sd !== 'r' ? zz : RP.length === 2 ? `${RP[0]}|${RP[1]}` : `${zz}|${Math.round((zz + 0.7) * 100) / 100}`;
-  const kz = sd => { const k = klChk(c, zz, sd), L = `<button type="button" class="rkl3d" data-k3d="${c.a}x${c.b}|${c.h}|${c.ew}|${sd}|${k3z(sd)}" title="3D-Klauenprüfung öffnen">3D</button>Klaue ${KLL[sd]}: `; if (!k) return '';
+  // 3D-Aufruf (Auswahl-Knöpfe und Tabellenzeilen öffnen die 3D-Prüfung direkt); Radspanner übereinander mit beiden Höhen
+  const k3s = (sd, v) => `${c.a}x${c.b}|${c.h}|${c.ew}|${sd}|` + (sd !== 'r' ? v : RP.length === 2 ? `${RP[0]}|${RP[1]}` : `${v}|${Math.round((v + 0.7) * 100) / 100}`);
+  const kz = sd => { const k = klChk(c, zz, sd), L = `Klaue ${KLL[sd]}: `; if (!k) return '';
     return k.ok ? `<p class="rklz">${L}<span class="rklok">frei</span></p>`
       : !k.hoch && !k.tief ? `<p class="rklz">${L}<span class="rklno">Diagonale im Weg – keine freie Einbauhöhe am Mast</span></p>`
       : `<p class="rklz">${L}<span class="rklno">Diagonale im Weg</span><br>${cmK(k.up)} höher (${mtF(zz + k.up)} m) oder ${cmK(k.dn)} tiefer (${mtF(zz - k.dn)} m) → <b>${k.hoch ? 'höher' : k.tief ? 'tiefer' : '?'} anbauen</b></p>`; };
@@ -444,8 +445,8 @@ function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint"
   if (A) { const hs = [['Ausl. oben', A.ab?.[0], ausSd(m)], ['Ausl. unten', A.ab?.[1], ausSd(m)], ...(A.rsp || []).map(v => ['Radspanner', v, rspSd(m)]), ...(A.fa || []).map(v => ['feste Abf.', v, 'f']), ['MGA' + (mgaL(m) ? ' L=' + mtF(mgaL(m)) : ''), A.mga, mgaSd(m)]].filter(x => x[1] != null);
     // mehrere Kollisionen am Mast: Auswahl oben, außerdem jede Tabellenzeile antippbar
     const sel = (v, sd) => zz === v && (!MB.sd || MB.sd === sd), kb = hs.filter(([, v, sd]) => klBad(c, v, sd));
-    if (kb.length > 1) o = `<div class="rklch"><span>${kb.length} Kollisionen an Mast ${h(m.id)}:</span>${kb.map(([l, v, sd]) => `<button type="button" class="rklc${sel(v, sd) ? ' on' : ''}" data-kl="${h(m.id)}|${v}|${sd}">${l} ${mtF(v)}</button>`).join('')}</div>` + o;
-    if (hs.length) o += `<table class="rmbt"><tr><th>Mast ${h(m.id)}</th><th>Höhe MF</th><th>Breite ${c.a} x ${c.b}</th><th>Klaue</th></tr>${hs.map(([l, v, sd]) => `<tr class="rmbr${sel(v, sd) ? ' rklsel' : ''}" data-kl="${h(m.id)}|${v}|${sd}" title="Antippen = diese Höhe prüfen"><td>${l}</td><td>${mtF(v)}</td><td>${mbW(c, c.w(v))}</td><td>${klTxt(c, v, sd)}</td></tr>`).join('')}</table>`; }
+    if (kb.length) o = `<div class="rklch"><span>${kb.length > 1 ? kb.length + ' Kollisionen' : '1 Kollision'} an Mast ${h(m.id)} – antippen = 3D-Prüfung:</span>${kb.map(([l, v, sd]) => `<button type="button" class="rklc${sel(v, sd) ? ' on' : ''}" data-kl="${h(m.id)}|${v}|${sd}" data-k3d="${k3s(sd, v)}">${l} ${mtF(v)}</button>`).join('')}</div>` + o;
+    if (hs.length) o += `<table class="rmbt"><tr><th>Mast ${h(m.id)}</th><th>Höhe MF</th><th>Breite ${c.a} x ${c.b}</th><th>Klaue</th></tr>${hs.map(([l, v, sd]) => `<tr class="rmbr${sel(v, sd) ? ' rklsel' : ''}" data-kl="${h(m.id)}|${v}|${sd}" data-k3d="${k3s(sd, v)}" title="Antippen = diese Höhe in 3D prüfen"><td>${l}</td><td>${mtF(v)}</td><td>${mbW(c, c.w(v))}</td><td>${klTxt(c, v, sd)}</td></tr>`).join('')}</table>`; }
   return o + `<p class="rhint">Außenkante Eckwinkel, Höhe in m über Mastfuß. Δa ${f2(c.da)} / Δb ${f2(c.db)} mm/m. ${ebsTag('04.10.01', 'Ebs 04.10.01 Bl. 1')}</p>
     <p class="rhint">Klaue: Ausleger: Höhe = Schraube der Klaue. Ausleger: U120 an der Gleisseite (${ebsTag('04.54.35', 'Ebs 04.54.35')}), die Klauen fassen die Eckstiel-Schenkel der Seiten ${c.a}; feste Endverankerung (${ebsTag('07.42.01', 'Ebs 07.42.01')}): je ein Winkel L 100x10 nach ${ebsTag('04.54.05', 'Ebs 04.54.05')}/a für Tragseil und Fahrdraht an der Seite rechtwinklig zum Gleis, Klauen an den Schenkeln der Seiten ${c.b}; Höhe = Mitte zwischen den Winkeln, Klauen 219 mm darüber und darunter (Abstand wie Radspanner). Doppelausleger (${ebsTag('04.54.35', 'Ebs 04.54.35')} Bauart i/i1 mit ${ebsTag('04.54.36', 'Ebs 04.54.36')} Bauart c, wenn in der Bemerkung „04.54.35 i“ steht): U120 1400 lang, Höhe = Mitte U120, Klauen 25 mm darüber und darunter. Radspanner (${ebsTag('08.09.65', 'Ebs 08.09.65')}/${ebsTag('08.09.66', '66')}): Höhe = Mitte zwischen den beiden Winkeln, Klauen 219 mm darüber und darunter. MGA (${ebsTag('04.54.18', 'Ebs 04.54.18')} bis L = 8 m, sonst ${ebsTag('04.54.25', 'Ebs 04.54.25')}, Bauart a): Höhe = Mitte Rahmen, Klauen ±105 mm bzw. ±145/±230 mm; die Klauen an der durchgehenden Gewindestange (04.54.18 obere, 04.54.25 zweite von oben) können weggelassen werden und zählen nicht; Länge aus der Bemerkung (ohne Angabe: 04.54.18). Sperrbereiche aus dem 3D-Modell (δ nach Tab. 1, Eckwinkel und Diagonalen je Schuss nach Tab. 2, Schraubstoß ±0,45 m nach Tab. 3, Anschluss ${ebsTag('04.10.11', 'Ebs 04.10.11')}, Klaue ${ebsTag('04.54.07', 'Ebs 04.54.07')}), Lücken unter 3 cm gelten als gesperrt. Tabelle: ↑/↓ = kürzere nötige Verschiebung in cm, → = neue Höhe in m.</p>`; }
 const hTxt = v => v.toFixed(1).replace('.', ',');
@@ -867,9 +868,10 @@ REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); 
   const bk = e.target.closest('[data-mbback]'); if (bk) { const id = MB.from; MB.from = ''; MB.open = false; q('#rMb').hidden = true;
     const tr = qa('#r-be tr[data-bem]').find(r => r.dataset.bem === id); if (tr) { tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
       tr.classList.add('rflash'); setTimeout(() => tr.classList.remove('rflash'), 1600); } return; }
-  const k3 = e.target.closest('[data-k3d]'); if (k3) { e.preventDefault(); kl3d(...k3.dataset.k3d.split('|')); return; }
+  const k3 = e.target.closest('[data-k3d]:not([data-kl])'); if (k3) { e.preventDefault(); kl3d(...k3.dataset.k3d.split('|')); return; }
   const klb = e.target.closest('[data-kl]'); if (klb) { const [id, v, sd] = klb.dataset.kl.split('|'), m = mast(id); if (!m) return;
     Object.assign(MB, { m: id, sp: mbSp(m), h: String(m.ml), ew: mbEw(m) || MB.ew, z: mtF(+v), sd, from: id, open: true }); q('#rMbB').innerHTML = mbBody(); const d = q('#rMb'); d.hidden = false;
+    if (klb.dataset.k3d) { kl3d(...klb.dataset.k3d.split('|')); return; }
     d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const kpb = e.target.closest('[data-kwp]'); if (kpb) { e.preventDefault(); showKwPlan(kpb.dataset.kwp); return; }
   if (!B) return; const ct = e.target.closest('#rNameCh, #rAdm, [data-rq]');
