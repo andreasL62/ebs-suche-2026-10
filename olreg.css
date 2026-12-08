@@ -131,7 +131,7 @@ body.regopen { overflow: hidden; }
 #reg table.rart td:last-child input[type=checkbox] { margin: 0; }
 #reg table.rart .rwho { white-space: normal; width: 72px; margin: 2px auto 0; overflow-wrap: break-word; hyphens: auto; }
 #reg table.rbet { max-width: 900px; }
-#reg table.rbet button.rlpb { white-space: nowrap; }
+#reg table.rbet button.rlpb { white-space: nowrap; text-align: left; line-height: 1.2; }
 @media (max-width: 520px) {
   #reg table.rbet td, #reg table.rbet th { padding: 5px 2px; }
   #reg table.rbet td { font-size: 13px; }
@@ -236,7 +236,7 @@ body.regopen { overflow: hidden; }
   #reg table.rkwt th { font-size: 10px; }
 }
 /* Bestücken: eigene feste Spaltenanteile (8 Spalten), passt ohne Wischen in jede Bildschirmbreite */
-#reg table.rart.rbet th:nth-child(1) { width: 17%; }
+#reg table.rart.rbet th:nth-child(1) { width: 12%; }
 #reg table.rart.rbet th:nth-child(2), #reg table.rart.rbet th:nth-child(3) { width: 11%; }
 #reg table.rart.rbet th:nth-child(4) { width: 12%; }
 #reg table.rart.rbet th:nth-child(5), #reg table.rart.rbet th:nth-child(6) { width: 11%; }
@@ -250,7 +250,7 @@ body.regopen { overflow: hidden; }
   #reg table.rbet td { font-size: 12px; }
   #reg table.rbet th { font-size: 10px; }
   #reg table.rbet .rgfw { font-size: 10px; }
-  #reg table.rart.rbet th:nth-child(1) { width: 18%; }
+  #reg table.rart.rbet th:nth-child(1) { width: 12%; }
   #reg table.rart.rbet th:nth-child(8) { width: 11%; }
 }
 /* Mastbreite berechnen (Best.) */
@@ -295,9 +295,9 @@ body.regopen { overflow: hidden; }
 #reg button.rklc.kor.on { background: #2e9d57; color: #fff; }
 #reg .rmbfree { display: inline-block; margin-top: 4px; font-size: 12px; padding: 3px 8px; border: 1px solid var(--border, #888); border-radius: 6px; background: transparent; color: var(--text); }
 #reg .rfat { font-size: 10px; color: var(--muted); margin-right: 2px; }
-#reg .rkord { display: block; font-size: 11px; font-weight: 600; color: #2e9d57; white-space: nowrap; }
+#reg .rkord { display: block; font-size: 11px; letter-spacing: -.2px; font-weight: 600; color: #2e9d57; white-space: nowrap; }
 #reg button.rklb.rkorv { color: #2e9d57; }
 #reg button.rklall { flex: 1 0 100%; padding: 8px 10px; border-radius: 8px; border: 0; background: #2e9d57; color: #fff; font-weight: 600; font-size: 14px; }
 #reg .rkor { color: #2e9d57; font-weight: 700; margin-left: 3px; cursor: help; }
-#reg button.rklr { margin-top: 3px; padding: 2px 6px; font-size: 11px; line-height: 1.3; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); white-space: nowrap; cursor: pointer; }
+#reg button.rklr { display: inline-block; max-width: 100%; margin-top: 2px; padding: 1px 3px; font-size: 10.5px; letter-spacing: -.2px; line-height: 1.3; border-radius: 5px; border: 1px solid var(--line); background: var(--panel); color: var(--text); white-space: nowrap; cursor: pointer; }
 .rkl3dx { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); right: 6px; width: 32px; height: 32px; border-radius: 16px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; cursor: pointer; }
