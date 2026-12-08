@@ -55152,7 +55152,9 @@ function drawBef(typ, z, bad, set = 0) {
   // Radspanner 08.09.65/66: waagerechte Schenkel außen (oben bzw. unten), lichte Weite 500; die senkrechten Schenkel zeigen
   // zur Mitte, die Klauenschrauben gehen durch sie (Langloch 43 unter der Außenkante → Klauen ±219)
   else if (typ === 'rspn') { for (const sg of [-1, 1]) { const zz = z + sg * 250, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 215) / 5) * 5;
-      member('bef', Lshape(100, 10), V3(xa, -(M.spanA(zz) / 2 + 45), zz), V3(1, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0)); }
+      member('bef', Lshape(100, 10), V3(xa, -(M.spanA(zz) / 2 + 45), zz), V3(1, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0));
+      // Gegenwinkel (4 Ebs 08.09.26) auf der Gegenseite des Mastes, gespiegelt zum oberen Winkel
+      if (sg > 0) member('bef', Lshape(100, 10), V3(-xa, -(M.spanA(zz) / 2 + 45), zz), V3(-1, 0, 0), V3(0, 0, -1), V3(0, Lw, 0)); }
     // Gewindestangen M20 quer über den Mast zum Gegenwinkel (Stangen außen an den Seiten b, 41 unter der Oberkante)
     const zr = z + 209, xb = M.spanB(zr) / 2, ya = M.spanA(zr) / 2 + 10;
     for (const ys of [-1, 1]) { const g = new THREE.CylinderGeometry(10, 10, 2 * xb + 60, 12); g.rotateZ(Math.PI / 2); g.translate(0, ys * ya, zr); groups.bef.g.add(new THREE.Mesh(g, groups.bef.mat)); } }
@@ -55160,7 +55162,10 @@ function drawBef(typ, z, bad, set = 0) {
     member('bef', Lshape(100, 12), V3(xa, -(M.spanA(zz) / 2 + 45), zz), V3(1, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0)); }
   else { const g = typ === 'mga18' ? 50 : 80, ah = typ === 'mga18' ? 200 : 100, av = typ === 'mga18' ? 100 : 200, add = typ === 'mga18' ? 180 : 240;
     for (const sg of [-1, 1]) for (const ys of [-1, 1]) { if (ys > 0 && sg < 0) continue; const zz = z + sg * g, Lp = M.spanB(zz) + add;
-      member('bef', L2shape(ah, av, 12), V3(-Lp / 2, ys * M.spanA(zz) / 2, zz), V3(0, ys, 0), V3(0, 0, sg), V3(Lp, 0, 0)); } }
+      member('bef', L2shape(ah, av, 12), V3(-Lp / 2, ys * M.spanA(zz) / 2, zz), V3(0, ys, 0), V3(0, 0, sg), V3(Lp, 0, 0)); }
+    // durchgehende Gewindestange M20 (04.54.18 obere, 04.54.25 zweite von oben) entlang Seite a an beiden Eckstielen, vom Rahmen vorn bis hinten
+    for (const [d, durch] of KLV[typ]) { if (!durch) continue; const zz = z + d, a = M.spanA(zz), xb = M.spanB(zz) / 2 + 10;
+      for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(10, 10, a + 2 * (ah + 30), 12); g.translate(s * xb, 0, zz); groups.bef.g.add(new THREE.Mesh(g, groups.bef.mat)); } } }
   klauenAt(kt, z).forEach((k, i) => { const g = klaueGeoms(k.edge, k.v, k.u, M.ewAt(k.edge.z).t), off = k.opt && OMIT.has(set * 100 + i);
     const mat = off ? MAT_KL_OFF : bad[i] ? (k.opt ? MAT_KL_OPT : MAT_KL_BAD) : k.opt ? MAT_KL_OPTOK : MAT_KL_OK;
     for (const s of g.solid) { const ms = new THREE.Mesh(s, mat); ms.userData.ki = set * 100 + i; groups.klaue.g.add(ms); }
