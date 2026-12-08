@@ -113,7 +113,8 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
     Doppelausleger: 3 Ebs 04.54.35 Bauart i/i1 mit 3 Ebs 04.54.36 Bauart c – U120 1400 lang, Langlöcher in zwei Reihen 50 mm übereinander im Abstand b + 20; Einbauhöhe = Mitte U120, Klauen 25 mm darüber und darunter an beiden Eckstielen der Gleisseite.
     Radspanner: 3 Ebs 08.09.65/66 – zwei Winkel L 100x12, waagerechte Schenkel außen (oben bzw. unten), lichte Weite 500, die senkrechten Schenkel zeigen zur Mitte und die Klauenschrauben gehen durch sie (Langloch 43 unter der Außenkante); Einbauhöhe = Mitte zwischen den Winkeln, Klauen also bei ±219 mm (Klaue 9 sitzt am Winkel, nicht am Mast). Übereinander: unten FD-, oben TS-Radspanner, beide Sätze werden gezeigt und lassen sich getrennt verschieben (antippen/ziehen oder „FD unten“/„TS oben“ wählen); über dem oberen Winkel jedes Satzes eine optionale Schraube (Achse +272 mm) mit Klaue am Eckstiel – beim FD zum Gleis, beim TS weg vom Gleis.
     Radspanner nebeneinander: 08.02.21 mit 2 Ebs 08.09.25 / 4 Ebs 08.09.26 – zwei Winkel L 100x10, Außenkanten ±250; unterer Winkel mit Schrauben durch den senkrechten Schenkel (Langloch 41 über der Außenkante → Klauen am Eckstiel bei −209 mm); oberer Winkel über Gegenwinkel und Gewindestange M20 quer am Mast (keine Klaue am Mast); darüber je Eckstiel eine Schraube mit Klaue am waagerechten Schenkel des oberen Winkels und Klaue am Eckstiel weg vom Gleis (Achse +260 mm) – optional (blau), kann entfallen, wenn keine freie Stelle.
-    Feste Endverankerung: 4 Ebs 07.42.01 Bauart a (Tragseil oben, Fahrdraht unten) – je ein Winkel 4 Ebs 04.54.05/a L 100x10 an der Seite rechtwinklig zum Gleis (Seite a), Länge a + 90, Schrauben im Abstand a + 20, die Klauen fassen die Schenkel der Seiten b; Abstand der Winkel wie beim Radspanner, Einbauhöhe = Mitte, Klauen ±219 mm. Die Winkel sitzen bei fester Abfangung und FP-Anker immer auf der der Abfangung gegenüberliegenden Mastseite, die Zugstange geht durch den Mast (anders als beim Radspanner, dessen Winkel auf der Seite des Radspanners sitzen). Beide Winkel sind gleich angebaut (nicht als L-Paar): waagerechter Schenkel oben, Klauen 50 mm darunter.
+    FP-Anker (Lageplan: Festpunkt-/FP-Ankermast): nur ein Winkel 4 Ebs 04.54.05/a L 100x10 auf der Gegenseite mit Zugstange durch den Mast, Höhe = Klauen/Zugstange (50 mm unter Oberkante Winkel).
+    Feste Abfangung (FA, Lageplan-Symbol feste Abfangung): 4 Ebs 07.42.01 Bauart a (Tragseil oben, Fahrdraht unten) – je ein Winkel 4 Ebs 04.54.05/a L 100x10 an der Seite rechtwinklig zum Gleis (Seite a), Länge a + 90, Schrauben im Abstand a + 20, die Klauen fassen die Schenkel der Seiten b; Abstand der Winkel wie beim Radspanner, Einbauhöhe = Mitte, Klauen ±219 mm. Die Winkel sitzen bei fester Abfangung und FP-Anker immer auf der der Abfangung gegenüberliegenden Mastseite, die Zugstange geht durch den Mast (anders als beim Radspanner, dessen Winkel auf der Seite des Radspanners sitzen). Beide Winkel sind gleich angebaut (nicht als L-Paar): waagerechter Schenkel oben, Klauen 50 mm darunter.
     MGA: 3 Ebs 04.54.18 (L ≤ 8,00 m, Klauen ±105 mm) bzw. 3 Ebs 04.54.25 (L &gt; 8,00 m, Klauen ±145 und ±230 mm), Einbauhöhe = Mitte Rahmen; Gewindestangen entlang Seite a im Abstand b + 20; Bauart a (Ausleger nach einer Seite): an den beiden Eckstielen der Auslegerseite Klauen auf allen Ebenen, an den hinteren Eckstielen nur auf der durchgehenden Gewindestange (04.54.18 obere +105, 04.54.25 zweite von oben +145). Klauen an der durchgehenden Stange (blau) können bei Bedarf weggelassen werden: sie zählen nicht für die Sperrbereiche; trifft eine davon eine Diagonale, wird sie orange – antippen lässt sie weg. Ebenen aus den Zeichnungsmaßen abgeleitet.
     Höhe = Einbauhöhe (beim Ausleger Schraubenachse der Klaue). Klaue: Volumenmodell 3 Ebs 04.54.07-1 Teil 1 (M20/M22; Spitze 33 abgerundet, Nase oben 40 / unten 33, Kopf R25), die Schenkelkante liegt in der Kehle R12. Kollision, wenn ein Punkt der Klauenoberfläche (Raster 2 mm) mehr als 0,5 mm im abstehenden Schenkel einer Diagonale liegt; über den flach auf dem Eckstiel liegenden Schenkel (obere Diagonale am Knoten) darf die Klaue höchstens 5 mm greifen; Sperrbereiche im Raster 5 mm, freie Lücken unter 3 cm zählen als gesperrt (außer beim Doppelausleger, der am Knoten genau passt).</p>
     </details>
@@ -55006,7 +55007,8 @@ const TYP = {
   dop: { name: 'Doppelausleger (04.54.35 i/i1, 04.54.36 c: U120 1400, Klauen ±25)' },
   rsp: { name: 'Radspanner übereinander (08.09.65/66, FD unten + TS oben, je 2 Winkel L 100x12, Klauen ±219, opt. Schraube +272), Seite rechtwinklig' },
   rspn: { name: 'Radspanner nebeneinander (08.02.21, 2 Ebs 08.09.25: Klauen −209, opt. Schraube +260), Seite rechtwinklig' },
-  fa: { name: 'Feste Endverankerung / FP-Anker (07.42.01, 2 Winkel 04.54.05/a L 100x10 auf der Gegenseite, Klauen ±219), Seite rechtwinklig' },
+  fa: { name: 'Feste Abfangung FA (07.42.01, 2 Winkel 04.54.05/a L 100x10 auf der Gegenseite: Tragseil +219 / Fahrdraht −219), Seite rechtwinklig' },
+  fp: { name: 'FP-Anker (1 Winkel 04.54.05/a L 100x10 auf der Gegenseite, Zugstange durch den Mast), Seite rechtwinklig' },
   mga18: { name: 'MGA L ≤ 8,00 m (04.54.18 Bauart a, Klauen ±105)' },
   mga25: { name: 'MGA L > 8,00 m (04.54.25 Bauart a, Klauen ±145/±230)' },
 };
@@ -55302,9 +55304,10 @@ S.ew = qs.get('e') || '90x9'; ewFix();
 if (qs.get('z')) S.z = parseFloat(qs.get('z').replace(',', '.')) || S.z;
 S.z2 = qs.get('z2') ? parseFloat(qs.get('z2').replace(',', '.')) || S.z + 0.7 : S.z + 0.7; S.act = 0;
 // ganzer Mast aus der EBS-App: b=typ~z~schlüssel[~z2~schlüssel2],…  (a = Schlüssel des zuerst aktiven Satzes)
-const LBL = { ab0: 'Ausl. oben', ab1: 'Ausl. unten', fa0t: 'FA Tragseil', fa0f: 'FA Fahrdraht', fa1t: 'FA 2 Tragseil', fa1f: 'FA 2 Fahrdraht', mga: 'MGA', rsp0: 'Radspanner', rsp1: 'Radspanner 2' };
+const LBL = { ab0: 'Ausl. oben', ab1: 'Ausl. unten', fa0: 'FP-Anker', fa1: 'FP-Anker 2', fa0t: 'FA Tragseil', fa0f: 'FA Fahrdraht', fa1t: 'FA 2 Tragseil', fa1f: 'FA 2 Fahrdraht', mga: 'MGA', rsp0: 'Radspanner', rsp1: 'Radspanner 2' };
 const MULTI = (qs.get('b') || '').split(',').filter(Boolean).flatMap((e, n) => { const [t, z, k, z2, k2] = e.split('~'), zz = parseFloat(z);
-  if ((!TYP[t] && t !== 'faT' && t !== 'faF') || isNaN(zz)) return [];
+  if ((!TYP[t] && t !== 'faT' && t !== 'faF' && t !== 'faE') || isNaN(zz)) return [];
+  if (t === 'faE') return [{ typ: t, key: 'm' + n, ext: k, lbl: LBL[k] || 'FP-Anker', z: zz }];
   if (t === 'rsp') return [{ typ: 'rspFD', key: 'm' + n + 'a', ext: k, lbl: 'FD-Radspanner', z: zz }, { typ: 'rspTS', key: 'm' + n + 'b', ext: k2, lbl: 'TS-Radspanner', z: parseFloat(z2) || zz + 0.7 }];
   if (t === 'faT' || t === 'faF') return [{ typ: t, key: 'm' + n, ext: k, lbl: LBL[k] || (t === 'faT' ? 'FA Tragseil' : 'FA Fahrdraht'), z: zz }];
   return [{ typ: t, key: 'm' + n, ext: k, lbl: LBL[k] || TN(t), z: zz }]; });
@@ -55337,6 +55340,7 @@ function rebuild() {
   update(true); }
 // Sätze: Radspanner übereinander = FD unten (S.z) + TS oben (S.z2), sonst ein Satz; S.act = aktiver Satz (Höhenfeld, ±, Sprung, Ziehen)
 const SETS = () => S.multi ? MULTI : S.typ === 'rsp' ? [{ typ: 'rspFD', key: 'z', lbl: 'FD-Radspanner (unten)' }, { typ: 'rspTS', key: 'z2', lbl: 'TS-Radspanner (oben)' }]
+  : S.typ === 'fp' ? [{ typ: 'faE', key: 'z', lbl: 'FP-Anker' }]
   : S.typ === 'fa' ? [{ typ: 'faF', key: 'z', lbl: 'FA Fahrdraht (unten)' }, { typ: 'faT', key: 'z2', lbl: 'FA Tragseil (oben)' }] : [{ typ: S.typ, key: 'z' }];
 const zOf = j => Math.round(S[SETS()[j].key] * 1000 / 5) * 5;
 // Befestigungen untereinander: Stahlteile (Winkel, U, Stangen) zweier Sätze dürfen sich nicht durchdringen (> 1 mm)
