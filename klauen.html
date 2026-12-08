@@ -72,6 +72,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
       <div class="btns two" id="setSel" hidden><button id="s0" title="Höhenfeld, ± und Sprung wirken auf den FD-Radspanner">FD unten</button><button id="s1" title="Höhenfeld, ± und Sprung wirken auf den TS-Radspanner">TS oben</button></div>
       <div id="st"></div>
       <div class="btns two"><button id="up">↑ nächste freie Höhe</button><button id="dn">↓ nächste freie Höhe</button></div>
+      <div class="btns"><button id="spT" style="flex:1 1 auto">Sperrbereiche einblenden</button></div>
       <div class="btns" id="fixRow" hidden><button id="fixAll">Alle korrigieren (nächste freie Höhe)</button></div>
     </div>
     <details id="more" open>
@@ -55028,6 +55029,8 @@ for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g);
     transparent: k === 'sperr', opacity: k === 'sperr' ? .16 : 1, depthWrite: k !== 'sperr' }) }; }
 const KLM_ = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, metalness: .35, roughness: .5, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1 });
 const MAT_KL_OK = groups.klaue.mat, MAT_KL_BAD = KLM_(0xd0342c), MAT_KL_OPT = KLM_(0xe08a1e), MAT_KL_OPTOK = KLM_(0x2f7fc4), MAT_KL_OFF = KLM_(0x9aa4ae, .22);
+// Kollisions-Klauen scheinen durch verdeckende Teile durch (zweites Netz ohne Tiefentest, halbtransparent, zuletzt gezeichnet)
+const KLX_ = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .45, depthTest: false, depthWrite: false }), MAT_KL_XBAD = KLX_(0xff3b30), MAT_KL_XOPT = KLX_(0xff9f1c);
 function clear(k) { const g = groups[k].g; while (g.children.length) { const m = g.children.pop(); m.geometry.dispose(); } }
 function shapeFrom(pts, holes = []) { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
   for (const h of holes) { const p = new THREE.Path(); p.absarc(h[0], h[1], h[2] / 2, 0, Math.PI * 2, true); s.holes.push(p); } return s; }
@@ -55169,7 +55172,9 @@ function drawBef(typ, z, bad, set = 0) {
       for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(10, 10, a + 2 * (ah + 30), 12); g.translate(s * xb, 0, zz); groups.bef.g.add(new THREE.Mesh(g, groups.bef.mat)); } } }
   klauenAt(kt, z).forEach((k, i) => { const g = klaueGeoms(k.edge, k.v, k.u, M.ewAt(k.edge.z).t), off = k.opt && OMIT.has(set * 100 + i);
     const mat = off ? MAT_KL_OFF : bad[i] ? (k.opt ? MAT_KL_OPT : MAT_KL_BAD) : k.opt ? MAT_KL_OPTOK : MAT_KL_OK;
-    for (const s of g.solid) { const ms = new THREE.Mesh(s, mat); ms.userData.ki = set * 100 + i; groups.klaue.g.add(ms); }
+    for (const s of g.solid) { const ms = new THREE.Mesh(s, mat); ms.userData.ki = set * 100 + i; groups.klaue.g.add(ms);
+      const xm = mat === MAT_KL_BAD ? MAT_KL_XBAD : mat === MAT_KL_OPT ? MAT_KL_XOPT : null;
+      if (xm) { const gh = new THREE.Mesh(s, xm); gh.renderOrder = 10; gh.userData.ki = set * 100 + i; groups.klaue.g.add(gh); } }
     const b = new THREE.Mesh(g.bolt, off ? MAT_KL_OFF : groups.bef.mat); b.userData.ki = set * 100 + i; groups.klaue.g.add(b); });
   // unsichtbare Griff-Fläche um die ganze Befestigung, damit sie sich auch auf dem Handy leicht greifen lässt
   const bb = new THREE.Box3();
@@ -55341,8 +55346,12 @@ $('up').onclick = () => jump(1); $('dn').onclick = () => jump(-1);
 $('zp').onclick = () => { S[AK()] += 0.005; update(false); }; $('zm').onclick = () => { S[AK()] -= 0.005; update(false); };
 $('foc').onclick = () => { FOC = 0; focus(); }; $('fl').onclick = () => { FOC = 1; focus(); }; $('fr').onclick = () => { FOC = 2; focus(); };
 const layersEl = $('layers');
-for (const [k, label, c] of LAYERS) { layersEl.insertAdjacentHTML('beforeend', `<label class="chk"><input type="checkbox" id="ly_${k}" checked><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${label}</label>`);
-  $('ly_' + k).onchange = e => groups[k].g.visible = e.target.checked; }
+for (const [k, label, c] of LAYERS) { layersEl.insertAdjacentHTML('beforeend', `<label class="chk"><input type="checkbox" id="ly_${k}"${k === 'sperr' ? '' : ' checked'}><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${label}</label>`);
+  $('ly_' + k).onchange = e => { groups[k].g.visible = e.target.checked; if (k === 'sperr') spTxt(); }; }
+// rote Sperrbereiche standardmäßig aus, Schalter in der Leiste und bei den Ebenen
+groups.sperr.g.visible = false;
+const spTxt = () => $('spT').textContent = groups.sperr.g.visible ? 'Sperrbereiche ausblenden' : 'Sperrbereiche einblenden';
+$('spT').onclick = () => { groups.sperr.g.visible = !groups.sperr.g.visible; $('ly_sperr').checked = groups.sperr.g.visible; spTxt(); }; spTxt();
 function applySceneColor() { scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim()); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applySceneColor); applySceneColor();
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
