@@ -109,6 +109,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
     <div id="layers"></div>
     <h2>Annahmen</h2>
     <p class="note">Mast nach 3 Ebs 04.10.01 (Tab. 1: Diagonalabstände δ, Spreizung am Kopf 334; Tab. 2: Eckwinkel und Diagonalen je Schuss; Tab. 3: Schraubstöße, ±450 mm keine Anbauteile), Diagonalen innen am Schenkel, Anschluss nach 4 Ebs 04.10.11 Tab. 1 (Achse abgehend l2, ankommend l3 vom Knoten auf der Systemlinie c, je nach Eckwinkel), erster Knoten auf OK Fußplatte (25), auf allen Seiten gleiches Zickzack. Klaue 3 Ebs 04.54.07 (M20) wie im 3D-Modell.
+    Mastfuß nach 3 Ebs 04.55.06 (Tab. Bl. 3 je Spreizung und Eckstiel: Fußplatte l1 × s1 mit 4 Ankerlöchern je Ecke – außen/außen, innen/außen, außen/innen und versetzte Bohrung innen –, Stegbleche ① innen / ② außen s2 × h1, Fußrahmenwinkel fa/fb 30 mm über der Platte mit Abstand c zum Eckwinkel, unterste Diagonalstrebe fd mit Knotenblechen, Schubknaggen Fl 40x20x80), Erdungsleiter-Anschlussstücke 4 Ebs 04.55.11 an 2 Ecken 1,00 m über UK Fußplatte. Fundament: Stahlbetonkopf wie 2 Ebs 03.03.39 RV (Platte + 160 mm je Seite, mind. 1,40 m hoch, 20 cm über Gelände), Unterstopfung 40 mm, Ankerbolzen 2 Ebs 03.20.01 nach Eckwinkel (80x8/90x9 M30 1,40 m, 100er M36, 120er M42, 140/150er M56) mit Ankerplatte 4 Ebs 03.03.02, Kreuzgelenkscheibe 3 Ebs 03.20.02, U-Scheibe und Mutter, Überstand nach 4 Ebs 02.01.50. Maststoß (Masten aus zwei oder drei Schüssen) nach 3 Ebs 04.10.12 Tab. 1: je Eckstiel zwei Außenlaschen l6 × t, Schrauben M20 in den Lochreihen 50 / W1, Teilung l4 (Knotenbleche Bl 10 der Diagonalen am Stoß nicht dargestellt). Mastkopf 4 Ebs 04.55.07: 4 Kopfbleche 8 mm × 330 mit allen Bohrungen (Ø22 in 3 Reihen, 2 × Ø45, Ø25).
     Ausleger: Befestigung 3 Ebs 04.54.35 Bauart c – U120 quer vor der Gleisseite (Seite b), Schrauben im Abstand b + 20, die Klauen fassen die Schenkel der Seitenwände (Seite a) an den beiden vorderen Eckstielen.
     Doppelausleger: 3 Ebs 04.54.35 Bauart i/i1 mit 3 Ebs 04.54.36 Bauart c – U120 1400 lang, Langlöcher in zwei Reihen 50 mm übereinander im Abstand b + 20; Einbauhöhe = Mitte U120, Klauen 25 mm darüber und darunter an beiden Eckstielen der Gleisseite.
     Radspanner: 3 Ebs 08.09.65/66 – zwei Winkel L 100x12, waagerechte Schenkel außen (oben bzw. unten), lichte Weite 500, die senkrechten Schenkel zeigen zur Mitte und die Klauenschrauben gehen durch sie (Langloch 43 unter der Außenkante); Einbauhöhe = Mitte zwischen den Winkeln, Klauen also bei ±219 mm (Klaue 9 sitzt am Winkel, nicht am Mast). Übereinander: unten FD-, oben TS-Radspanner, beide Sätze werden gezeigt und lassen sich getrennt verschieben (antippen/ziehen oder „FD unten“/„TS oben“ wählen); über dem oberen Winkel jedes Satzes eine optionale Schraube (Achse +272 mm) mit Klaue am Eckstiel – beim FD zum Gleis, beim TS weg vom Gleis.
@@ -55040,12 +55041,13 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(6000, -9
 const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-8000, 6000, 4000); scene.add(fill);
 const grid = new THREE.GridHelper(6000, 30, 0x8892a0, 0xb8c0ca); grid.rotation.x = Math.PI / 2; scene.add(grid);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const LAYERS = [['eck', 'Eckstiele', 0x6f7d8c], ['diag', 'Diagonalen', 0xd08a2c], ['kopf', 'Mastkopf / Fußplatten', 0x4a9a5a],
+const LAYERS = [['eck', 'Eckstiele', 0x6f7d8c], ['diag', 'Diagonalen', 0xd08a2c], ['kopf', 'Mastkopf 04.55.07', 0x4a9a5a], ['fuss', 'Mastfuß 04.55.06', 0x5f9e6e], ['stoss', 'Maststoß 04.10.12', 0x3f7fb0],
+  ['anker', 'Ankerbolzen 03.20.01', 0x4a5058], ['fund', 'Fundament', 0xc9c3b6],
   ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft Diagonale)', 0xd0342c]];
 const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g);
   groups[k] = { g, mat: new THREE.MeshStandardMaterial({ color: c, metalness: .35, roughness: .55, side: THREE.DoubleSide,
-    transparent: k === 'sperr', opacity: k === 'sperr' ? .16 : 1, depthWrite: k !== 'sperr' }) }; }
+    transparent: k === 'sperr' || k === 'fund', opacity: k === 'sperr' ? .16 : k === 'fund' ? .55 : 1, depthWrite: k !== 'sperr' && k !== 'fund' }) }; }
 const KLM_ = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, metalness: .35, roughness: .5, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1 });
 const MAT_KL_OK = groups.klaue.mat, MAT_KL_BAD = KLM_(0xd0342c), MAT_KL_OPT = KLM_(0xe08a1e), MAT_KL_OPTOK = KLM_(0x2f7fc4), MAT_KL_OFF = KLM_(0x9aa4ae, .22);
 // Kollisions-Klauen scheinen durch verdeckende Teile durch (zweites Netz ohne Tiefentest, halbtransparent, zuletzt gezeichnet)
@@ -55139,14 +55141,126 @@ function buildMast(sp, h, ew) {
       member('diag', Lshape(DG.a, DG.t, -DG.a / 2, 0), P0, U, n, W);
       const inv = new THREE.Matrix4().makeBasis(U, n, W).setPosition(P0).invert();
       diags.push({ dg: DG, inv, len: W.length(), zlo: Math.min(P0.z, P1.z) - 60, zhi: Math.max(P0.z, P1.z) + 60, face: Math.abs(n.x) > Math.abs(n.y) ? 'x' : 'y' }); } }
-  // Mastkopf 350 x 350 x 330 (4 Bleche) und Fußplatten (vereinfacht)
-  const box = (cx, cy, cz, sx, sy, sz) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(cx, cy, cz); groups.kopf.g.add(new THREE.Mesh(g, groups.kopf.mat)); };
-  for (const s of [-1, 1]) { box(0, s * (HEAD_OUT / 2 - HEAD_T / 2), ZH + HEAD_H / 2, HEAD_OUT, HEAD_T, HEAD_H); box(s * (HEAD_OUT / 2 - HEAD_T / 2), 0, ZH + HEAD_H / 2, HEAD_T, HEAD_IN, HEAD_H); }
-  for (const [sx, sy] of Object.values(CORNERS)) box(sx * (bM / 2 - 180 + 160), sy * (aM / 2 - 180 + 160), S1 / 2, 320, 320, S1);
   const stoss = SEC.slice(0, -1).map(s => s.z1);
   M = { sp, h, ew, SEC, aM, bM, H, L, Z0, ZT, ZH, spanA, spanB, ewAt, diags, levels, stoss };
 }
 
+/* ---------- Mastfuß 3 Ebs 04.55.06, Fundament mit Ankerbolzen 2 Ebs 03.20.01, Maststoß 3 Ebs 04.10.12, Mastkopf 4 Ebs 04.55.07 ---------- */
+// 04.55.06 Bl. 3 je Spreizung | Eckstielprofil (Unterschuss): Fußplatte l1 x l1 x s1 (400x800: l1 x l3), Abstand Innenkante Platte – Eckstiel l2,
+// Lochabstände a/b m1 (innen), m2 (außen), m3 (versetzte Bohrung), Lochdurchmesser d, Stegblech s2 x h1, Fußrahmenwinkel fa/fb, unterste Diagonalstrebe fd
+const FUSS = (() => { const o = {}, put = (sp, ews, v, s1) => ews.forEach((e, i) => o[sp + '|' + e] = { ...v, s1: s1[i] });
+  const R = (l1, l2, am1, bm1, am2, bm2, am3, bm3, d, s2, h1, fr, fd, fa, fb, l3) => ({ l1, l2, am1, bm1, am2, bm2, am3, bm3, d, s2, h1, fr, fd, fa, fb, l3 });
+  put('400x800', ['100x12'], R(350, 210, 220, 620, 550, 950, 220, 620, 54, 10, 310, '45x5', 540, 0, 560, 680), [28]);
+  put('400x800', ['120x12'], R(365, 210, 200, 650, 600, 950, 200, 650, 60, 11, 340, '60x6', 540, 0, 520, 710), [32]);
+  put('400x800', ['140x13', '150x14'], R(435, 250, 160, 630, 640, 970, 160, 630, 70, 13, 385, '60x6', 480, 0, 460, 770), [35, 35]);
+  put('600x800', ['80x8', '90x9'], R(320, 180, 420, 620, 750, 950, 460, 660, 60, 8, 310, '45x5', 630, 370, 570), [20, 25]);
+  put('600x800', ['100x10', '100x12'], R(320, 180, 420, 620, 750, 950, 460, 660, 60, 10, 310, '45x5', 630, 370, 570), [25, 28]);
+  put('600x800', ['120x12'], R(365, 210, 420, 620, 750, 950, 460, 660, 60, 12, 340, '60x6', 620, 310, 510), [32]);
+  put('600x800', ['140x13', '150x14'], R(435, 250, 360, 630, 840, 970, 360, 630, 70, 13, 385, '60x6', 540, 260, 460), [32, 35]);
+  put('800x1000', ['100x10', '100x12'], R(320, 180, 620, 820, 950, 1150, 660, 860, 60, 10, 310, '45x5', 910, 570, 770), [25, 28]);
+  put('800x1000', ['120x12'], R(365, 210, 620, 820, 950, 1150, 660, 860, 60, 11, 340, '60x6', 910, 510, 710), [30]);
+  put('800x1000', ['140x13', '150x14'], R(435, 250, 560, 830, 1040, 1170, 560, 830, 70, 13, 385, '60x6', 810, 460, 660), [32, 35]);
+  put('1000x1250', ['100x12'], R(365, 210, 800, 1100, 1200, 1400, 800, 1100, 60, 10, 340, '60x6', 1211, 770, 1020), [30]);
+  put('1000x1250', ['120x12'], R(365, 210, 800, 1100, 1200, 1400, 800, 1100, 60, 12, 340, '60x6', 1211, 720, 970), [30]);
+  put('1000x1250', ['140x13', '150x14'], R(435, 250, 760, 1080, 1240, 1420, 760, 1080, 70, 12, 340, '60x6', 1129, 660, 910), [32, 35]);
+  put('1250x1600', ['120x12'], R(365, 210, 1050, 1450, 1450, 1750, 1050, 1450, 60, 12, 340, '60x6', 1640, 970, 1320), [30]);
+  put('1250x1600', ['140x13', '150x14'], R(435, 250, 1010, 1430, 1490, 1770, 1010, 1430, 70, 12, 340, '60x6', 1562, 910, 1250), [32, 35]);
+  put('1600x2000', ['120x12'], R(365, 210, 1400, 1850, 1800, 2150, 1400, 1850, 60, 12, 340, '70x7', 2172, 1320, 1720), [30]);
+  put('1600x2000', ['140x13', '150x14'], R(435, 250, 1360, 1830, 1840, 2170, 1360, 1830, 70, 12, 340, '70x7', 2120, 1250, 1660), [32, 35]);
+  return o; })();
+// Ankerbolzen nach Eckwinkel (03.20.01 Bauart c/d … i/k): Überstand über Fundament-OK (02.01.50, Winkelmast, 1 Mutter), Länge
+// (03.03.39: M30 1,40 m), Mutter s/m (ISO 4032), Kreuzgelenkscheibe D/h1 (03.20.02), U-Scheibe d2/h (ISO 7091), Ankerplatte A x A x 16 (03.03.02)
+const ABM = { '80x8': 30, '90x9': 30, '100x10': 36, '100x12': 36, '120x12': 42, '130x12': 42, '140x13': 56, '150x14': 56 };
+const ANK = { 30: { ue: 140, L: 1400, s: 46, m: 25.6, kD: 80, kH: 22, wD: 56, wH: 4, aA: 100 }, 36: { ue: 150, L: 1750, s: 55, m: 31, kD: 88, kH: 27, wD: 66, wH: 5, aA: 100 },
+  42: { ue: 170, L: 2000, s: 65, m: 34, kD: 94, kH: 32, wD: 78, wH: 7, aA: 130 }, 56: { ue: 210, L: 2000, s: 85, m: 45, kD: 112, kH: 42, wD: 105, wH: 9, aA: 130 } };
+const UNTERSTOPF = 40, KOPF_UEBER_GELAENDE = 200;
+// 04.10.12 Tab. 1 je Eckwinkel des Oberschusses: [l4 Teilung, l5, l6 Laschenlänge, W1 zweite Lochreihe, t Laschendicke]; Schrauben M20 (Bohrung 22)
+const STO = { '80x8': [65, 295, 590, 50, 12], '100x10': [65, 295, 590, 50, 12], '100x12': [65, 295, 590, 50, 12], '120x12': [55, 320, 750, 80, 15],
+  '130x12': [55, 320, 750, 80, 15], '140x13': [50, 400, 800, 100, 15], '150x14': [50, 450, 900, 100, 15] };
+const _Y = V3(0, 1, 0);
+function cyl(layer, r, p0, p1, seg = 16, mat) { const d = p1.clone().sub(p0), len = d.length(); if (len < 0.01) return;
+  const g = new THREE.CylinderGeometry(r, r, len, seg); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_Y, d.normalize()));
+  const c = p0.clone().add(p1).multiplyScalar(.5); g.translate(c.x, c.y, c.z); groups[layer].g.add(new THREE.Mesh(g, mat || groups[layer].mat)); }
+const hex = (layer, s, p0, p1, mat) => cyl(layer, s / Math.sqrt(3), p0, p1, 6, mat);
+function quader(layer, x0, x1, y0, y1, z0, z1, mat) { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  groups[layer].g.add(new THREE.Mesh(g, mat || groups[layer].mat)); }
+// Blech: Umriss pts in (U, V), Dicke th mittig zur Normalen N
+const blech = (layer, pts, o, U, V, N, th, holes = []) => member(layer, shapeFrom(pts, holes), o.clone().addScaledVector(N, -th / 2), U, V, N.clone().multiplyScalar(th));
+// Schraube: Kopf außen an p, Achse dir nach innen, Klemmlänge grip, innen Scheibe + Mutter
+const MAT_SCHR = new THREE.MeshStandardMaterial({ color: 0x5a6068, metalness: .5, roughness: .45 });
+function schraube(layer, p, dir, d, grip, s, k, m, wD, wH) { const at = t => p.clone().addScaledVector(dir, t);
+  hex(layer, s, at(-k), at(0), MAT_SCHR); cyl(layer, d / 2, at(-k), at(grip + wH + m + 3), 12, MAT_SCHR); cyl(layer, wD / 2, at(grip), at(grip + wH), 16, MAT_SCHR); hex(layer, s, at(grip + wH), at(grip + wH + m), MAT_SCHR); }
+const MAT_MOERTEL = new THREE.MeshStandardMaterial({ color: 0x8d877c, roughness: .9, metalness: 0 });
+let FU = null;   // Fuß- und Fundamentdaten des aktuellen Masts (Anzeige)
+function drawAnbau() {
+  ['kopf', 'fuss', 'stoss', 'anker', 'fund'].forEach(clear);
+  const ew0 = M.SEC[0].ew, E = PRF(ew0), F = FUSS[M.sp + '|' + ew0] || Object.entries(FUSS).find(([k]) => k.startsWith(M.sp + '|'))[1];
+  const hb = M.bM / 2, ha = M.aM / 2, zP = M.Z0 - F.s1, zF = zP - UNTERSTOPF, zG = zF - KOPF_UEBER_GELAENDE;
+  const corner = (z, sx, sy) => V3(sx * M.spanB(z) / 2, sy * M.spanA(z) / 2, z);
+  const C4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  // --- Fußplatten mit 4 Ankerlöchern je Ecke (außen/außen, innen/außen, außen/innen, versetzte Bohrung innen/innen), Schubknaggen Fl 40x20x80
+  const x0 = hb - F.l2, x1 = x0 + F.l1, y0 = ha - F.l2, y1 = y0 + F.l1, lang = M.sp === '400x800';
+  const lochE = [[F.bm2 / 2, F.am2 / 2], [F.bm1 / 2, F.am2 / 2], [F.bm2 / 2, F.am1 / 2], [F.bm3 / 2, F.am3 / 2]];
+  const platten = lang ? [-1, 1].map(sx => ({ sx, sy: 1, y0: -F.l3 / 2, y1: F.l3 / 2, h: [...lochE, ...lochE.map(([x, y]) => [x, -y])] }))
+    : C4.map(([sx, sy]) => ({ sx, sy, y0, y1, h: lochE }));
+  const anker = [];
+  for (const P of platten) { const U = V3(P.sx, 0, 0), V = V3(0, P.sy, 0);
+    member('fuss', shapeFrom([[x0, P.y0], [x1, P.y0], [x1, P.y1], [x0, P.y1]], P.h.map(([x, y]) => [x, y, F.d])), V3(0, 0, zP), U, V, V3(0, 0, F.s1));
+    for (const [x, y] of P.h) anker.push(V3(P.sx * x, P.sy * y, 0));
+    const xs = [F.bm1 / 2, F.bm2 / 2], ys = lang ? [-F.am1 / 2, F.am1 / 2] : [F.am1 / 2, F.am2 / 2], cx = (xs[0] + xs[1]) / 2;
+    for (const yy of lang ? [-(F.am1 + F.am2) / 4, (F.am1 + F.am2) / 4] : [(ys[0] + ys[1]) / 2]) {
+      for (const xx of xs) quader('fuss', P.sx * xx - 40, P.sx * xx + 40, P.sy * yy - 20, P.sy * yy + 20, zP - 20, zP);
+      for (const y2 of lang ? [yy - (F.am2 - F.am1) / 4, yy + (F.am2 - F.am1) / 4] : ys) quader('fuss', P.sx * cx - 20, P.sx * cx + 20, P.sy * y2 - 40, P.sy * y2 + 40, zP - 20, zP); }
+    // Unterstopfung (max. 40 mm) unter der Platte
+    const ya = Math.min(P.sy * P.y0, P.sy * P.y1), yb = Math.max(P.sy * P.y0, P.sy * P.y1), xa = Math.min(P.sx * x0, P.sx * x1), xb = Math.max(P.sx * x0, P.sx * x1);
+    quader('fund', xa - 30, xb + 30, ya - 30, yb + 30, zF, zP, MAT_MOERTEL); }
+  // --- Stegbleche (Bl. 2): ② außen an der Ecke, ① innen an der Schenkelspitze, in der Schenkelebene, Dicke s2, Höhe h1
+  const [b1, b2, tp, ch] = F.h1 === 310 ? [80, 130, 15, 35] : [90, 150, 12.5, 40];
+  const C0 = (sx, sy) => corner(M.Z0, sx, sy), SL = (sx, sy) => corner(M.Z0 + 1000, sx, sy).sub(C0(sx, sy)).multiplyScalar(1 / 1000);
+  const P2 = [[ch, 0], [b2, 0], [tp, F.h1], [0, F.h1], [0, ch]], P1 = [[0, ch], [ch, 0], [b1, 0], [b1, 125], [tp, F.h1], [0, F.h1]];
+  for (const [sx, sy] of C4) { const c = C0(sx, sy), sl = SL(sx, sy);
+    // Schenkel parallel x (Seite a ⊥ … Fläche y = ±a/2) und Schenkel parallel y
+    blech('fuss', P2, c.clone().add(V3(0, -sy * E.t / 2, 0)), V3(sx, 0, 0), sl, V3(0, 1, 0), F.s2);
+    blech('fuss', P1, c.clone().add(V3(-sx * E.a, -sy * E.t / 2, 0)), V3(-sx, 0, 0), sl, V3(0, 1, 0), F.s2);
+    blech('fuss', P2, c.clone().add(V3(-sx * E.t / 2, 0, 0)), V3(0, sy, 0), sl, V3(1, 0, 0), F.s2);
+    blech('fuss', P1, c.clone().add(V3(-sx * E.t / 2, -sy * E.a, 0)), V3(0, -sy, 0), sl, V3(1, 0, 0), F.s2); }
+  // --- Fußrahmenwinkel (Teil 4/5) außen an den inneren Stegblechen, UK 30 über der Fußplatte; unterste Diagonalstrebe (Teil 6) mit Knotenblechen
+  const FR = PRF(F.fr), zr = M.Z0 + 30;
+  if (F.fb) for (const sy of [-1, 1]) member('fuss', Lshape(FR.a, FR.t), V3(-F.fb / 2, sy * (ha - E.t / 2 + F.s2 / 2), zr), V3(0, sy, 0), V3(0, 0, 1), V3(F.fb, 0, 0));
+  if (F.fa) for (const sx of [-1, 1]) member('fuss', Lshape(FR.a, FR.t), V3(sx * (hb - E.t / 2 + F.s2 / 2), -F.fa / 2, zr), V3(sx, 0, 0), V3(0, 0, 1), V3(0, F.fa, 0));
+  { const u = V3(hb, ha, 0).normalize(), e = u.clone().multiplyScalar(F.fd / 2), G = Math.min(F.l2 + 20, 220), A0 = ANK[ABM[ew0] || 30], zd = M.Z0 + A0.kH + A0.wH + A0.m + 25;   // über den Ankermuttern der versetzten Bohrung
+    for (const s of [-1, 1]) { const q = e.clone().addScaledVector(u, -60);
+      blech('fuss', [[hb - E.t, ha - E.t], [hb - E.t - G, ha - E.t], [q.x, q.y], [hb - E.t, ha - E.t - G]], V3(0, 0, zd + 5), V3(s, 0, 0), V3(0, s, 0), V3(0, 0, 1), 10); }
+    member('fuss', Lshape(FR.a, FR.t, -FR.a / 2, 0), V3(-e.x, -e.y, zd + 10), V3(-u.y, u.x, 0), V3(0, 0, 1), V3(2 * e.x, 2 * e.y, 0)); }
+  // --- Erdungsleiter-Anschlussstück 04.55.11 (Fl 40x4, Loch 18) an 2 Ecken, 1000 über UK Fußplatte, an der Schenkelspitze
+  for (const [sx, sy] of [[1, 1], [-1, -1]]) { const z = zP + 1000, ea = M.ewAt(z);
+    blech('fuss', [[0, -20], [40, -20], [40, 20], [0, 20]], corner(z, sx, sy).add(V3(-sx * ea.a, -sy * ea.t / 2, 0)), V3(-sx, 0, 0), V3(0, 0, 1), V3(0, 1, 0), 4, [[20, 0, 18]]); }
+  // --- Fundament (Stahlbetonkopf wie 03.03.39 RV, 20 cm über Gelände) mit Ankerbolzen, Ankerplatten, Kreuzgelenkscheiben, U-Scheiben, Muttern
+  const Mb = ABM[ew0] || 30, A = ANK[Mb], X = (lang ? x1 : x1) + 160, Y = (lang ? F.l3 / 2 : y1) + 160, D = Math.max(1400, A.L - A.ue + 140);
+  quader('fund', -X, X, -Y, Y, zF - D, zF);
+  const zt = zF + A.ue, zb = zt - A.L;
+  for (const p of anker) { const P = z => V3(p.x, p.y, z);
+    cyl('anker', Mb / 2, P(zb), P(zt), 16);
+    cyl('anker', A.kD / 2, P(M.Z0), P(M.Z0 + A.kH), 24); cyl('anker', A.wD / 2, P(M.Z0 + A.kH), P(M.Z0 + A.kH + A.wH), 20);
+    hex('anker', A.s, P(M.Z0 + A.kH + A.wH), P(M.Z0 + A.kH + A.wH + A.m));
+    hex('anker', A.s, P(zb + 5), P(zb + 5 + A.m)); quader('anker', p.x - A.aA / 2, p.x + A.aA / 2, p.y - A.aA / 2, p.y + A.aA / 2, zb + 5 + A.m, zb + 21 + A.m);
+    hex('anker', A.s, P(zb + 21 + A.m), P(zb + 21 + 2 * A.m)); }
+  grid.position.z = zG;
+  // --- Maststoß 04.10.12: je Eckstiel 2 Außenlaschen (l6 x Eo x t), Sechskantschrauben M20 x 60 mit Scheibe und Mutter, zwei Lochreihen 50 / W1
+  M.stoss.forEach((zs, i) => { const ewO = M.SEC[i + 1].ew, Eo = PRF(ewO), [l4, l5, l6, W1, tl] = STO[ewO] || STO['120x12'];
+    const n = Math.round((l5 - 100) / l4) + 1, rows = W1 > 50 ? [50, W1] : [50];
+    for (const [sx, sy] of C4) { const o = corner(zs - l6 / 2, sx, sy), W = corner(zs + l6 / 2, sx, sy).sub(o), Ux = V3(-sx, 0, 0), Vy = V3(0, -sy, 0);
+      member('stoss', shapeFrom([[0, -tl], [Eo.a, -tl], [Eo.a, 0], [0, 0]]), o, Ux, Vy, W);
+      member('stoss', shapeFrom([[-tl, 0], [0, 0], [0, Eo.a], [-tl, Eo.a]]), o, Ux, Vy, W);
+      for (const sg of [-1, 1]) for (let k = 0; k < n; k++) { const z = zs + sg * (50 + k * l4), tL = M.ewAt(z).t, c = corner(z, sx, sy);
+        schraube('stoss', c.clone().addScaledVector(Ux, rows[k % rows.length]).addScaledVector(Vy, -tl), Vy, 20, tl + tL, 30, 12.5, 18, 37, 3);
+        schraube('stoss', c.clone().addScaledVector(Vy, rows[(k + 1) % rows.length]).addScaledVector(Ux, -tl), Ux, 20, tl + tL, 30, 12.5, 18, 37, 3); } } });
+  // --- Mastkopf 04.55.07: 4 Kopfbleche 8 mm, Höhe 330; je Blech Ø22 in 3 Reihen (±125; 35 / 150 / 265 unter OK), 2 x Ø45 (±50, 150), Ø25 (Mitte, 220)
+  const KL = [295, 180, 65].flatMap(v => [[-125, v, 22], [125, v, 22]]).concat([[-50, 180, 45], [50, 180, 45], [0, 110, 25]]);
+  for (const s of [-1, 1]) {
+    member('kopf', shapeFrom([[-HEAD_OUT / 2, 0], [HEAD_OUT / 2, 0], [HEAD_OUT / 2, HEAD_H], [-HEAD_OUT / 2, HEAD_H]], KL), V3(0, s > 0 ? HEAD_OUT / 2 - HEAD_T : -HEAD_OUT / 2, M.ZH), V3(1, 0, 0), V3(0, 0, 1), V3(0, HEAD_T, 0));
+    member('kopf', shapeFrom([[-HEAD_IN / 2, 0], [HEAD_IN / 2, 0], [HEAD_IN / 2, HEAD_H], [-HEAD_IN / 2, HEAD_H]], KL), V3(s > 0 ? HEAD_OUT / 2 - HEAD_T : -HEAD_OUT / 2, 0, M.ZH), V3(0, 1, 0), V3(0, 0, 1), V3(HEAD_T, 0, 0)); }
+  FU = { F, Mb, A, n: anker.length, zF, zG, D, X, Y }; }
 /* ---------- Befestigung ---------- */
 // liefert für Höhe z die beiden Klauen (Schenkelkante, v, u) und zeichnet Profil + Klauen
 function klauenAt(typ, z) {
@@ -55332,7 +55446,7 @@ function drawSchild() { if (!MNR) return; const zc = 2000, ea = M.ewAt(zc).a, g 
   const ms = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: schildTex(MNR), transparent: true, alphaTest: 0.5 })); groups.eck.g.add(ms); }
 if (MNR) { const el = document.createElement('div'); el.id = 'mnr'; el.textContent = 'Mast ' + MNR; view.appendChild(el); document.title = 'Mast ' + MNR + ' – Klauen-Prüfung'; }
 function rebuild() {
-  buildMast(S.sp, S.h, S.ew); drawSchild(); SPC = {}; SPT = ''; BXC.clear(); showSp((SETS()[S.act] || SETS()[0]).typ);
+  buildMast(S.sp, S.h, S.ew); drawAnbau(); drawSchild(); SPC = {}; SPT = ''; BXC.clear(); showSp((SETS()[S.act] || SETS()[0]).typ);
   const zmin = 0.3, zmax = (M.ZH - 80) / 1000; for (const k of ['z', 'z2', ...MULTI.map(c => c.key)]) S[k] = Math.min(zmax, Math.max(zmin, S[k]));
   $('zr').min = zmin; $('zr').max = zmax.toFixed(3); $('zr').step = 0.005;
   const secTxt = M.SEC.map((c, i) => (M.SEC.length > 1 ? ['Unterschuss', ...(M.SEC.length > 2 ? ['Mittelschuss'] : []), 'Oberschuss'][i] + ' ' : '') + `L ${c.ew} / Diag. L ${c.dg}`).join(' · ');
@@ -55479,6 +55593,7 @@ $('more').addEventListener('toggle', () => setTimeout(resize, 0));
 fillSel(); rebuild();
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 window.__kl = { camera, controls, S, groups, OMIT, klauenAt, werte, fixAll, get M() { return M; }, get SP() { return SP; }, hits, sweep, rebuild, kollBef, befBoxes };
+
 </script>
 </body>
 </html>
