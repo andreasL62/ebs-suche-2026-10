@@ -399,7 +399,7 @@ function klSperr(sp, h, ew) { const r = KLSP[sp + '|' + h + '|' + ew]; if (!r) r
   const pr = t => { const n = t.split(',').map(Number), o = []; for (let i = 0; i < n.length; i += 2) o.push([n[i], n[i + 1]]); return o; };
   return { b: pr(r[0]), r: pr(r[1]), f: pr(r[2]), m: pr(r[3]), n: pr(r[4]), d: pr(r[5] || ''), w: pr(r[6] || '') }; }
 // Befestigungsarten: b = Ausleger 04.54.35 c, r = Radspanner 08.09.65/66 (2 Winkel), w = 2 Radspanner nebeneinander 08.02.21 / 2 Ebs 08.09.25, f = feste Abfangung 08.09.25, m/n = MGA 04.54.18 (L ≤ 8 m) / 04.54.25 (L > 8 m)
-const KLL = { b: 'Ausleger (U120)', d: 'Doppelausleger (04.54.35 i)', r: 'Radspanner (2 Winkel 08.09.65/66)', w: 'Radspanner nebeneinander (08.02.21)', f: 'feste Abf. (L 100)', m: 'MGA L ≤ 8 m (04.54.18)', n: 'MGA L > 8 m (04.54.25)' };
+const KLL = { b: 'Ausleger (U120)', d: 'Doppelausleger (04.54.35 i)', r: 'Radspanner übereinander (08.09.65/66)', w: 'Radspanner nebeneinander (08.02.21)', f: 'feste Abf. (L 100)', m: 'MGA L ≤ 8 m (04.54.18)', n: 'MGA L > 8 m (04.54.25)' };
 // Doppelausleger 3 Ebs 04.54.35 Bauart i/i1 (mit 04.54.36 c), erkannt am Vermerk in der Bemerkung
 const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') ? 'd' : 'b';
 // Radspanner: in der Bestückliste ein Maß = 2 Radspanner nebeneinander (08.02.21, Befestigung 2 Ebs 08.09.25),
@@ -415,8 +415,9 @@ const klTxt = (c, v, sd) => { const k = c.kl && klChk(c, v, sd); return !k ? '' 
 const cmK = v => Math.round(v * 100) + ' cm';
 // 3D-Klauenprüfung (klauen.html, gleicher Code wie winkelmast-3d/klauen-pruefung.html) als Vollbild über der App
 const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: 'mga25' };
-function kl3d(sp, hm, ew, sd, z) { q('#rKl3d')?.remove();
-  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}`;
+// Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
+function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove();
+  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : '');
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="3D-Klauenprüfung"></iframe><button type="button" class="rkl3dx" title="Schließen">✕</button>`;
   d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d); }
@@ -431,7 +432,9 @@ function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint"
     : r.x ? '<p class="rhint">Höhe liegt außerhalb der Mastlänge.</p>'
     : r.kopf ? '<div class="rmbo"><span>Mastkopf: <b>350</b> x <b>350</b> mm</span></div>'
     : `<div class="rmbo"><span>Seite ${c.a}: <b>${r.a}</b> mm</span><span>Seite ${c.b}: <b>${r.b}</b> mm</span></div>`;
-  const zz = num(MB.z), kz = sd => { const k = klChk(c, zz, sd), L = `<button type="button" class="rkl3d" data-k3d="${c.a}x${c.b}|${c.h}|${c.ew}|${sd}|${zz}" title="3D-Klauenprüfung öffnen">3D</button>Klaue ${KLL[sd]}: `; if (!k) return '';
+  const zz = num(MB.z), m0 = MB.m && mast(MB.m), RP = (B?.bestueckung?.[m0?.id]?.rsp || []).filter(v => v != null).sort((x, y) => x - y);
+  const k3z = sd => sd !== 'r' ? zz : RP.length === 2 ? `${RP[0]}|${RP[1]}` : `${zz}|${Math.round((zz + 0.7) * 100) / 100}`;
+  const kz = sd => { const k = klChk(c, zz, sd), L = `<button type="button" class="rkl3d" data-k3d="${c.a}x${c.b}|${c.h}|${c.ew}|${sd}|${k3z(sd)}" title="3D-Klauenprüfung öffnen">3D</button>Klaue ${KLL[sd]}: `; if (!k) return '';
     return k.ok ? `<p class="rklz">${L}<span class="rklok">frei</span></p>`
       : !k.hoch && !k.tief ? `<p class="rklz">${L}<span class="rklno">Diagonale im Weg – keine freie Einbauhöhe am Mast</span></p>`
       : `<p class="rklz">${L}<span class="rklno">Diagonale im Weg</span><br>${cmK(k.up)} höher (${mtF(zz + k.up)} m) oder ${cmK(k.dn)} tiefer (${mtF(zz - k.dn)} m) → <b>${k.hoch ? 'höher' : k.tief ? 'tiefer' : '?'} anbauen</b></p>`; };

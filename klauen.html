@@ -42,6 +42,8 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
 .bar .zrow{margin-bottom:2px}
 .zl{font-size:12px;color:var(--muted);white-space:nowrap}
 .btns.two button{flex:1 1 0}
+#setSel button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+#st .set{padding:2px 0 2px 6px;border-left:3px solid transparent}#st .set+.set,#st .set+b{margin-top:6px;display:block}#st .set.akt{border-left-color:var(--accent)}
 #more{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 #more>summary{cursor:pointer;font-weight:600;font-size:13px;padding:6px 0;list-style-position:inside}
 .sumt{font-weight:400;color:var(--muted)}
@@ -67,6 +69,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
     <div class="bar">
       <div class="zrow"><label for="z" class="zl">Höhe ü. MF [m]</label><input id="z" inputmode="decimal"><button id="zm" title="5 mm tiefer">−</button><button id="zp" title="5 mm höher">+</button></div>
       <div class="bw" id="bw"></div>
+      <div class="btns two" id="setSel" hidden><button id="s0" title="Höhenfeld, ± und Sprung wirken auf den FD-Radspanner">FD unten</button><button id="s1" title="Höhenfeld, ± und Sprung wirken auf den TS-Radspanner">TS oben</button></div>
       <div id="st"></div>
       <div class="btns two"><button id="up">↑ nächste freie Höhe</button><button id="dn">↓ nächste freie Höhe</button></div>
     </div>
@@ -89,8 +92,8 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
     <p class="note">Mast nach 3 Ebs 04.10.01 (Tab. 1: Diagonalabstände δ, Spreizung am Kopf 334; Tab. 2: Eckwinkel und Diagonalen je Schuss; Tab. 3: Schraubstöße, ±450 mm keine Anbauteile), Diagonalen innen am Schenkel, Anschluss nach 4 Ebs 04.10.11 Tab. 1 (Achse abgehend l2, ankommend l3 vom Knoten auf der Systemlinie c, je nach Eckwinkel), erster Knoten auf OK Fußplatte (25), auf allen Seiten gleiches Zickzack. Klaue 3 Ebs 04.54.07 (M20) wie im 3D-Modell.
     Ausleger: Befestigung 3 Ebs 04.54.35 Bauart c – U120 quer vor der Gleisseite (Seite b), Schrauben im Abstand b + 20, die Klauen fassen die Schenkel der Seitenwände (Seite a) an den beiden vorderen Eckstielen.
     Doppelausleger: 3 Ebs 04.54.35 Bauart i/i1 mit 3 Ebs 04.54.36 Bauart c – U120 1400 lang, Langlöcher in zwei Reihen 50 mm übereinander im Abstand b + 20; Einbauhöhe = Mitte U120, Klauen 25 mm darüber und darunter an beiden Eckstielen der Gleisseite.
-    Radspanner: 3 Ebs 08.09.65/66 – zwei Winkel L 100x12, waagerechte Schenkel außen (oben bzw. unten), lichte Weite 500, die senkrechten Schenkel zeigen zur Mitte und die Klauenschrauben gehen durch sie (Langloch 43 unter der Außenkante); Einbauhöhe = Mitte zwischen den Winkeln, Klauen also bei ±219 mm (Klaue 9 sitzt am Winkel, nicht am Mast).
-    Radspanner nebeneinander: 08.02.21 mit 2 Ebs 08.09.25 / 4 Ebs 08.09.26 – zwei Winkel L 100x10, Außenkanten ±250; unterer Winkel mit Schrauben durch den senkrechten Schenkel (Langloch 41 über der Außenkante → Klauen am Eckstiel bei −209 mm); oberer Winkel über Gegenwinkel und Gewindestange M20 quer am Mast (keine Klaue am Mast); darüber je Eckstiel eine Schraube mit Klaue am waagerechten Schenkel des oberen Winkels und Klaue am Eckstiel (Achse +260 mm) – optional (blau), kann entfallen, wenn keine freie Stelle.
+    Radspanner: 3 Ebs 08.09.65/66 – zwei Winkel L 100x12, waagerechte Schenkel außen (oben bzw. unten), lichte Weite 500, die senkrechten Schenkel zeigen zur Mitte und die Klauenschrauben gehen durch sie (Langloch 43 unter der Außenkante); Einbauhöhe = Mitte zwischen den Winkeln, Klauen also bei ±219 mm (Klaue 9 sitzt am Winkel, nicht am Mast). Übereinander: unten FD-, oben TS-Radspanner, beide Sätze werden gezeigt und lassen sich getrennt verschieben (antippen/ziehen oder „FD unten“/„TS oben“ wählen); über dem oberen Winkel jedes Satzes eine optionale Schraube (Achse +272 mm) mit Klaue am Eckstiel – beim FD zum Gleis, beim TS weg vom Gleis.
+    Radspanner nebeneinander: 08.02.21 mit 2 Ebs 08.09.25 / 4 Ebs 08.09.26 – zwei Winkel L 100x10, Außenkanten ±250; unterer Winkel mit Schrauben durch den senkrechten Schenkel (Langloch 41 über der Außenkante → Klauen am Eckstiel bei −209 mm); oberer Winkel über Gegenwinkel und Gewindestange M20 quer am Mast (keine Klaue am Mast); darüber je Eckstiel eine Schraube mit Klaue am waagerechten Schenkel des oberen Winkels und Klaue am Eckstiel weg vom Gleis (Achse +260 mm) – optional (blau), kann entfallen, wenn keine freie Stelle.
     Feste Abfangung: 2 Ebs 08.09.25 – L 100x10 an der Seite rechtwinklig zum Gleis (Seite a), Schrauben im Abstand a + 20, die Klauen fassen die Schenkel der Seiten b.
     MGA: 3 Ebs 04.54.18 (L ≤ 8,00 m, Klauen ±105 mm) bzw. 3 Ebs 04.54.25 (L &gt; 8,00 m, Klauen ±145 und ±230 mm), Einbauhöhe = Mitte Rahmen; Gewindestangen entlang Seite a im Abstand b + 20; Bauart a (Ausleger nach einer Seite): an den beiden Eckstielen der Auslegerseite Klauen auf allen Ebenen, an den hinteren Eckstielen nur auf der durchgehenden Gewindestange (04.54.18 obere +105, 04.54.25 zweite von oben +145). Klauen an der durchgehenden Stange (blau) können bei Bedarf weggelassen werden: sie zählen nicht für die Sperrbereiche; trifft eine davon eine Diagonale, wird sie orange – antippen lässt sie weg. Ebenen aus den Zeichnungsmaßen abgeleitet.
     Höhe = Einbauhöhe (bei Ausleger und fester Abfangung Schraubenachse der Klaue). Klaue: Volumenmodell 3 Ebs 04.54.07-1 Teil 1 (M20/M22; Spitze 33 abgerundet, Nase oben 40 / unten 33, Kopf R25), die Schenkelkante liegt in der Kehle R12. Kollision, wenn ein Punkt der Klauenoberfläche (Raster 2 mm) mehr als 0,5 mm im abstehenden Schenkel einer Diagonale liegt; über den flach auf dem Eckstiel liegenden Schenkel (obere Diagonale am Knoten) darf die Klaue höchstens 5 mm greifen; Sperrbereiche im Raster 5 mm, freie Lücken unter 3 cm zählen als gesperrt (außer beim Doppelausleger, der am Knoten genau passt).</p>
@@ -54982,7 +54985,7 @@ const HEAD_IN = 334, HEAD_OUT = 350, HEAD_H = 330, HEAD_T = 8, S1 = 25;
 const TYP = {
   aus: { name: 'Ausleger (04.54.35 c, U120), Seite parallel zum Gleis' },
   dop: { name: 'Doppelausleger (04.54.35 i/i1, 04.54.36 c: U120 1400, Klauen ±25)' },
-  rsp: { name: 'Radspanner (08.09.65/66, 2 Winkel L 100x12, Klauen ±219), Seite rechtwinklig' },
+  rsp: { name: 'Radspanner übereinander (08.09.65/66, FD unten + TS oben, je 2 Winkel L 100x12, Klauen ±219, opt. Schraube +272), Seite rechtwinklig' },
   rspn: { name: 'Radspanner nebeneinander (08.02.21, 2 Ebs 08.09.25: Klauen −209, opt. Schraube +260), Seite rechtwinklig' },
   fa: { name: 'Feste Abfangung (08.09.25, L 100x10), Seite rechtwinklig' },
   mga18: { name: 'MGA L ≤ 8,00 m (04.54.18 Bauart a, Klauen ±105)' },
@@ -54995,7 +54998,9 @@ const TYP = {
 // Radspanner nebeneinander 08.02.21 / 2 Ebs 08.09.25 (Winkel 4 Ebs 08.09.26, L 100x10, Außenkanten ±250): unterer Winkel mit Schrauben
 // durch den senkrechten Schenkel (Langloch 41 über der Außenkante → Klauen −209); oberer Winkel über Gegenwinkel und Gewindestange
 // quer am Mast (keine Klaue); darüber je Eckstiel eine Schraube mit Klaue am waagerechten Schenkel des oberen Winkels (Achse 10 mm
-// darüber → +260) und Klaue am Eckstiel – optional, entfällt, wenn keine freie Stelle
+// darüber → +260) und Klaue am Eckstiel – optional, nur am Eckstiel weg vom Gleis (y > 0), entfällt, wenn keine freie Stelle
+// Radspanner übereinander (08.09.65/66): unten FD-, oben TS-Radspanner, je eigener Satz; über dem oberen Winkel jedes Satzes eine
+// optionale Schraube (Achse 10 über der Außenkante → +272) mit Klaue am Eckstiel – FD zum Gleis (y < 0), TS weg vom Gleis (y > 0)
 const KLV = { rspn: [[-209, 0], [260, 1]], rsp: [-219, 219], mga18: [[-105, 0], [105, 1]], mga25: [[-230, 0], [-145, 0], [145, 1], [230, 0]] };
 
 /* ---------- Szene ---------- */
@@ -55121,15 +55126,19 @@ function klauenAt(typ, z) {
   if (typ === 'fa') { const xf = M.spanB(z) / 2, a = M.spanA(z), ea = M.ewAt(z).a;
     return [-1, 1].map(s => ({ edge: V3(xf - ea, s * (a / 2 + 10), z), v: V3(-1, 0, 0), u: V3(0, -s, 0) })); }
   if (typ === 'rsp') return KLV.rsp.flatMap(d => klauenAt('fa', z + d));
-  if (typ === 'rspn') return KLV.rspn.flatMap(([d, o]) => klauenAt('fa', z + d).map(k => ({ ...k, opt: !!o })));
+  if (typ === 'rspn') return KLV.rspn.flatMap(([d, o]) => klauenAt('fa', z + d).filter(k => !o || k.edge.y > 0).map(k => ({ ...k, opt: !!o })));
+  if (typ === 'rspFD' || typ === 'rspTS') { const ys = typ === 'rspFD' ? -1 : 1;
+    return [...klauenAt('rsp', z), ...klauenAt('fa', z + 272).filter(k => Math.sign(k.edge.y) === ys).map(k => ({ ...k, opt: true }))]; }
   // Doppelausleger 04.54.36 c: zwei Langlochreihen im Abstand 50 → Klauen 25 mm über und unter der Einbauhöhe (Mitte U120)
   if (typ === 'dop') return [-25, 25].flatMap(d => klauenAt('aus', z + d));
   // MGA: Gewindestangen entlang Seite a in Abstand b + 20, Klauen an den Eckstielen (vorn = Auslegerseite y < 0)
   return KLV[typ].flatMap(([d, durch]) => { const zz = z + d, a = M.spanA(zz), bw = M.spanB(zz), ea = M.ewAt(zz).a;
     return (durch ? [-1, 1] : [-1]).flatMap(ys => [-1, 1].map(s => ({ edge: V3(s * (bw / 2 + 10), ys * (a / 2 - ea), zz), v: V3(0, -ys, 0), u: V3(-s, 0, 0), opt: !!durch }))); }); }
-const OMIT = new Set();   // im 3D-Tool weggelassene optionale Klauen (Index in klauenAt)
-function drawBef(typ, z, bad) {
-  clear('bef'); clear('klaue');
+const OMIT = new Set();   // im 3D-Tool weggelassene optionale Klauen (Satz · 100 + Index in klauenAt)
+function drawBef(typ, z, bad, set = 0) {
+  if (!set) { clear('bef'); clear('klaue'); }
+  const nb0 = groups.bef.g.children.length, nk0 = groups.klaue.g.children.length, kt = typ;
+  if (typ === 'rspFD' || typ === 'rspTS') typ = 'rsp';
   if (typ === 'dop') { const yf = -M.spanA(z) / 2;
     member('bef', shapeFrom([[0, 60], [55, 60], [55, -60], [0, -60], [0, -51], [48, -51], [48, 51], [0, 51]]), V3(-700, yf, z), V3(0, -1, 0), V3(0, 0, 1), V3(1400, 0, 0)); }
   else if (typ === 'aus') { const yf = -M.spanA(z) / 2, Lu = Math.round((M.spanB(z) + 90) / 5) * 5;
@@ -55148,16 +55157,17 @@ function drawBef(typ, z, bad) {
   else { const g = typ === 'mga18' ? 50 : 80, ah = typ === 'mga18' ? 200 : 100, av = typ === 'mga18' ? 100 : 200, add = typ === 'mga18' ? 180 : 240;
     for (const sg of [-1, 1]) for (const ys of [-1, 1]) { if (ys > 0 && sg < 0) continue; const zz = z + sg * g, Lp = M.spanB(zz) + add;
       member('bef', L2shape(ah, av, 12), V3(-Lp / 2, ys * M.spanA(zz) / 2, zz), V3(0, ys, 0), V3(0, 0, sg), V3(Lp, 0, 0)); } }
-  klauenAt(typ, z).forEach((k, i) => { const g = klaueGeoms(k.edge, k.v, k.u, M.ewAt(k.edge.z).t), off = k.opt && OMIT.has(i);
+  klauenAt(kt, z).forEach((k, i) => { const g = klaueGeoms(k.edge, k.v, k.u, M.ewAt(k.edge.z).t), off = k.opt && OMIT.has(set * 100 + i);
     const mat = off ? MAT_KL_OFF : bad[i] ? (k.opt ? MAT_KL_OPT : MAT_KL_BAD) : k.opt ? MAT_KL_OPTOK : MAT_KL_OK;
-    for (const s of g.solid) { const ms = new THREE.Mesh(s, mat); ms.userData.ki = i; groups.klaue.g.add(ms); }
-    const b = new THREE.Mesh(g.bolt, off ? MAT_KL_OFF : groups.bef.mat); b.userData.ki = i; groups.klaue.g.add(b); });
+    for (const s of g.solid) { const ms = new THREE.Mesh(s, mat); ms.userData.ki = set * 100 + i; groups.klaue.g.add(ms); }
+    const b = new THREE.Mesh(g.bolt, off ? MAT_KL_OFF : groups.bef.mat); b.userData.ki = set * 100 + i; groups.klaue.g.add(b); });
   // unsichtbare Griff-Fläche um die ganze Befestigung, damit sie sich auch auf dem Handy leicht greifen lässt
   const bb = new THREE.Box3();
-  for (const o of [...groups.bef.g.children, ...groups.klaue.g.children]) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox); }
+  const neu = [...groups.bef.g.children.slice(nb0), ...groups.klaue.g.children.slice(nk0)];
+  for (const o of neu) { o.userData.set = set; o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox); }
   bb.expandByVector(V3(120, 120, 120)); const sz = bb.getSize(V3(0, 0, 0)), cg = bb.getCenter(V3(0, 0, 0));
   const gg = new THREE.BoxGeometry(sz.x, sz.y, sz.z); gg.translate(cg.x, cg.y, cg.z);
-  const grab = new THREE.Mesh(gg, MAT_GRAB); grab.userData.grab = 1; groups.klaue.g.add(grab); }
+  const grab = new THREE.Mesh(gg, MAT_GRAB); grab.userData.grab = 1; grab.userData.set = set; groups.klaue.g.add(grab); }
 const MAT_GRAB = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 
 /* ---------- Kollision: Oberflächenpunkte der Klaue in einem Diagonalstab? ---------- */
@@ -55211,6 +55221,7 @@ if (SPR[S.sp].includes(+qs.get('h'))) S.h = +qs.get('h'); else if (!SPR[S.sp].in
 const ewFix = () => { const l = ewList(S.sp, S.h); if (!l.includes(S.ew)) S.ew = l.includes('90x9') ? '90x9' : l[0]; };
 S.ew = qs.get('e') || '90x9'; ewFix();
 if (qs.get('z')) S.z = parseFloat(qs.get('z').replace(',', '.')) || S.z;
+S.z2 = qs.get('z2') ? parseFloat(qs.get('z2').replace(',', '.')) || S.z + 0.7 : S.z + 0.7; S.act = 0;
 function fillSel() {
   $('sp').innerHTML = Object.keys(SPR).map(v => `<option${v === S.sp ? ' selected' : ''}>${v}</option>`).join('');
   $('h').innerHTML = SPR[S.sp].map(v => `<option value="${v}"${v === S.h ? ' selected' : ''}>${fm(v, 1)}</option>`).join('');
@@ -55218,60 +55229,74 @@ function fillSel() {
   $('typ').innerHTML = Object.entries(TYP).map(([k]) => `<option value="${k}"${k === S.typ ? ' selected' : ''}>${TYP[k].name}</option>`).join(''); }
 function rebuild() {
   buildMast(S.sp, S.h, S.ew); sweep(S.typ);
-  const zmin = 0.3, zmax = (M.ZH - 80) / 1000; S.z = Math.min(zmax, Math.max(zmin, S.z));
+  const zmin = 0.3, zmax = (M.ZH - 80) / 1000; S.z = Math.min(zmax, Math.max(zmin, S.z)); S.z2 = Math.min(zmax, Math.max(zmin, S.z2));
   $('zr').min = zmin; $('zr').max = zmax.toFixed(3); $('zr').step = 0.005;
   const secTxt = M.SEC.map((c, i) => (M.SEC.length > 1 ? ['Unterschuss', ...(M.SEC.length > 2 ? ['Mittelschuss'] : []), 'Oberschuss'][i] + ' ' : '') + `L ${c.ew} / Diag. L ${c.dg}`).join(' · ');
   $('sub').textContent = `Spreizung ${S.sp} · h = ${fm(S.h, 1)} m · ${secTxt}${M.stoss.length ? ' · Schraubstoß ' + M.stoss.map(v => fm(v / 1000)).join(' / ') + ' m (±0,45 m gesperrt)' : ''} · δ nach Tab. 1`;
   $('sperrT').innerHTML = '<tr><th>Sperrbereich (Klauenmitte)</th><th class="n">von</th><th class="n">bis</th></tr>' +
     SP.map(([lo, hi]) => `<tr><td></td><td class="n">${fm(lo / 1000)}</td><td class="n">${fm(hi / 1000)}</td></tr>`).join('');
   update(true); }
-function update(cam) {
-  const z = Math.round(S.z * 1000 / 5) * 5, all = hits(S.typ, z), ks = klauenAt(S.typ, z); drawBef(S.typ, z, all);
-  $('z').value = fm(z / 1000); $('zr').value = z / 1000;
-  const bad = all.map((x, i) => x && !ks[i].opt), nOpt = ks.filter(k => k.opt).length, nOff = [...OMIT].filter(i => ks[i]?.opt).length;
-  const optBad = all.filter((x, i) => x && ks[i].opt && !OMIT.has(i)).length;
+// Sätze: Radspanner übereinander = FD unten (S.z) + TS oben (S.z2), sonst ein Satz; S.act = aktiver Satz (Höhenfeld, ±, Sprung, Ziehen)
+const SETS = () => S.typ === 'rsp' ? [{ typ: 'rspFD', key: 'z', lbl: 'FD-Radspanner (unten)' }, { typ: 'rspTS', key: 'z2', lbl: 'TS-Radspanner (oben)' }] : [{ typ: S.typ, key: 'z' }];
+const zOf = j => Math.round(S[SETS()[j].key] * 1000 / 5) * 5;
+const AK = () => (SETS()[S.act] || SETS()[0]).key;
+function setStatus(j, typ, z, all, ks) {
+  const bad = all.map((x, i) => x && !ks[i].opt), nOpt = ks.filter(k => k.opt).length, nOff = ks.filter((k, i) => k.opt && OMIT.has(j * 100 + i)).length;
+  const optBad = all.filter((x, i) => x && ks[i].opt && !OMIT.has(j * 100 + i)).length;
   const st = stossHit(ks), iv = SP.find(([lo, hi]) => z >= lo && z <= hi), any = bad.some(Boolean) || st;
   let t;
   const nb = bad.filter(Boolean).length;
-  const optTxt = !nOpt ? '' : `<br><span class="optn">${S.typ === 'rspn' ? 'Optionale Schraube über dem oberen Winkel (Klaue am Eckstiel, kann entfallen)' : 'Optionale Klauen an der durchgehenden Gewindestange (Stange bleibt)'}: ${nOpt} (blau), davon ${nOff} weggelassen` +
-    (optBad ? ` – <b>${optBad} ${optBad > 1 ? 'treffen' : 'trifft'} eine Diagonale (orange) → weglassen</b>` : '') + '. Klaue antippen = weglassen / wieder einsetzen.</span>';
+  const optTxt = !nOpt ? '' : `<br><span class="optn">${typ === 'rspn' || typ === 'rspFD' || typ === 'rspTS' ? 'Optionale Schraube über dem oberen Winkel (Klaue am Eckstiel ' + (typ === 'rspFD' ? 'zum Gleis' : 'weg vom Gleis') + ', kann entfallen)' : 'Optionale Klauen an der durchgehenden Gewindestange (Stange bleibt)'}: ${nOpt === 1 ? (nOff ? 'weggelassen' : 'eingesetzt (blau)') : nOpt + ' (blau), davon ' + nOff + ' weggelassen'}` +
+    (optBad ? ` – <b>${optBad > 1 ? optBad + ' treffen' : 'trifft'} eine Diagonale (orange) → weglassen</b>` : '') + '. Klaue antippen = weglassen / wieder einsetzen.</span>';
   if (!any) t = `<b class="ok">frei</b> – ${nOpt ? 'alle Pflicht-Klauen' : bad.length === 2 ? 'beide Klauen' : 'alle ' + bad.length + ' Klauen'} ohne Berührung einer Diagonale`;
   else { const up = iv ? iv[1] + 5 - z : 0, dn = iv ? z - (iv[0] - 5) : 0, upOk = iv && iv[1] + 5 <= M.ZH - 80, dnOk = iv && iv[0] - 5 >= 300;
     const hoch = upOk && (!dnOk || up <= dn), keine = iv && !upOk && !dnOk;
     t = (st && !bad.some(Boolean) ? `<b class="bad">Schraubstoß</b> – innerhalb ±0,45 m um den Stoß keine Anbauteile<br>` : `<b class="bad">Kollision</b> – ${bad.length === 2 ? 'Klaue ' + (bad[0] && bad[1] ? 'links und rechts' : bad[0] ? 'links' : 'rechts') : nb + ' von ' + (bad.length - nOpt) + (nOpt ? ' Pflicht-Klauen' : ' Klauen')} ${nb > 1 ? 'treffen' : 'trifft'} eine Diagonale<br>`) +
       (keine ? 'keine freie Einbauhöhe auf diesem Mast' : iv ? `${Math.round(up / 10)} cm höher (${fm((z + up) / 1000)} m) oder ${Math.round(dn / 10)} cm tiefer (${fm((z - dn) / 1000)} m) → <b>${hoch ? 'höher' : 'tiefer'} anbauen</b>` : ''); }
-  $('st').innerHTML = t + optTxt;
+  return t + optTxt; }
+function update(cam) {
+  const sets = SETS(); if (S.act >= sets.length) S.act = 0;
+  const txt = sets.map((c, j) => { const z = zOf(j), all = hits(c.typ, z), ks = klauenAt(c.typ, z); drawBef(c.typ, z, all, j);
+    const t = setStatus(j, c.typ, z, all, ks);
+    return sets.length > 1 ? `<div class="set${j === S.act ? ' akt' : ''}"><b>${c.lbl} ${fm(z / 1000)} m:</b> ${t}</div>` : t; });
+  // Radspanner übereinander: die Winkel der beiden Sätze dürfen sich nicht überschneiden (Außenkanten ±262)
+  if (sets.length > 1 && zOf(1) - zOf(0) < 524) txt.push(`<b class="bad">Sätze überschneiden sich</b> – der TS-Radspanner muss mindestens 0,53 m über dem FD-Radspanner sitzen`);
+  const z = zOf(S.act);
+  $('z').value = fm(z / 1000); $('zr').value = z / 1000;
+  $('st').innerHTML = txt.join('');
+  $('setSel').hidden = sets.length < 2; $('s0').classList.toggle('on', S.act === 0); $('s1').classList.toggle('on', S.act === 1);
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TYP[S.typ].name.split(' (')[0]}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(z / 1000)}`; try { history.replaceState(null, '', '?' + sp); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp); } catch (e) {}
   if (cam) focus(); }
 let FOC = 0;   // 0 = ganze Befestigung, 1 = Klaue links, 2 = Klaue rechts
-function focus() { const z = Math.round(S.z * 1000 / 5) * 5, ks = klauenAt(S.typ, z);
-  if (!FOC) { const c = ks.reduce((m, k) => m.add(k.edge), V3(0, 0, 0)).multiplyScalar(1 / ks.length), o = (Math.abs(ks[0].v.y) > .5 ? V3(900, -1700, 600) : V3(1700, -900, 600))
-      .multiplyScalar(Math.max(1, (M.aM + M.bM) / 1400) * (innerWidth < innerHeight || innerWidth <= 820 ? 2.2 : 1));   // Hochformat (Handy): weiter weg, damit mehr vom Mast zu sehen ist
+function focus() { const sets = SETS(), ks = klauenAt(sets[S.act].typ, zOf(S.act));
+  if (!FOC) { const all = sets.flatMap((c, j) => klauenAt(c.typ, zOf(j))), c = all.reduce((m, k) => m.add(k.edge), V3(0, 0, 0)).multiplyScalar(1 / all.length), o = (Math.abs(ks[0].v.y) > .5 ? V3(900, -1700, 600) : V3(1700, -900, 600))
+      .multiplyScalar(Math.max(1, (M.aM + M.bM) / 1400) * (sets.length > 1 ? 1.3 : 1) * (innerWidth < innerHeight || innerWidth <= 820 ? 2.2 : 1));   // Hochformat (Handy): weiter weg, damit mehr vom Mast zu sehen ist
     controls.target.copy(c); camera.position.copy(c.clone().add(o)); }
-  else { const bad = hits(S.typ, z), i0 = bad.indexOf(true), k = ks[FOC === 1 ? (i0 >= 0 ? i0 : 0) : Math.max(1, bad.lastIndexOf(true))], c = k.edge.clone(), out = k.u.clone().negate();   // von außen schräg auf Klaue und Schenkelinnenseite
+  else { const bad = hits(sets[S.act].typ, zOf(S.act)), i0 = bad.indexOf(true), k = ks[FOC === 1 ? (i0 >= 0 ? i0 : 0) : Math.max(1, bad.lastIndexOf(true))], c = k.edge.clone(), out = k.u.clone().negate();   // von außen schräg auf Klaue und Schenkelinnenseite
     controls.target.copy(c); camera.position.copy(c.clone().addScaledVector(out, 420).addScaledVector(k.v, 260).add(V3(0, 0, 160))); }
   controls.update(); }
 $('sp').onchange = e => { S.sp = e.target.value; if (!SPR[S.sp].includes(S.h)) S.h = SPR[S.sp].reduce((x, v) => Math.abs(v - S.h) < Math.abs(x - S.h) ? v : x); ewFix(); fillSel(); rebuild(); };
 $('h').onchange = e => { S.h = +e.target.value; ewFix(); fillSel(); rebuild(); };
 $('ew').onchange = e => { S.ew = e.target.value; rebuild(); };
-$('typ').onchange = e => { S.typ = e.target.value; OMIT.clear(); rebuild(); };
+$('typ').onchange = e => { S.typ = e.target.value; OMIT.clear(); S.act = 0; if (S.typ === 'rsp') S.z2 = S.z + 0.7; rebuild(); };
+$('s0').onclick = () => { S.act = 0; update(false); }; $('s1').onclick = () => { S.act = 1; update(false); };
 // optionale Klauen (durchgehende Stange) per Antippen weglassen / einsetzen
 { const rc = new THREE.Raycaster(), p0 = { x: 0, y: 0 }, cv = renderer.domElement;
   cv.addEventListener('pointerdown', e => { p0.x = e.clientX; p0.y = e.clientY; });
   cv.addEventListener('pointerup', e => { if (Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 5) return;
     const r = cv.getBoundingClientRect(); rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
     const hit = rc.intersectObjects(groups.klaue.g.children, false).find(x => x.object.userData.ki != null); if (!hit) return;
-    const i = hit.object.userData.ki, k = klauenAt(S.typ, Math.round(S.z * 1000 / 5) * 5)[i]; if (!k?.opt) return;
-    OMIT.has(i) ? OMIT.delete(i) : OMIT.add(i); update(false); }); }
-$('zr').oninput = e => { S.z = +e.target.value; update(false); };
-$('z').onchange = e => { const v = parseFloat(e.target.value.replace(',', '.')); if (!isNaN(v)) { S.z = v; update(true); } };
-const jump = dir => { const z = Math.round(S.z * 1000 / 5) * 5, iv = SP.find(([lo, hi]) => z >= lo && z <= hi);
-  if (!iv) return; S.z = (dir > 0 ? iv[1] + 5 : iv[0] - 5) / 1000; update(false); };
+    const ki = hit.object.userData.ki, j = Math.floor(ki / 100), c = SETS()[j], k = c && klauenAt(c.typ, zOf(j))[ki % 100]; if (!k?.opt) return;
+    OMIT.has(ki) ? OMIT.delete(ki) : OMIT.add(ki); update(false); }); }
+$('zr').oninput = e => { S[AK()] = +e.target.value; update(false); };
+$('z').onchange = e => { const v = parseFloat(e.target.value.replace(',', '.')); if (!isNaN(v)) { S[AK()] = v; update(true); } };
+const jump = dir => { const z = zOf(S.act), iv = SP.find(([lo, hi]) => z >= lo && z <= hi);
+  if (!iv) return; S[AK()] = (dir > 0 ? iv[1] + 5 : iv[0] - 5) / 1000; update(false); };
 $('up').onclick = () => jump(1); $('dn').onclick = () => jump(-1);
-$('zp').onclick = () => { S.z += 0.005; update(false); }; $('zm').onclick = () => { S.z -= 0.005; update(false); };
+$('zp').onclick = () => { S[AK()] += 0.005; update(false); }; $('zm').onclick = () => { S[AK()] -= 0.005; update(false); };
 $('foc').onclick = () => { FOC = 0; focus(); }; $('fl').onclick = () => { FOC = 1; focus(); }; $('fr').onclick = () => { FOC = 2; focus(); };
 const layersEl = $('layers');
 for (const [k, label, c] of LAYERS) { layersEl.insertAdjacentHTML('beforeend', `<label class="chk"><input type="checkbox" id="ly_${k}" checked><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${label}</label>`);
@@ -55286,13 +55311,14 @@ new ResizeObserver(resize).observe(view); resize();
   cv.addEventListener('pointerdown', e => { if (drag || e.button > 0 || !e.isPrimary) return; rc.setFromCamera(ndc(e), camera);
     const hit = rc.intersectObjects([...groups.bef.g.children, ...groups.klaue.g.children], false)[0]; if (!hit) return;
     const n = camera.getWorldDirection(V3(0, 0, 0)).setZ(0); if (n.lengthSq() < 1e-6) return; n.normalize();
-    drag = { id: e.pointerId, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, hit.point), z0: hit.point.z, s0: S.z, moved: false };
+    if (hit.object.userData.set != null && hit.object.userData.set !== S.act) { S.act = hit.object.userData.set; update(false); }   // gegriffenen Satz aktiv machen
+    drag = { id: e.pointerId, key: AK(), plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, hit.point), z0: hit.point.z, s0: S[AK()], moved: false };
     controls.enabled = false; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }, { capture: true });
   cv.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; rc.setFromCamera(ndc(e), camera);
     const p = rc.ray.intersectPlane(drag.plane, V3(0, 0, 0)); if (!p) return;
-    const nz = drag.s0 + (p.z - drag.z0) / 1000; if (Math.abs(nz - S.z) < 0.0025) return; drag.moved = true; S.z = nz; update(false); });
+    const nz = drag.s0 + (p.z - drag.z0) / 1000; if (Math.abs(nz - S[drag.key]) < 0.0025) return; drag.moved = true; S[drag.key] = nz; update(false); });
   const end = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; controls.enabled = true;
-    if (d.moved) { const dz = (Math.round(S.z * 200) / 200 - d.s0) * 1000; controls.target.z += dz; camera.position.z += dz; controls.update(); } };   // Ansicht mitführen
+    if (d.moved) { const dz = (Math.round(S[d.key] * 200) / 200 - d.s0) * 1000; controls.target.z += dz; camera.position.z += dz; controls.update(); } };   // Ansicht mitführen
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); }
 // Handy: Einstellungen eingeklappt, nur Höhe, Status und „nächste freie Höhe“ bleiben sichtbar
 if (matchMedia('(max-width: 820px)').matches) $('more').open = false;
