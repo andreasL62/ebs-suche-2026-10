@@ -55298,7 +55298,7 @@ function klauenAt(typ, z) {
   if (typ === 'fa1') { const xf = M.spanB(z) / 2, a = M.spanA(z), ea = M.ewAt(z).a;
     return [-1, 1].map(s => ({ edge: V3(xf - ea, s * (a / 2 + 10), z), v: V3(-1, 0, 0), u: V3(0, -s, 0) })); }
   if (typ === 'rsp') return KLV.rsp.flatMap(d => klauenAt('fa1', z + d));
-  if (typ === 'rspn') return KLV.rspn.flatMap(([d, o]) => klauenAt('fa1', z + d).filter(k => !o || k.edge.y > 0).map(k => ({ ...k, opt: !!o })));
+  if (typ === 'rspn') return KLV.rspn.flatMap(([d, o]) => klauenAt('fa1', z + d).map(k => ({ ...k, opt: !!o })));   // oben links und rechts je eine optionale Klaue
   if (typ === 'rspFD' || typ === 'rspTS') { const ys = typ === 'rspFD' ? -1 : 1;
     return [...klauenAt('rsp', z), ...klauenAt('fa1', z + 272).filter(k => Math.sign(k.edge.y) === ys).map(k => ({ ...k, opt: true }))]; }
   // Doppelausleger 04.54.36 c: zwei Langlochreihen im Abstand 50 → Klauen 25 mm über und unter der Einbauhöhe (Mitte U120)
@@ -55495,7 +55495,7 @@ function setStatus(j, typ, z, all, ks) { const SPx = spFor(typ);
   const rod = isFa(typ) && rodHit(z), st = stossHit(ks), iv = SPx.find(([lo, hi]) => z >= lo && z <= hi), kb = kollBef(j, z), any = bad.some(Boolean) || st || rod || kb.length > 0;
   let t, fix = null;
   const nb = bad.filter(Boolean).length;
-  const optTxt = !nOpt ? '' : `<br><span class="optn">${typ === 'rspn' || typ === 'rspFD' || typ === 'rspTS' ? 'Optionale Schraube über dem oberen Winkel (Klaue am Eckstiel ' + (typ === 'rspFD' ? 'zum Gleis' : 'weg vom Gleis') + ', kann entfallen)' : 'Optionale Klauen an der durchgehenden Gewindestange (Stange bleibt)'}: ${nOpt === 1 ? (nOff ? 'weggelassen' : 'eingesetzt (blau)') : nOpt + ' (blau), davon ' + nOff + ' weggelassen'}` +
+  const optTxt = !nOpt ? '' : `<br><span class="optn">${typ === 'rspn' ? 'Optionale Schrauben über dem oberen Winkel (Klauen links und rechts, können entfallen)' : typ === 'rspFD' || typ === 'rspTS' ? 'Optionale Schraube über dem oberen Winkel (Klaue am Eckstiel ' + (typ === 'rspFD' ? 'zum Gleis' : 'weg vom Gleis') + ', kann entfallen)' : 'Optionale Klauen an der durchgehenden Gewindestange (Stange bleibt)'}: ${nOpt === 1 ? (nOff ? 'weggelassen' : 'eingesetzt (blau)') : nOpt + ' (blau), davon ' + nOff + ' weggelassen'}` +
     (optBad ? ` – <b>${optBad > 1 ? optBad + ' treffen' : 'trifft'} eine Diagonale (orange) → weglassen</b>` : '') + '. Klaue antippen = weglassen / wieder einsetzen.</span>';
   if (!any) t = `<b class="ok">frei</b> – ${nOpt ? 'alle Pflicht-Klauen' : bad.length === 2 ? 'beide Klauen' : 'alle ' + bad.length + ' Klauen'} ohne Berührung einer Diagonale${isFa(typ) ? ', Zugstange frei' : ''}`;
   else { const zu = nextFree(j, z, 1), zd = nextFree(j, z, -1), up = zu == null ? 0 : zu - z, dn = zd == null ? 0 : z - zd, upOk = zu != null, dnOk = zd != null, iv2 = upOk || dnOk;
