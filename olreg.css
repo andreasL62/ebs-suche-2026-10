@@ -272,6 +272,11 @@ body.regopen { overflow: hidden; }
 #reg table.rmbt th:nth-child(1){width:27%} #reg table.rmbt th:nth-child(2){width:17%} #reg table.rmbt th:nth-child(3){width:28%}
 #reg button.rklb { all: unset; cursor: pointer; color: #c0392b; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 #reg td.rklm > b, #reg td.rklm > .rlpb { color: #c0392b; }
+#reg .rklch { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+#reg .rklch span { flex: 1 0 100%; }
+#reg button.rklc { padding: 6px 10px; border-radius: 8px; border: 1px solid #c0392b; background: transparent; color: #c0392b; font-weight: 600; font-size: 14px; }
+#reg button.rklc.on { background: #c0392b; color: #fff; }
+#reg table.rmbt tr.rmbr { cursor: pointer; }
 #reg table.rmbt tr.rklsel td { background: color-mix(in srgb, #c0392b 12%, transparent); }
 #reg .rmbz { display: flex; gap: 6px; align-items: stretch; }
 #reg .rmbz input { flex: 1 1 auto; }
