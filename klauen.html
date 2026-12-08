@@ -63,6 +63,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
 /* Feld am angetippten Winkel */
 #pop{position:absolute;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:12.5px;max-width:260px}
 #pop[hidden]{display:none}
+#mnr{position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:4;background:#fff;color:#000;font-weight:700;font-size:15px;padding:3px 10px;border-radius:14px;border:2px solid #222;pointer-events:none}
 #pop .pt{margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pop .pb{display:flex;gap:6px}#pop .pb button{min-height:34px;padding:4px 10px;font-size:13px;font-weight:600}#pop .pb button[data-px]{font-weight:400;padding:4px 9px}
 /* Handy: unteren Teil knapp halten, damit der Mast Platz hat */
@@ -55314,8 +55315,21 @@ function fillSel() {
   $('h').innerHTML = SPR[S.sp].map(v => `<option value="${v}"${v === S.h ? ' selected' : ''}>${fm(v, 1)}</option>`).join('');
   $('ew').innerHTML = ewList(S.sp, S.h).map(v => `<option${v === S.ew ? ' selected' : ''}>${v}</option>`).join('');
   $('typ').innerHTML = Object.entries(TYP).map(([k]) => `<option value="${k}"${k === S.typ ? ' selected' : ''}>${TYP[k].name}</option>`).join(''); }
+// Mastnummer-Schild 3 Ebs 14.03.40 Bauart a: 80 x 200, Hochformat mit runden Enden, schwarz auf weiß, Nummer zweizeilig mit Strich;
+// am Stahlmast ca. 2,0 m über Mastfuß mittig auf dem Eckwinkel, hier auf der Gleisseite (Seite b, −y) am Eckstiel +x
+const MNR = (qs.get('m') || '').trim();
+function schildTex(t) { const W = 320, H = 800, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.strokeStyle = '#222'; c.lineWidth = 6; c.beginPath(); c.moveTo(W / 2 - W / 2 + 3, H / 2); c.arc(W / 2, W / 2, W / 2 - 3, Math.PI, 0); c.arc(W / 2, H - W / 2, W / 2 - 3, 0, Math.PI); c.closePath(); c.fill(); c.stroke();
+  const i = t.lastIndexOf('-'), z = i > 0 ? [t.slice(0, i), t.slice(i + 1)] : [t]; c.fillStyle = '#000'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const fit = (s, y) => { let f = 190; do { c.font = `bold ${f}px "Arial Narrow", "Roboto Condensed", Arial, sans-serif`; f -= 6; } while (c.measureText(s).width > W * 0.86 && f > 40); c.fillText(s, W / 2, y); };
+  if (z.length > 1) { fit(z[0], H * 0.32); c.fillRect(W * 0.2, H / 2 - 4, W * 0.6, 8); fit(z[1], H * 0.68); } else fit(z[0], H / 2);
+  const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4; if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace; return tx; }
+function drawSchild() { if (!MNR) return; const zc = 2000, ea = M.ewAt(zc).a, g = new THREE.PlaneGeometry(80, 200); g.rotateX(Math.PI / 2);
+  g.translate(M.spanB(zc) / 2 - ea / 2, -M.spanA(zc) / 2 - 2, zc);
+  const ms = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: schildTex(MNR), transparent: true, alphaTest: 0.5 })); groups.eck.g.add(ms); }
+if (MNR) { const el = document.createElement('div'); el.id = 'mnr'; el.textContent = 'Mast ' + MNR; view.appendChild(el); document.title = 'Mast ' + MNR + ' – Klauen-Prüfung'; }
 function rebuild() {
-  buildMast(S.sp, S.h, S.ew); SPC = {}; SPT = ''; BXC.clear(); showSp((SETS()[S.act] || SETS()[0]).typ);
+  buildMast(S.sp, S.h, S.ew); drawSchild(); SPC = {}; SPT = ''; BXC.clear(); showSp((SETS()[S.act] || SETS()[0]).typ);
   const zmin = 0.3, zmax = (M.ZH - 80) / 1000; for (const k of ['z', 'z2', ...MULTI.map(c => c.key)]) S[k] = Math.min(zmax, Math.max(zmin, S[k]));
   $('zr').min = zmin; $('zr').max = zmax.toFixed(3); $('zr').step = 0.005;
   const secTxt = M.SEC.map((c, i) => (M.SEC.length > 1 ? ['Unterschuss', ...(M.SEC.length > 2 ? ['Mittelschuss'] : []), 'Oberschuss'][i] + ' ' : '') + `L ${c.ew} / Diag. L ${c.dg}`).join(' · ');
@@ -55367,7 +55381,7 @@ function update(cam) {
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TN(S.typ)}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (MNR ? '&m=' + encodeURIComponent(MNR) : '')); } catch (e) {}
   if (POP.j >= 0) popShow();
   if (cam) focus(); }
 const bStr = () => MULTI.map((c, j) => c.typ === 'rspTS' ? null : c.typ === 'rspFD' ? `rsp~${zOf(j) / 1000}~${c.ext}~${zOf(j + 1) / 1000}~${MULTI[j + 1].ext}` : `${c.typ}~${zOf(j) / 1000}~${c.ext}`).filter(Boolean).join(',');
