@@ -1,5 +1,5 @@
 'use strict';
-/* EBS Suche 2026-10 – Zeichnungsverzeichnis mit Lesezeichen: Suche, Trefferliste, Zeichnungsansicht */
+/* EBS Suche 04/2026 – Ebs-Zeichnungswerk (03/2026 + Änderungen V04.26) mit Lesezeichen: Suche, Trefferliste, Zeichnungsansicht */
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
 
@@ -486,7 +486,7 @@ function helpEl() {
     <li><b>Beste ↓</b>: Seiten mit den meisten und besten Treffern zuerst. Antippen schaltet auf <b>Seite ↓</b>: Treffer in der Reihenfolge der PDF-Seiten.</li>
     <li><b>Ebs-Nummernfeld</b> (zweites Feld): Ziffer für Ziffer eingeben – nach jeder Ziffer zeigt die Auswahl, welche Hauptgruppen, Nebengruppen und Zeichnungen in Frage kommen; antippen übernimmt die Ziffer. Mit Suchbegriffen kombinierbar, z. B. Nummer <code>10.01</code> + Text <code>klemme</code>.</li>
     <li>Im Textfeld gefundene Ebs-Nummern wie <code>05.71.32</code> finden auch Blätter, die darauf verweisen.</li>
-    <li><b>Inhalt</b>: wie die Lesezeichen der PDF – Ebs-Hauptgruppen → Gruppe → Blatt, außerdem Re 250 NBS, Technische Mitteilungen, Technische Freigaben, Montageanleitungen, Ebgw u. a.</li>
+    <li><b>Inhalt</b>: wie die Lesezeichen der PDF – Ebs-Hauptgruppen → Gruppe → Blatt.</li>
     <li>Bei ersetzten Blättern steht „Ersetzt durch Ebs …“ – antippen öffnet das neue Blatt.</li>
     <li><b>Filter</b>: Bauarten („Verwendbar für“, z. B. Re 200, S-Bahn) und Gültigkeitsvermerke („Für Neubau ungültig“ …) ein- oder ausblenden.</li>
     <li>In der Zeichnung: <b>Fundstelle</b> zoomt nacheinander auf jede Markierung. <b>Ebs-Nr.</b> öffnet ein verschiebbares Fenster mit Ziffernblock: Nummer eintippen (Punkte kommen automatisch), das Blatt öffnet sich (immer Blatt 1), „← zurück zu …“ führt zurück. Zoomen mit Mausrad, Doppelklick oder zwei Fingern. Auf Handy und Tablet: nach links wischen = nächste Seite, nach rechts = vorige Seite.</li>
