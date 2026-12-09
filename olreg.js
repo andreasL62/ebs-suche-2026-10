@@ -444,6 +444,7 @@ const kwDir = (id, ch) => { const k0 = lageKm(id); if (k0 == null) return 0;
   for (const k of B.kettenwerke || []) { const o = k.von === id && k.vonFD === ch ? k.bis : k.bis === id && k.bisFD === ch ? k.von : null, k1 = o && lageKm(o); if (k1 != null && k1 !== k0) return Math.sign(k1 - k0); }
   return 0; };
 const faGeg = m => { const A = m && B.bestueckung?.[m.id]; if (!A?.fa?.length || !A?.rsp?.length) return false;
+  const fr = B.faRichtung?.[m.id]; if (fr) return fr !== 'gleich';   // Angabe in der Baustellen-Datei (gleich|gegen), wo kein FA-Kettenwerk hinterlegt ist
   const f = kwDir(m.id, 'f'), r = kwDir(m.id, 'b'); return !(f && r && f === r); };
 function befKoll(m) { const hs = mastHs(m).filter(x => x[1] != null && KBT[x[2]]), o = new Map(), fg = faGeg(m), kt = sd => sd === 'f' && fg ? 'faG' : KBT[sd];
   for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) { let [A, B2] = [hs[i], hs[j]], ta = kt(A[2]), tb = kt(B2[2]);
