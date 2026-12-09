@@ -55351,6 +55351,10 @@ function rod(r, len, ax, cx, cy, cz, hit = false, nuts = [-1, 1]) {
     groups.bef.g.add(new THREE.Mesh(hexG(e, a, 0.8 * 2 * r, r * 3), groups.bef.mat)); }
   const g = new THREE.CylinderGeometry(r, r, len, 16); if (ax === 'x') g.rotateZ(Math.PI / 2); g.translate(cx, cy, cz);
   groups.bef.g.add(new THREE.Mesh(g, hit ? MAT_KL_BAD : groups.bef.mat)); if (hit) { const gh = new THREE.Mesh(g, MAT_KL_XBAD); gh.renderOrder = 10; groups.bef.g.add(gh); } }
+// Verbindungslasche 50x10 zwischen oberem und unterem Radspanner-Winkel: je Eckstiel (an der Schraube), außen am senkrechten Schenkel
+// (Dicke t), von 15 mm unter der Oberkante bis 15 mm über der Unterkante; h = Abstand Einbauhöhe → Außenkante Winkel
+function lasche(sxs, z, h, t) { const za = z - h + 15, ze = z + h - 15, xa = M.spanB(z) / 2, yb = M.spanA(z) / 2 + 10;
+  for (const sx of sxs) for (const ys of [-1, 1]) member('bef', shapeFrom([[0, 0], [10, 0], [10, ze - za], [0, ze - za]]), V3(sx * (xa + t), ys * yb - 25, za), V3(sx, 0, 0), V3(0, 0, 1), V3(0, 50, 0)); }
 function befParts(typ, z) {
   if (typ === 'rspFD' || typ === 'rspTS') typ = 'rsp';
   if (typ === 'dop') { const yf = -M.spanA(z) / 2;
@@ -55376,11 +55380,12 @@ function befParts(typ, z) {
     // Gewindestangen M20 quer über den Mast zum Gegenwinkel (Stangen außen an den Seiten b, 41 unter der Oberkante)
     const zr = z + 209, xb = M.spanB(zr) / 2, ya = M.spanA(zr) / 2 + 10;
     for (const ys of [-1, 1]) rod(10, 2 * xb + 60, 'x', 0, ys * ya, zr);
-    // Verbindungslasche 11 (4 Ebs 08.09.07 T.2, 50x10): außen am senkrechten Schenkel beider Winkel an jeder Schraube, 15…205 mm von der Außenkante
-    if (!REC) for (const sg of [-1, 1]) { const zz = z + sg * 250, xa = M.spanB(zz) / 2, z0 = sg > 0 ? zz - 205 : zz + 15;
-      for (const ys of [-1, 1]) member('bef', shapeFrom([[0, 0], [10, 0], [10, 190], [0, 190]]), V3(SX * (xa + 10), ys * (M.spanA(zz) / 2 + 10) - 25, z0), V3(SX, 0, 0), V3(0, 0, 1), V3(0, 50, 0)); } }
-  else if (typ === 'rsp') for (const sg of [-1, 1]) for (const sx of RB ? [SX, -SX] : [SX]) { const zz = z + sg * 262, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 215) / 5) * 5;
+    // Verbindungslasche 11 (4 Ebs 08.09.07 T.2, 50x10): je Eckstiel eine durchgehend vom oberen zum unteren Winkel (in der Ebs wegen Platz
+    // geschnitten gezeichnet), außen an den senkrechten Schenkeln, 15 mm von den Außenkanten (Nutzer 2026-12-09)
+    if (!REC) lasche([SX], z, 250, 10); }
+  else if (typ === 'rsp') { for (const sg of [-1, 1]) for (const sx of RB ? [SX, -SX] : [SX]) { const zz = z + sg * 262, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 215) / 5) * 5;
     member('bef', Lshape(100, 12), V3(sx * xa, -(M.spanA(zz) / 2 + 45), zz), V3(sx, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0)); }
+    if (!REC) lasche(RB ? [SX, -SX] : [SX], z, 262, 12); }   // Verbindungslaschen 5 (3 Ebs 08.09.65/64, 4 Ebs 08.09.07 T.2)
   else { const g = typ === 'mga18' ? 50 : 80, ah = typ === 'mga18' ? 200 : 100, av = typ === 'mga18' ? 100 : 200, add = typ === 'mga18' ? 180 : 240;
     for (const sg of [-1, 1]) for (const ys of [-1, 1]) { if (ys > 0 && sg < 0) continue; const zz = z + sg * g, Lp = M.spanB(zz) + add;
       member('bef', L2shape(ah, av, 12), V3(-Lp / 2, ys * M.spanA(zz) / 2, zz), V3(0, ys, 0), V3(0, 0, sg), V3(Lp, 0, 0)); }
@@ -55395,7 +55400,7 @@ function befBoxes(typ, z) { const k = typ + '|' + z; if (BXC.has(k)) return BXC.
 // Schraube zusätzlich eine Klaue (Teil 9) am Ende des waagerechten Winkelschenkels trägt – Kopf dann hinter dieser Klaue
 function boltInfo(typ, k) { const ea = M.ewAt(k.edge.z).a, c9 = t => ({ hd: ea + 100 - kEdgeV(t) + KZ, c9: t });
   if (typ === 'aus' || typ === 'dop') return { hd: ea + 55 };
-  if (typ === 'rsp' || typ === 'rspFD' || typ === 'rspTS') return k.opt ? c9(12) : { hd: ea + 12 };
+  if (typ === 'rsp' || typ === 'rspFD' || typ === 'rspTS') return k.opt ? c9(12) : { hd: ea + 22 };   // Winkel 12 + Lasche 10
   if (typ === 'rspn') return k.opt ? c9(10) : { hd: ea + 20 };
   if (isFa(typ)) return { hd: ea + 10 };
   if (typ === 'mga18' || typ === 'mga25') return k.opt ? { hd: 'nut' } : { hd: ea + 12 };
