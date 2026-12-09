@@ -55298,6 +55298,9 @@ function drawAnbau() {
 // FA gegen den Radspanner (EBS-App fg=1): Abfangung nach −x, FA-Winkel auf der Seite +x (wie der Radspanner); 4 Ebs 07.42.01 zeigt
 // die FA nach rechts mit dem Winkel links – geht die FA nach links, sitzt der Winkel rechts
 let FAG = false;
+// Radspanner (ohne RSP: FA) zeigt vom Gleis aus nach links (EBS-App sl=1): RSP- und FA-Teile an x gespiegelt. +x = rechts vom Gleis aus
+// (Gleis bei y < 0, Blick auf den Mast). Klauen-Sperrbereiche bleiben gleich (Mast 180° drehsymmetrisch), nur die Seite wechselt
+let SX = 1;
 // liefert für Höhe z die beiden Klauen (Schenkelkante, v, u) und zeichnet Profil + Klauen
 function klauenAt(typ, z) {
   if (typ === 'aus') { const yf = -M.spanA(z) / 2, bw = M.spanB(z), ea = M.ewAt(z).a;
@@ -55308,9 +55311,9 @@ function klauenAt(typ, z) {
   // Radspanner (Winkel auf der Seite des Radspanners). Abfangung/Radspanner nach +x → FA-Winkel an der Seite −x
   if (typ === 'fa') return KLV.rsp.flatMap(d => klauenAt('faE', z + d));
   // einzelner FA-Winkel (faE; faT = Tragseil oben, faF = Fahrdraht unten): Höhe = Achse der Klauen und der Zugstange
-  if (typ === 'faE' || typ === 'faT' || typ === 'faF') return FAG ? klauenAt('fa1', z) : klauenAt('fa1', z).map(k => ({ ...k, edge: V3(-k.edge.x, k.edge.y, k.edge.z), v: V3(1, 0, 0) }));
+  if (typ === 'faE' || typ === 'faT' || typ === 'faF') return FAG ? klauenAt('fa1', z) : klauenAt('fa1', z).map(k => ({ ...k, edge: V3(-k.edge.x, k.edge.y, k.edge.z), v: V3(-k.v.x, 0, 0) }));
   if (typ === 'fa1') { const xf = M.spanB(z) / 2, a = M.spanA(z), ea = M.ewAt(z).a;
-    return [-1, 1].map(s => ({ edge: V3(xf - ea, s * (a / 2 + 10), z), v: V3(-1, 0, 0), u: V3(0, -s, 0) })); }
+    return [-1, 1].map(s => ({ edge: V3(SX * (xf - ea), s * (a / 2 + 10), z), v: V3(-SX, 0, 0), u: V3(0, -s, 0) })); }
   if (typ === 'rsp') return KLV.rsp.flatMap(d => klauenAt('fa1', z + d));
   if (typ === 'rspn') return KLV.rspn.flatMap(([d, o]) => klauenAt('fa1', z + d).map(k => ({ ...k, opt: !!o })));   // oben links und rechts je eine optionale Klaue
   if (typ === 'rspFD' || typ === 'rspTS') { const ys = typ === 'rspFD' ? -1 : 1;
@@ -55337,21 +55340,21 @@ function befParts(typ, z) {
   // oben, senkrechter Schenkel hängt am Mast, Klauen und Zugstange 50 mm unter der Oberkante
   else if (typ === 'fa' || typ === 'faE' || typ === 'faT' || typ === 'faF') for (const zr of typ === 'fa' ? [z - 219, z + 219] : [z]) {
     const zz = zr + 50, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 90) / 5) * 5;
-    const fs = FAG ? 1 : -1;   // Seite des FA-Winkels
+    const fs = (FAG ? 1 : -1) * SX;   // Seite des FA-Winkels
     member('bef', Lshape(100, 10), V3(fs * xa, -Lw / 2, zz), V3(fs, 0, 0), V3(0, 0, -1), V3(0, Lw, 0));
     // Zugstange (3 Ebs 20.20.01) durch das Mittelloch des Winkels quer durch den Mast zur Abfangung (+x); rot, wenn sie eine Diagonale berührt
     rod(ROD_R, 2 * xa + 500, 'x', -fs * 250, 0, zr, !REC && rodHit(zr)); }
   // Radspanner 08.09.65/66: waagerechte Schenkel außen (oben bzw. unten), lichte Weite 500; die senkrechten Schenkel zeigen
   // zur Mitte, die Klauenschrauben gehen durch sie (Langloch 43 unter der Außenkante → Klauen ±219)
   else if (typ === 'rspn') { for (const sg of [-1, 1]) { const zz = z + sg * 250, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 215) / 5) * 5;
-      member('bef', Lshape(100, 10), V3(xa, -(M.spanA(zz) / 2 + 45), zz), V3(1, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0));
+      member('bef', Lshape(100, 10), V3(SX * xa, -(M.spanA(zz) / 2 + 45), zz), V3(SX, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0));
       // Gegenwinkel (4 Ebs 08.09.26) auf der Gegenseite des Mastes, gespiegelt zum oberen Winkel
-      if (sg > 0) member('bef', Lshape(100, 10), V3(-xa, -(M.spanA(zz) / 2 + 45), zz), V3(-1, 0, 0), V3(0, 0, -1), V3(0, Lw, 0)); }
+      if (sg > 0) member('bef', Lshape(100, 10), V3(-SX * xa, -(M.spanA(zz) / 2 + 45), zz), V3(-SX, 0, 0), V3(0, 0, -1), V3(0, Lw, 0)); }
     // Gewindestangen M20 quer über den Mast zum Gegenwinkel (Stangen außen an den Seiten b, 41 unter der Oberkante)
     const zr = z + 209, xb = M.spanB(zr) / 2, ya = M.spanA(zr) / 2 + 10;
     for (const ys of [-1, 1]) rod(10, 2 * xb + 60, 'x', 0, ys * ya, zr); }
   else if (typ === 'rsp') for (const sg of [-1, 1]) { const zz = z + sg * 262, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 215) / 5) * 5;
-    member('bef', Lshape(100, 12), V3(xa, -(M.spanA(zz) / 2 + 45), zz), V3(1, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0)); }
+    member('bef', Lshape(100, 12), V3(SX * xa, -(M.spanA(zz) / 2 + 45), zz), V3(SX, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0)); }
   else { const g = typ === 'mga18' ? 50 : 80, ah = typ === 'mga18' ? 200 : 100, av = typ === 'mga18' ? 100 : 200, add = typ === 'mga18' ? 180 : 240;
     for (const sg of [-1, 1]) for (const ys of [-1, 1]) { if (ys > 0 && sg < 0) continue; const zz = z + sg * g, Lp = M.spanB(zz) + add;
       member('bef', L2shape(ah, av, 12), V3(-Lp / 2, ys * M.spanA(zz) / 2, zz), V3(0, ys, 0), V3(0, 0, sg), V3(Lp, 0, 0)); }
@@ -55456,7 +55459,7 @@ if (qs.get('z')) S.z = parseFloat(qs.get('z').replace(',', '.')) || S.z;
 S.z2 = qs.get('z2') ? parseFloat(qs.get('z2').replace(',', '.')) || S.z + 0.7 : S.z + 0.7; S.act = 0;
 // ganzer Mast aus der EBS-App: b=typ~z~schlüssel[~z2~schlüssel2],…  (a = Schlüssel des zuerst aktiven Satzes)
 const LBL = { ab0: 'Ausl. oben', ab1: 'Ausl. unten', fa0: 'FP-Anker', fa1: 'FP-Anker 2', fa0t: 'FA Tragseil', fa0f: 'FA Fahrdraht', fa1t: 'FA 2 Tragseil', fa1f: 'FA 2 Fahrdraht', mga: 'MGA', rsp0: 'Radspanner', rsp1: 'Radspanner 2' };
-FAG = qs.get('fg') === '1';
+FAG = qs.get('fg') === '1'; SX = qs.get('sl') === '1' ? -1 : 1;
 const MULTI = (qs.get('b') || '').split(',').filter(Boolean).flatMap((e, n) => { const [t, z, k, z2, k2] = e.split('~'), zz = parseFloat(z);
   if ((!TYP[t] && t !== 'faT' && t !== 'faF' && t !== 'faE') || isNaN(zz)) return [];
   if (t === 'faE') return [{ typ: t, key: 'm' + n, ext: k, lbl: LBL[k] || 'FP-Anker', z: zz }];
@@ -55539,7 +55542,7 @@ function update(cam) {
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TN(S.typ)}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '')); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '')); } catch (e) {}
   if (POP.j >= 0) popShow();
   if (cam) focus(); }
 const bStr = () => MULTI.map((c, j) => c.typ === 'rspTS' ? null : c.typ === 'rspFD' ? `rsp~${zOf(j) / 1000}~${c.ext}~${zOf(j + 1) / 1000}~${MULTI[j + 1].ext}` : `${c.typ}~${zOf(j) / 1000}~${c.ext}`).filter(Boolean).join(',');

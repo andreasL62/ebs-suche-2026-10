@@ -420,7 +420,7 @@ const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: '
 // Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
 // sd = 'M': ganzer Mast (z = Liste typ~Höhe~Schlüssel, z2 = aktiver Schlüssel) – alle Befestigungen gleichzeitig, Korrekturen übernehmbar
 function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
-  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}`
+  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}`
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="3D-Klauenprüfung"></iframe>` + (M3 ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>`
@@ -446,6 +446,13 @@ const kwDir = (id, ch) => { const k0 = lageKm(id); if (k0 == null) return 0;
 const faGeg = m => { const A = m && B.bestueckung?.[m.id]; if (!A?.fa?.length || !A?.rsp?.length) return false;
   const fr = B.faRichtung?.[m.id]; if (fr) return fr !== 'gleich';   // Angabe in der Baustellen-Datei (gleich|gegen), wo kein FA-Kettenwerk hinterlegt ist
   const f = kwDir(m.id, 'f'), r = kwDir(m.id, 'b'); return !(f && r && f === r); };
+// Seite vom Gleis aus (Blick auf den Mast, Ausleger vorn): Mast links der Kilometrierung (ungerade Nr.) → rechts = steigende km.
+// Abweichungen je Mast in der Baustellen-Datei (mastSeite: l|r = Mast links/rechts der Kilometrierung)
+const mastLinks = id => { const s = B.mastSeite?.[id]; if (s) return s === 'l'; const n = parseInt(String(id).split('-').pop(), 10); return n % 2 === 1; };
+// 3D-Modell: Radspanner (ohne RSP: FA) zeigt nach rechts; zeigt er vom Gleis aus nach links → RSP und FA spiegeln (sl=1)
+const rspLinks = m => { const A = m && B.bestueckung?.[m.id]; if (!A) return false; const hr = !!A.rsp?.length, f = A.fa?.length ? kwDir(m.id, 'f') : 0;
+  let r = hr ? kwDir(m.id, 'b') : f; if (!r && hr && f) r = faGeg(m) ? -f : f; if (!r) return false;
+  return r * (mastLinks(m.id) ? 1 : -1) < 0; };
 function befKoll(m) { const hs = mastHs(m).filter(x => x[1] != null && KBT[x[2]]), o = new Map(), fg = faGeg(m), kt = sd => sd === 'f' && fg ? 'faG' : KBT[sd];
   for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) { let [A, B2] = [hs[i], hs[j]], ta = kt(A[2]), tb = kt(B2[2]);
     if (ta > tb) { [A, B2] = [B2, A]; [ta, tb] = [tb, ta]; } const pr = KBP[ta + '|' + tb]; if (!pr) continue;
