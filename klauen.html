@@ -55393,7 +55393,9 @@ function befParts(typ, z) {
       member('bef', L2shape(ah, av, 12), V3(-Lp / 2, ys * M.spanA(zz) / 2, zz), V3(0, ys, 0), V3(0, 0, sg), V3(Lp, 0, 0)); }
     // durchgehende Gewindestange M20 (04.54.18 obere, 04.54.25 zweite von oben) entlang Seite a an beiden Eckstielen, vom Rahmen vorn bis hinten
     for (const [d, durch] of KLV[typ]) { if (!durch) continue; const zz = z + d, a = M.spanA(zz), xb = M.spanB(zz) / 2 + 10;
-      for (const s of [-1, 1]) rod(10, a + 2 * (ah + 30), 'y', s * xb, 0, zz); } }
+      // Muttern direkt außen am senkrechten Schenkel (t = 12) der MGA-Winkel, Gewinde 6 mm über (Nutzer 2026-12-09)
+      const aw = M.spanA(z + Math.sign(d) * g);
+      for (const s of [-1, 1]) rod(10, aw + 2 * (12 + 16 + 6), 'y', s * xb, 0, zz); } }
 }
 // Hüllquader aller Stahlteile einer Befestigung (Winkel, U, Stangen) – für die Prüfung der Befestigungen untereinander
 const BXC = new Map();
