@@ -55388,14 +55388,15 @@ function befParts(typ, z) {
   else if (typ === 'rsp') { for (const sg of [-1, 1]) for (const sx of RB ? [SX, -SX] : [SX]) { const zz = z + sg * 262, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 215) / 5) * 5;
     member('bef', Lshape(100, 12), V3(sx * xa, -(M.spanA(zz) / 2 + 45), zz), V3(sx, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0)); }
     if (!REC) lasche(RB ? [SX, -SX] : [SX], z, 262, 12); }   // Verbindungslaschen 5 (3 Ebs 08.09.65/64, 4 Ebs 08.09.07 T.2)
-  else { const g = typ === 'mga18' ? 50 : 80, ah = typ === 'mga18' ? 200 : 100, av = typ === 'mga18' ? 100 : 200, add = typ === 'mga18' ? 180 : 240;
+  else { const g = typ === 'mga18' ? 50 : 80, ah = typ === 'mga18' ? 200 : 100, av = typ === 'mga18' ? 100 : 200, add = typ === 'mga18' ? 180 : 240, gw = typ === 'mga18' ? 100 : 120, gt = typ === 'mga18' ? 10 : 12;
     for (const sg of [-1, 1]) for (const ys of [-1, 1]) { if (ys > 0 && sg < 0) continue; const zz = z + sg * g, Lp = M.spanB(zz) + add;
-      member('bef', L2shape(ah, av, 12), V3(-Lp / 2, ys * M.spanA(zz) / 2, zz), V3(0, ys, 0), V3(0, 0, sg), V3(Lp, 0, 0)); }
+      // Gegenwinkel (Seite +y): MGA ≤ 8 m L 100x10, > 8 m L 120x12 (Nutzer 2026-12-09)
+      member('bef', ys > 0 ? Lshape(gw, gt) : L2shape(ah, av, 12), V3(-Lp / 2, ys * M.spanA(zz) / 2, zz), V3(0, ys, 0), V3(0, 0, sg), V3(Lp, 0, 0)); }
     // durchgehende Gewindestange M20 (04.54.18 obere, 04.54.25 zweite von oben) entlang Seite a an beiden Eckstielen, vom Rahmen vorn bis hinten
     for (const [d, durch] of KLV[typ]) { if (!durch) continue; const zz = z + d, a = M.spanA(zz), xb = M.spanB(zz) / 2 + 10;
       // Muttern direkt außen am senkrechten Schenkel (t = 12) der MGA-Winkel, Gewinde 6 mm über (Nutzer 2026-12-09)
       const aw = M.spanA(z + Math.sign(d) * g);
-      for (const s of [-1, 1]) rod(10, aw + 2 * (12 + 16 + 6), 'y', s * xb, 0, zz); } }
+      for (const s of [-1, 1]) rod(10, aw + 12 + gt + 2 * (16 + 6), 'y', s * xb, (gt - 12) / 2, zz); } }
 }
 // Hüllquader aller Stahlteile einer Befestigung (Winkel, U, Stangen) – für die Prüfung der Befestigungen untereinander
 const BXC = new Map();
