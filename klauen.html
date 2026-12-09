@@ -55321,40 +55321,6 @@ let FAG = false;
 let SX = 1;
 // Radspanner übereinander auf beiden Mastseiten (EBS-App rb=1, z. B. zwei Kettenwerke in Gegenrichtung): Satz auch an −x
 let RB = false;
-// Mehrgleisausleger (EBS-App: ml = Länge L ab Mastvorderkante [m], mt = Rohr TR [mm], mh = Hängesäule [mm], mhl = Länge HS [m])
-let MGP = {};
-const MAT_SEIL = new THREE.MeshStandardMaterial({ color: 0xb08d57, metalness: .6, roughness: .45 });   // Seil Bz II
-// Zylinder zwischen zwei Punkten (nur Darstellung)
-function cylPQ(p, q, r, mat) { const d = q.clone().sub(p), g = new THREE.CylinderGeometry(r, r, d.length(), 12);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); const m = p.clone().add(q).multiplyScalar(.5); g.translate(m.x, m.y, m.z);
-  groups.bef.g.add(new THREE.Mesh(g, mat || groups.bef.mat)); }
-const quadS = (w, h) => shapeFrom([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]);
-// Mehrgleisausleger 3 Ebs 04.58.01 (L ≤ 8 m) / 04.58.02 (L > 8 m): Rohr (Hohlprofil, Drehbolzen an der Befestigung 04.54.18/25 Teil 5),
-// Hängesäule (04.58.04) 500 vor dem Rohrende, 2 Seile (70/19 bzw. 95/19 Bz II) vom Mastkopf (Zugstange M22x350, Druckstück 04.61.10,
-// Auflage 04.61.11 als Winkel am Mastkopf) mit je 2 Keilendklemmen (20.02.07 / 20.02.06) zum Querwinkel L 100x10 (Laschen 110x15, Abstand 400)
-function mgaArm(typ, z, yE, g) { const k25 = typ === 'mga25', L = (MGP.L || (k25 ? 10 : 6.5)) * 1000, tr = MGP.tr || (k25 ? 160 : 140), hs = MGP.hs || (k25 ? 140 : 120),
-    hl = (MGP.hl || (k25 ? 3.45 : 2.95)) * 1000, yM = -M.spanA(z) / 2, yD = yE + (k25 ? 60 : 35), yEnd = yM - L;
-  // Drehbolzen (senkrecht) zwischen den waagerechten Winkelschenkeln, Kopfstück (U ... 426 lg, Platte 450 hoch) am Rohranfang
-  cylPQ(V3(0, yD, z - g - 30), V3(0, yD, z + g + 30), 18, MAT_INOX);
-  member('bef', quadS(426, 450), V3(0, yD - 40, z), V3(1, 0, 0), V3(0, 0, 1), V3(0, -12, 0));
-  member('bef', quadS(tr, tr), V3(0, yD - 52, z), V3(1, 0, 0), V3(0, 0, 1), V3(0, yEnd - (yD - 52), 0));
-  // Hängesäule 500 vor dem Rohrende mit Kopfplatte
-  const yH = yEnd + 500; member('bef', quadS(hs + 80, hs + 80), V3(0, yH, z - tr / 2), V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, -15));
-  member('bef', quadS(hs, hs), V3(0, yH, z - tr / 2 - 15), V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, -hl));
-  // Querwinkel L 100x10 370 lg mit Laschen Fl 110x15 (Abstand 400) 250 vor dem Rohrende, darauf die Seile
-  const yS = yEnd + 250, zS = z + tr / 2; member('bef', Lshape(100, 10), V3(-185, yS - 50, zS), V3(0, 1, 0), V3(0, 0, 1), V3(370, 0, 0));
-  const ZK = M.ZH + HEAD_H / 2, yK = -HEAD_OUT / 2;
-  for (const s of [-1, 1]) { const lug = V3(s * 200, yS, zS + 55);
-    member('bef', quadS(15, 110), V3(s * 200, yS - 55, zS + 55), V3(1, 0, 0), V3(0, 0, 1), V3(0, 110, 0));
-    // Mastkopf: Auflage (Winkel L 100x10, 200 lg) und Druckstück an der Gleisseite, Zugstange M22x350 in Seilrichtung
-    const top = V3(s * (HEAD_OUT / 2 - 50), yK - 10, ZK), dir = lug.clone().sub(top).normalize();
-    member('bef', Lshape(100, 10), V3(s * HEAD_OUT / 2, yK, ZK - 100), V3(-s, 0, 0), V3(0, -1, 0), V3(0, 0, 200));
-    member('bef', quadS(70, 70), top, V3(1, 0, 0), V3(0, 0, 1), V3(0, -40, 0));
-    const zs0 = top.clone().addScaledVector(dir, 40), zs1 = zs0.clone().addScaledVector(dir, 350); cylPQ(zs0, zs1, 11, MAT_INOX);
-    // Keilendklemmen oben und unten, dazwischen das Seil
-    const k1 = zs1.clone().addScaledVector(dir, 170), k2 = lug.clone().addScaledVector(dir, -190), k2a = lug.clone().addScaledVector(dir, -20);
-    cylPQ(zs1, k1, 24, groups.bef.mat); cylPQ(k2a, k2, 24, groups.bef.mat);
-    cylPQ(k1, k2, k25 ? 6.3 : 5.4, MAT_SEIL); } }
 // liefert für Höhe z die beiden Klauen (Schenkelkante, v, u) und zeichnet Profil + Klauen
 function klauenAt(typ, z) {
   if (typ === 'aus') { const yf = -M.spanA(z) / 2, bw = M.spanB(z), ea = M.ewAt(z).a;
@@ -55430,8 +55396,7 @@ function befParts(typ, z) {
     // mittig zum Mast, lichter Abstand der Stege 455 (+5), Flansche nach außen (Nutzer 2026-12-09, Bl. 1 Ansicht/Draufsicht)
     { const [uh, ub, tw, tf, ul] = typ === 'mga18' ? [100, 50, 6, 8.5, 245] : [160, 65, 7.5, 10.5, 280], y0 = -M.spanA(z) / 2 - ft;
       const us = shapeFrom([[0, 0], [ub, 0], [ub, tf], [tw, tf], [tw, uh - tf], [ub, uh - tf], [ub, uh], [0, uh]]);
-      for (const s of [-1, 1]) member('bef', us, V3(s * 455 / 2, y0, z - uh / 2), V3(s, 0, 0), V3(0, 0, 1), V3(0, -ul, 0));
-      if (!REC) mgaArm(typ, z, y0 - ul, g); }
+      for (const s of [-1, 1]) member('bef', us, V3(s * 455 / 2, y0, z - uh / 2), V3(s, 0, 0), V3(0, 0, 1), V3(0, -ul, 0)); }
     // durchgehende Gewindestange M20 (04.54.18 obere, 04.54.25 zweite von oben) entlang Seite a an beiden Eckstielen, vom Rahmen vorn bis hinten
     for (const [d, durch] of KLV[typ]) { if (!durch) continue; const zz = z + d, a = M.spanA(zz), xb = M.spanB(zz) / 2 + 10;
       // Muttern direkt außen am senkrechten Schenkel (t = 12) der MGA-Winkel, Gewinde 6 mm über (Nutzer 2026-12-09)
@@ -55548,7 +55513,6 @@ S.z2 = qs.get('z2') ? parseFloat(qs.get('z2').replace(',', '.')) || S.z + 0.7 : 
 // ganzer Mast aus der EBS-App: b=typ~z~schlüssel[~z2~schlüssel2],…  (a = Schlüssel des zuerst aktiven Satzes)
 const LBL = { ab0: 'Ausl. oben', ab1: 'Ausl. unten', fa0: 'FP-Anker', fa1: 'FP-Anker 2', fa0t: 'FA Tragseil', fa0f: 'FA Fahrdraht', fa1t: 'FA 2 Tragseil', fa1f: 'FA 2 Fahrdraht', mga: 'MGA', rsp0: 'Radspanner', rsp1: 'Radspanner 2' };
 FAG = qs.get('fg') === '1'; SX = qs.get('sl') === '1' ? -1 : 1; RB = qs.get('rb') === '1';
-{ const n = k => parseFloat((qs.get(k) || '').replace(',', '.')) || 0; MGP = { L: n('ml'), tr: n('mt'), hs: n('mh'), hl: n('mhl') }; }
 const MULTI = (qs.get('b') || '').split(',').filter(Boolean).flatMap((e, n) => { const [t, z, k, z2, k2] = e.split('~'), zz = parseFloat(z);
   if ((!TYP[t] && t !== 'faT' && t !== 'faF' && t !== 'faE') || isNaN(zz)) return [];
   if (t === 'faE') return [{ typ: t, key: 'm' + n, ext: k, lbl: LBL[k] || 'FP-Anker', z: zz }];
@@ -55631,7 +55595,7 @@ function update(cam) {
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TN(S.typ)}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + ['ml', 'mt', 'mh', 'mhl'].map((k, i) => { const v = [MGP.L, MGP.tr, MGP.hs, MGP.hl][i]; return v ? `&${k}=${v}` : ''; }).join('')); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '')); } catch (e) {}
   if (POP.j >= 0) popShow();
   if (cam) focus(); }
 const bStr = () => MULTI.map((c, j) => c.typ === 'rspTS' ? null : c.typ === 'rspFD' ? `rsp~${zOf(j) / 1000}~${c.ext}~${zOf(j + 1) / 1000}~${MULTI[j + 1].ext}` : `${c.typ}~${zOf(j) / 1000}~${c.ext}`).filter(Boolean).join(',');
