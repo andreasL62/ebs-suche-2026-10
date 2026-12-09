@@ -408,7 +408,7 @@ const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') ? 'd' : 'b';
 // zwei Maße = übereinander (je Radspanner 2 Winkel 08.09.65/66)
 const rspSd = m => (B?.bestueckung?.[m?.id]?.rsp || []).length === 1 ? 'w' : 'r';
 const mgaSd = m => (mgaL(m) || 0) > 8 ? 'n' : 'm';
-function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = zm * 1000; if (Z < 0 || Z > c.h * 1000 - 330) return null;
+function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = Math.round(zm * 1000);   // ganze mm (8,06 · 1000 = 8060,000000000001 lag sonst im Sperrbereich ab 8060) if (Z < 0 || Z > c.h * 1000 - 330) return null;
   const v = c.kl[sd].find(([lo, hi]) => Z > lo - 5 && Z < hi + 5); if (!v) return { ok: 1 };   // Raster 5 mm: lo−5 und hi+5 sind frei
   const up = Math.ceil((v[1] + 5 - Z) / 10) / 100, dn = Math.ceil((Z - v[0] + 5) / 10) / 100, dnOk = v[0] - 5 >= 300, upOk = v[1] + 5 <= c.h * 1000 - 410;
   return { up, dn, hoch: upOk && (!dnOk || up <= dn), tief: dnOk && (!upOk || dn < up) }; }
