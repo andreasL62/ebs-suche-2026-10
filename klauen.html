@@ -55573,7 +55573,14 @@ $('sp').onchange = e => { S.sp = e.target.value; if (!SPR[S.sp].includes(S.h)) S
 $('h').onchange = e => { S.h = +e.target.value; ewFix(); fillSel(); rebuild(); };
 $('ew').onchange = e => { S.ew = e.target.value; rebuild(); };
 $('typ').onchange = e => { S.typ = e.target.value; S.multi = false; OMIT.clear(); S.act = 0; if (S.typ === 'rsp') S.z2 = S.z + 0.7; if (S.typ === 'fa') { S.z2 = S.z + 0.219; S.z -= 0.219; } rebuild(); };
-$('setSel').onclick = e => { const b = e.target.closest('[data-j]'); if (b) { S.act = +b.dataset.j; update(false); } };
+// Befestigung über die Knöpfe gewählt: Kamera auf die erste Klaue mit Kollision, sonst auf die ganze Befestigung (Nutzer 2026-12-09)
+function focusAct() { const c = SETS()[S.act], z = zOf(S.act), ks = klauenAt(c.typ, z), i = hits(c.typ, z).indexOf(true);
+  if (i >= 0) { const k = ks[i], p = k.edge.clone(), out = k.u.clone().negate(); controls.target.copy(p); camera.position.copy(p.clone().addScaledVector(out, 420).addScaledVector(k.v, 260).add(V3(0, 0, 160))); }
+  else { const p = ks.reduce((m, k) => m.add(k.edge), V3(0, 0, 0)).multiplyScalar(1 / ks.length), o = (Math.abs(ks[0].v.y) > .5 ? V3(900, -1700, 600) : V3(1700, -900, 600))
+      .multiplyScalar(Math.max(1, (M.aM + M.bM) / 1400) * (innerWidth < innerHeight || innerWidth <= 820 ? 1.4 : .7));
+    controls.target.copy(p); camera.position.copy(p.clone().add(o)); }
+  controls.update(); }
+$('setSel').onclick = e => { const b = e.target.closest('[data-j]'); if (b) { S.act = +b.dataset.j; update(false); focusAct(); } };
 $('fixAll').onclick = fixAll;
 // optionale Klauen (durchgehende Stange) per Antippen weglassen / einsetzen
 { const rc = new THREE.Raycaster(), p0 = { x: 0, y: 0 }, cv = renderer.domElement;
