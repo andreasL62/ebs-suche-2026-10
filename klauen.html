@@ -55056,6 +55056,8 @@ for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g);
     transparent: k === 'sperr' || k === 'fund', opacity: k === 'sperr' ? .16 : k === 'fund' ? .55 : 1, depthWrite: k !== 'sperr' && k !== 'fund' }) }; }
 const KLM_ = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, metalness: .35, roughness: .5, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1 });
 const MAT_KL_OK = groups.klaue.mat, MAT_KL_BAD = KLM_(0xd0342c), MAT_KL_OPT = KLM_(0xe08a1e), MAT_KL_OPTOK = KLM_(0x2f7fc4), MAT_KL_OFF = KLM_(0x9aa4ae, .22);
+// Schrauben, Muttern und Gewindestangen in Edelstahl-Optik (Nutzer 2026-12-09)
+const MAT_INOX = new THREE.MeshStandardMaterial({ color: 0xe4e8ec, metalness: .55, roughness: .22 });
 // Kollisions-Klauen scheinen durch verdeckende Teile durch (zweites Netz ohne Tiefentest, halbtransparent, zuletzt gezeichnet)
 const KLX_ = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .45, depthTest: false, depthWrite: false }), MAT_KL_XBAD = KLX_(0xff3b30), MAT_KL_XOPT = KLX_(0xff9f1c);
 function clear(k) { const g = groups[k].g; while (g.children.length) { const m = g.children.pop(); m.geometry.dispose(); } }
@@ -55348,9 +55350,9 @@ function rod(r, len, ax, cx, cy, cz, hit = false, nuts = [-1, 1]) {
   if (REC) { REC.push(ax === 'x' ? [cx - len / 2, cx + len / 2, cy - r, cy + r, cz - r, cz + r] : [cx - r, cx + r, cy - len / 2, cy + len / 2, cz - r, cz + r]); return; }
   // Muttern an den Stangenenden (Gewinde 6 mm über), Schlüsselweite/Höhe nach Stangendurchmesser
   for (const s of nuts) { const a = ax === 'x' ? V3(s, 0, 0) : V3(0, s, 0), e = V3(cx, cy, cz).addScaledVector(a, len / 2 - 6 - 0.8 * 2 * r);
-    groups.bef.g.add(new THREE.Mesh(hexG(e, a, 0.8 * 2 * r, r * 3), groups.bef.mat)); }
+    groups.bef.g.add(new THREE.Mesh(hexG(e, a, 0.8 * 2 * r, r * 3), MAT_INOX)); }
   const g = new THREE.CylinderGeometry(r, r, len, 16); if (ax === 'x') g.rotateZ(Math.PI / 2); g.translate(cx, cy, cz);
-  groups.bef.g.add(new THREE.Mesh(g, hit ? MAT_KL_BAD : groups.bef.mat)); if (hit) { const gh = new THREE.Mesh(g, MAT_KL_XBAD); gh.renderOrder = 10; groups.bef.g.add(gh); } }
+  groups.bef.g.add(new THREE.Mesh(g, hit ? MAT_KL_BAD : r === ROD_R ? groups.bef.mat : MAT_INOX)); if (hit) { const gh = new THREE.Mesh(g, MAT_KL_XBAD); gh.renderOrder = 10; groups.bef.g.add(gh); } }
 // Verbindungslasche 50x10 zwischen oberem und unterem Radspanner-Winkel: je Eckstiel (an der Schraube), außen am senkrechten Schenkel
 // (Dicke t), von 15 mm unter der Oberkante bis 15 mm über der Unterkante; h = Abstand Einbauhöhe → Außenkante Winkel
 function lasche(sxs, z, h, t) { const za = z - h + 15, ze = z + h - 15, xa = M.spanB(z) / 2, yb = M.spanA(z) / 2 + 10;
@@ -55417,7 +55419,7 @@ function drawBef(typ, z, bad, set = 0) {
     for (const s of g.solid) { const ms = new THREE.Mesh(s, mat); ms.userData.ki = set * 100 + i; groups.klaue.g.add(ms);
       const xm = mat === MAT_KL_BAD ? MAT_KL_XBAD : mat === MAT_KL_OPT ? MAT_KL_XOPT : null;
       if (xm) { const gh = new THREE.Mesh(s, xm); gh.renderOrder = 10; gh.userData.ki = set * 100 + i; groups.klaue.g.add(gh); } }
-    const b = new THREE.Mesh(g.bolt, off ? MAT_KL_OFF : groups.bef.mat); b.userData.ki = set * 100 + i; groups.klaue.g.add(b); });
+    const b = new THREE.Mesh(g.bolt, off ? MAT_KL_OFF : MAT_INOX); b.userData.ki = set * 100 + i; groups.klaue.g.add(b); });
   // unsichtbare Griff-Fläche um die ganze Befestigung, damit sie sich auch auf dem Handy leicht greifen lässt
   const bb = new THREE.Box3();
   const neu = [...groups.bef.g.children.slice(nb0), ...groups.klaue.g.children.slice(nk0)];
