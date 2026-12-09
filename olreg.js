@@ -402,8 +402,11 @@ function klSperr(sp, h, ew) { const r = KLSP[sp + '|' + h + '|' + ew]; if (!r) r
   return { b: pr(r[0]), r: pr(r[1]), f: pr(r[2]), m: pr(r[3]), n: pr(r[4]), d: pr(r[5] || ''), w: pr(r[6] || '') }; }
 // Befestigungsarten: b = Ausleger 04.54.35 c, r = Radspanner 08.09.65/66 (2 Winkel), w = 2 Radspanner nebeneinander 08.02.21 / 2 Ebs 08.09.25, f = feste Endverankerung 07.42.01 (2 Winkel 04.54.05/a), m/n = MGA 04.54.18 (L ≤ 8 m) / 04.54.25 (L > 8 m)
 const KLL = { b: 'Ausleger (U120)', d: 'Doppelausleger (04.54.35 i)', r: 'Radspanner übereinander (08.09.65/66)', w: 'Radspanner nebeneinander (08.02.21)', f: 'FA-/FP-Anker-Winkel (07.42.01, je Winkel mit Zugstange)', m: 'MGA L ≤ 8 m (04.54.18)', n: 'MGA L > 8 m (04.54.25)' };
-// Doppelausleger 3 Ebs 04.54.35 Bauart i/i1 (mit 04.54.36 c), erkannt am Vermerk in der Bemerkung
-const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') ? 'd' : 'b';
+// Doppelausleger 3 Ebs 04.54.35 Bauart i/i1 (mit 04.54.36 c, 4 Schrauben und Klauen je Befestigung): Vermerk in der Bemerkung oder
+// Winkelmast mit mindestens 2 Auslegern lt. Lageplan/Querprofil (Nutzer 2026-12-09); Maste mit MGA ausgenommen (Ausleger hängen am MGA),
+// außer sie stehen im .olreg-Feld doppelAusleger (Passow N90-3)
+const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') || B?.doppelAusleger?.includes(m?.id) || ((m?.stp || []).length >= 2 && /^\d+x\d+/.test(m?.profil || '')
+  && !/MGA/i.test(m?.bem || '') && B?.bestueckung?.[m?.id]?.mga == null) ? 'd' : 'b';
 // Radspanner: in der Bestückliste ein Maß = 2 Radspanner nebeneinander (08.02.21, Befestigung 2 Ebs 08.09.25),
 // zwei Maße = übereinander (je Radspanner 2 Winkel 08.09.65/66)
 const rspSd = m => (B?.bestueckung?.[m?.id]?.rsp || []).length === 1 ? 'w' : 'r';
