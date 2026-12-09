@@ -55392,6 +55392,11 @@ function befParts(typ, z) {
     for (const sg of [-1, 1]) for (const ys of [-1, 1]) { if (ys > 0 && sg < 0) continue; const zz = z + sg * g, Lp = M.spanB(zz) + add;
       // vordere Winkel: MGA ≤ 8 m L 200x100x12, > 8 m L 200x16; Gegenwinkel (Seite +y): ≤ 8 m L 100x10, > 8 m L 120x12 (Nutzer 2026-12-09)
       member('bef', ys > 0 ? Lshape(gw, gt) : L2shape(ah, av, ft), V3(-Lp / 2, ys * M.spanA(zz) / 2, zz), V3(0, ys, 0), V3(0, 0, sg), V3(Lp, 0, 0)); }
+    // Teil 5: U160 280 lg (04.54.25) bzw. U100 245 lg (04.54.18) zwischen oberem und unterem Winkel zum Gleis abstehend (trägt das MGA-Rohr),
+    // mittig zum Mast, lichter Abstand der Stege 455 (+5), Flansche nach außen (Nutzer 2026-12-09, Bl. 1 Ansicht/Draufsicht)
+    { const [uh, ub, tw, tf, ul] = typ === 'mga18' ? [100, 50, 6, 8.5, 245] : [160, 65, 7.5, 10.5, 280], y0 = -M.spanA(z) / 2 - ft;
+      const us = shapeFrom([[0, 0], [ub, 0], [ub, tf], [tw, tf], [tw, uh - tf], [ub, uh - tf], [ub, uh], [0, uh]]);
+      for (const s of [-1, 1]) member('bef', us, V3(s * 455 / 2, y0, z - uh / 2), V3(s, 0, 0), V3(0, 0, 1), V3(0, -ul, 0)); }
     // durchgehende Gewindestange M20 (04.54.18 obere, 04.54.25 zweite von oben) entlang Seite a an beiden Eckstielen, vom Rahmen vorn bis hinten
     for (const [d, durch] of KLV[typ]) { if (!durch) continue; const zz = z + d, a = M.spanA(zz), xb = M.spanB(zz) / 2 + 10;
       // Muttern direkt außen am senkrechten Schenkel (t = 12) der MGA-Winkel, Gewinde 6 mm über (Nutzer 2026-12-09)
