@@ -55550,9 +55550,10 @@ function werte() { if (!S.multi) return null; const o = {};
     if (z % 10) { const fr = zz => { const ks = klauenAt(c.typ, zz); return !stossHit(ks) && !hits(c.typ, zz).some((x, i) => x && !ks[i].opt) && !kollBef(j, zz).length; }; w = fr(z + 5) || !fr(z - 5) ? z + 5 : z - 5; }
     o[c.ext] = w / 1000; }); return o; }
 let FOC = 0;   // 0 = ganze Befestigung, 1 = Klaue links, 2 = Klaue rechts
+// ganzer Mast (EBS-App): Startblick auf die angetippte Befestigung, damit eine rote Klaue im Bild ist
 function focus() { const sets = SETS(), ks = klauenAt(sets[S.act].typ, zOf(S.act));
-  if (!FOC) { const all = sets.flatMap((c, j) => klauenAt(c.typ, zOf(j))), c = all.reduce((m, k) => m.add(k.edge), V3(0, 0, 0)).multiplyScalar(1 / all.length), o = (Math.abs(ks[0].v.y) > .5 ? V3(900, -1700, 600) : V3(1700, -900, 600))
-      .multiplyScalar(Math.max(1, (M.aM + M.bM) / 1400) * (sets.length > 1 ? 1.3 : 1) * (innerWidth < innerHeight || innerWidth <= 820 ? 2.2 : 1));   // Hochformat (Handy): weiter weg, damit mehr vom Mast zu sehen ist
+  if (!FOC) { const all = S.multi ? ks : sets.flatMap((c, j) => klauenAt(c.typ, zOf(j))), c = all.reduce((m, k) => m.add(k.edge), V3(0, 0, 0)).multiplyScalar(1 / all.length), o = (Math.abs(ks[0].v.y) > .5 ? V3(900, -1700, 600) : V3(1700, -900, 600))
+      .multiplyScalar(Math.max(1, (M.aM + M.bM) / 1400) * (sets.length > 1 && !S.multi ? 1.3 : 1) * (innerWidth < innerHeight || innerWidth <= 820 ? 2.2 : 1));   // Hochformat (Handy): weiter weg, damit mehr vom Mast zu sehen ist
     controls.target.copy(c); camera.position.copy(c.clone().add(o)); }
   else { const bad = hits(sets[S.act].typ, zOf(S.act)), i0 = bad.indexOf(true), k = ks[FOC === 1 ? (i0 >= 0 ? i0 : 0) : Math.max(1, bad.lastIndexOf(true))], c = k.edge.clone(), out = k.u.clone().negate();   // von außen schräg auf Klaue und Schenkelinnenseite
     controls.target.copy(c); camera.position.copy(c.clone().addScaledVector(out, 420).addScaledVector(k.v, 260).add(V3(0, 0, 160))); }
