@@ -420,7 +420,7 @@ const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: '
 // Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
 // sd = 'M': ganzer Mast (z = Liste typ~Höhe~Schlüssel, z2 = aktiver Schlüssel) – alle Befestigungen gleichzeitig, Korrekturen übernehmbar
 function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
-  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}`
+  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}`
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="3D-Klauenprüfung"></iframe>` + (M3 ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>`
@@ -437,8 +437,16 @@ const klBad = (c, v, sd) => { const k = c && v != null && klChk(c, v, sd); retur
 // und welche Teile sich im Grundriss überdecken (Teil i der ersten Art – Teil k der zweiten, Arten alphabetisch); berührt, wenn sich auch die Höhen > 1 mm überdecken
 const KBZ = {"aus":[[-60,60]],"dop":[[-60,60]],"rspFD":[[-262,-162],[162,262]],"rspn":[[-250,-150],[150,250],[150,250],[199,219],[199,219]],"faE":[[-50,50],[-12,12]],"mga18":[[-150,-50],[50,150],[50,150],[95,115],[95,115]],"mga25":[[-280,-80],[80,280],[80,280],[135,155],[135,155]]}, KBP = {"aus|aus":"0-0","aus|dop":"0-0","aus|rspFD":"0-0 0-1","aus|rspn":"0-0 0-1 0-2 0-3","aus|faE":"0-0","aus|mga18":"0-0 0-1 0-3 0-4","aus|mga25":"0-0 0-1 0-3 0-4","dop|dop":"0-0","dop|rspFD":"0-0 0-1","dop|rspn":"0-0 0-1 0-2 0-3","dop|faE":"0-0","dop|mga18":"0-0 0-1 0-3 0-4","dop|mga25":"0-0 0-1 0-3 0-4","rspFD|rspFD":"0-0 0-1 1-0 1-1","rspFD|rspn":"0-0 0-1 0-3 0-4 1-0 1-1 1-3 1-4","rspn|rspn":"0-0 0-1 0-3 0-4 1-0 1-1 1-3 1-4 2-2 2-3 2-4 3-0 3-1 3-2 3-3 4-0 4-1 4-2 4-4","faE|rspFD":"1-0 1-1","faE|rspn":"0-2 0-3 0-4 1-0 1-1 1-2","faE|faE":"0-0 1-1","faE|mga18":"0-0 0-1 0-2 0-3 1-3 1-4","faE|mga25":"0-0 0-1 0-2 0-3 1-3 1-4","mga18|rspFD":"0-0 0-1 1-0 1-1 2-0 2-1 4-0 4-1","mga18|rspn":"0-0 0-1 0-2 0-3 1-0 1-1 1-2 1-3 2-0 2-1 2-2 2-4 3-2 3-3 3-4 4-0 4-1 4-3 4-4","mga18|mga18":"0-0 0-1 0-3 0-4 1-0 1-1 1-3 1-4 2-2 2-3 2-4 3-0 3-1 3-2 3-3 4-0 4-1 4-2 4-4","mga18|mga25":"0-0 0-1 0-3 0-4 1-0 1-1 1-3 1-4 2-2 2-3 2-4 3-0 3-1 3-2 3-3 4-0 4-1 4-2 4-4","mga25|rspFD":"0-0 0-1 1-0 1-1 2-0 2-1 4-0 4-1","mga25|rspn":"0-0 0-1 0-2 0-3 1-0 1-1 1-2 1-3 2-0 2-1 2-2 2-4 3-2 3-3 3-4 4-0 4-1 4-3 4-4","mga25|mga25":"0-0 0-1 0-3 0-4 1-0 1-1 1-3 1-4 2-2 2-3 2-4 3-0 3-1 3-2 3-3 4-0 4-1 4-2 4-4"};
 const KBT = { b: 'aus', d: 'dop', r: 'rspFD', w: 'rspn', f: 'faE', m: 'mga18', n: 'mga25' };
-function befKoll(m) { const hs = mastHs(m).filter(x => x[1] != null && KBT[x[2]]), o = new Map();
-  for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) { let [A, B2] = [hs[i], hs[j]], ta = KBT[A[2]], tb = KBT[B2[2]];
+// FA/FP-Anker gegen den Radspanner (4 Ebs 07.42.01: FA nach rechts → Winkel links; FA nach links → Winkel rechts): Winkel auf der
+// Radspanner-Seite (3D: fg=1). Richtung je Kettenwerk-Ende (f = FA, b = Radspanner) zum anderen Ende; unbekannt → gegenläufig
+Object.assign(KBZ, { faG: KBZ.faE }); Object.assign(KBP, { 'aus|faG': '0-0', 'dop|faG': '0-0', 'faG|faG': '0-0 1-1', 'faG|mga18': '0-0 0-1 0-2 0-4 1-3 1-4', 'faG|mga25': '0-0 0-1 0-2 0-4 1-3 1-4', 'faG|rspFD': '0-0 0-1 1-1', 'faG|rspn': '0-0 0-1 0-3 0-4 1-1 1-2' });
+const kwDir = (id, ch) => { const k0 = lageKm(id); if (k0 == null) return 0;
+  for (const k of B.kettenwerke || []) { const o = k.von === id && k.vonFD === ch ? k.bis : k.bis === id && k.bisFD === ch ? k.von : null, k1 = o && lageKm(o); if (k1 != null && k1 !== k0) return Math.sign(k1 - k0); }
+  return 0; };
+const faGeg = m => { const A = m && B.bestueckung?.[m.id]; if (!A?.fa?.length || !A?.rsp?.length) return false;
+  const f = kwDir(m.id, 'f'), r = kwDir(m.id, 'b'); return !(f && r && f === r); };
+function befKoll(m) { const hs = mastHs(m).filter(x => x[1] != null && KBT[x[2]]), o = new Map(), fg = faGeg(m), kt = sd => sd === 'f' && fg ? 'faG' : KBT[sd];
+  for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) { let [A, B2] = [hs[i], hs[j]], ta = kt(A[2]), tb = kt(B2[2]);
     if (ta > tb) { [A, B2] = [B2, A]; [ta, tb] = [tb, ta]; } const pr = KBP[ta + '|' + tb]; if (!pr) continue;
     const za = A[1] * 1000, zb = B2[1] * 1000;
     if (pr.split(' ').some(x => { const [p, k] = x.split('-').map(Number), a = KBZ[ta][p], b = KBZ[tb][k]; return Math.min(za + a[1], zb + b[1]) - Math.max(za + a[0], zb + b[0]) > 1; })) {
