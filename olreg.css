@@ -290,6 +290,8 @@ body.regopen { overflow: hidden; }
 .rkl3db button { height: 30px; padding: 0 10px; border-radius: 15px; border: 0; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .rkl3dok { background: #2e9d57; color: #fff; }
 .rkl3dno { background: rgba(0,0,0,.6); color: #fff; }
+/* PC (3D-Seitenleiste rechts, 380 px): Knöpfe oben rechts über der 3D-Ansicht statt über dem Höhenfeld */
+@media (min-width: 821px) { .rkl3dv .rkl3db, .rkl3dv .rkl3dx { top: 12px; right: 392px; } .rkl3db { gap: 8px; } .rkl3db button { height: 38px; padding: 0 16px; border-radius: 19px; font-size: 14px; } }
 #reg button.rklc small { display: block; font-size: 11px; font-weight: 400; opacity: .85; }
 #reg button.rklc.kor { border-color: #2e9d57; color: #2e9d57; }
 #reg button.rklc.kor.on { background: #2e9d57; color: #fff; }
