@@ -55564,7 +55564,9 @@ const AK = () => (SETS()[S.act] || SETS()[0]).key;
 function setStatus(j, typ, z, all, ks) { const SPx = spFor(typ);
   const bad = all.map((x, i) => x && !ks[i].opt), nOpt = ks.filter(k => k.opt).length, nOff = ks.filter((k, i) => k.opt && OMIT.has(j * 100 + i)).length;
   const optBad = all.filter((x, i) => x && ks[i].opt && !OMIT.has(j * 100 + i)).length;
-  const rod = isFa(typ) && rodHit(z), st = stossHit(ks), iv = SPx.find(([lo, hi]) => z >= lo && z <= hi), kb = kollBef(j, z), any = bad.some(Boolean) || st || rod || kb.length > 0;
+  const rod = isFa(typ) && rodHit(z), st = stossHit(ks), iv = SPx.find(([lo, hi]) => z >= lo && z <= hi), kb = kollBef(j, z);
+  // freie Lücke unter 3 cm zwischen zwei Sperrbereichen zählt wie in der EBS-App als gesperrt (Nutzer 2026-12-09, N111-17 MGA 8,70)
+  const eng = !!iv && !bad.some(Boolean) && !st && !rod, any = bad.some(Boolean) || st || rod || kb.length > 0 || eng;
   let t, fix = null;
   const nb = bad.filter(Boolean).length;
   const optTxt = !nOpt ? '' : `<br><span class="optn">${typ === 'rspn' ? 'Optionale Schrauben über dem oberen Winkel (Klauen links und rechts, können entfallen)' : typ === 'rspFD' || typ === 'rspTS' ? 'Optionale Schraube über dem oberen Winkel (Klaue am Eckstiel ' + (typ === 'rspFD' ? 'zum Gleis' : 'weg vom Gleis') + ', kann entfallen)' : 'Optionale Klauen an der durchgehenden Gewindestange (Stange bleibt)'}: ${nOpt === 1 ? (nOff ? 'weggelassen' : 'eingesetzt (blau)') : nOpt + ' (blau), davon ' + nOff + ' weggelassen'}` +
@@ -55573,7 +55575,7 @@ function setStatus(j, typ, z, all, ks) { const SPx = spFor(typ);
   else { const zu = nextFree(j, z, 1), zd = nextFree(j, z, -1), up = zu == null ? 0 : zu - z, dn = zd == null ? 0 : z - zd, upOk = zu != null, dnOk = zd != null, iv2 = upOk || dnOk;
     const hoch = upOk && (!dnOk || up <= dn), keine = !upOk && !dnOk;
     if (!keine) fix = hoch ? Math.ceil((z + up) / 10) * 10 : Math.floor((z - dn) / 10) * 10;   // auf ganze cm, vom Sperrbereich weg
-    t = (kb.length && !bad.some(Boolean) && !rod && !st ? `<b class="bad">Winkel</b> – berührt ${kb.join(', ')}<br>` : rod && !bad.some(Boolean) ? `<b class="bad">Zugstange</b> – die Zugstange durch den Mast berührt eine Diagonale<br>` : st && !bad.some(Boolean) ? `<b class="bad">Schraubstoß</b> – innerhalb ±0,45 m um den Stoß keine Anbauteile<br>` : `<b class="bad">Kollision</b> – ${bad.length === 2 ? 'Klaue ' + (bad[0] && bad[1] ? 'links und rechts' : bad[0] ? 'links' : 'rechts') : nb + ' von ' + (bad.length - nOpt) + (nOpt ? ' Pflicht-Klauen' : ' Klauen')} ${nb > 1 ? 'treffen' : 'trifft'} eine Diagonale<br>`) +
+    t = (eng && !kb.length ? `<b class="bad">zu knapp</b> – freie Lücke unter 3 cm zwischen zwei Sperrbereichen<br>` : kb.length && !bad.some(Boolean) && !rod && !st ? `<b class="bad">Winkel</b> – berührt ${kb.join(', ')}<br>` : rod && !bad.some(Boolean) ? `<b class="bad">Zugstange</b> – die Zugstange durch den Mast berührt eine Diagonale<br>` : st && !bad.some(Boolean) ? `<b class="bad">Schraubstoß</b> – innerhalb ±0,45 m um den Stoß keine Anbauteile<br>` : `<b class="bad">Kollision</b> – ${bad.length === 2 ? 'Klaue ' + (bad[0] && bad[1] ? 'links und rechts' : bad[0] ? 'links' : 'rechts') : nb + ' von ' + (bad.length - nOpt) + (nOpt ? ' Pflicht-Klauen' : ' Klauen')} ${nb > 1 ? 'treffen' : 'trifft'} eine Diagonale<br>`) +
       (keine ? 'keine freie Einbauhöhe auf diesem Mast' : iv2 ? `${Math.round(up / 10)} cm höher (${fm((z + up) / 1000)} m) oder ${Math.round(dn / 10)} cm tiefer (${fm((z - dn) / 1000)} m) → <b>${hoch ? 'höher' : 'tiefer'} anbauen</b>` : ''); }
   if (kb.length && (bad.some(Boolean) || rod || st)) t = t.replace('<br>', ` · <b class="bad">Winkel berührt ${kb.join(', ')}</b><br>`);
   const optHit = all.some((x, i) => x && ks[i].opt && !OMIT.has(j * 100 + i));
