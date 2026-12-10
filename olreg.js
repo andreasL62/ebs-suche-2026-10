@@ -229,10 +229,11 @@ function soPut(m, w) { const d0 = soD0(B.bestueckung?.[m.id]), p = `so|${m.id}`;
   const v = w == null || Math.abs(w - d0) < 0.0005 ? null : Math.round(w * 1000) / 1000; if (valOf(p) === v) return 0;
   S.so ||= {}; setVal(p, v, nowIso()); stamp(p); return 1; }
 // Kollisionen an einem Mast (Schlüssel der Befestigungen, deren Klauen/Winkel eine Diagonale oder eine andere Befestigung treffen)
-const kollKeys = m => { const c = klMast(m); return c ? mastHs(m).filter(([, v, sd, key]) => klBadK(m, c, v, sd, key)) : []; };
+const kollKeys = m => { const c = klMast(m); return c || fmProf(m) ? mastHs(m).filter(([, v, sd, key]) => klBadK(m, c, v, sd, key)) : []; };
 // nach Änderung von SO/MF: neu entstandene Kollisionen melden und auf Wunsch gleich die 3D-Ansicht des Mastes öffnen
 function soKoll(m, vor) { const neu = kollKeys(m).filter(x => !vor.has(x[3])); if (!neu.length) return;
   if (!confirm(`SO/MF geändert – an Mast ${m.id} ${neu.length > 1 ? 'kollidieren jetzt' : 'kollidiert jetzt'}:\n${neu.map(([l, v]) => `${l} ${mtF(v)} m v. MF`).join('\n')}\n\nIn der 3D-Ansicht bearbeiten?`)) return;
+  if (!klMast(m)) { fm3d(m.id, neu[0][3]); return; }
   const el = qa('#r-be [data-kl]').find(x => { const p = x.dataset.kl.split('|'); return p[0] === m.id && p[3] === neu[0][3]; }); el?.click(); }
 function soSet(m, w) { const vor = new Set(kollKeys(m).map(x => x[3])); if (soPut(m, w)) { save(); korDone(m); soKoll(m, vor); } }
 // fürs 3D: aktueller Wert und Bestückliste
@@ -463,11 +464,26 @@ function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 
 // Rahmenflachmast 04.01.01–06 (Profil U100…U160) als 3D-Modell (flachmast.html, Quelle winkelmast-3d/tools/flachmast-src.js)
 const fmProf = m => (/^U\s*(100|120|140|160)\b/.exec(m?.profil || '') || [])[1];
 const fm3dBtn = m => fmProf(m) && m.ml ? `<button type="button" class="rfm3d" data-fm3d="${h(m.id)}" title="Rahmenflachmast 3D (Fuß, Kopf, Fundament, Mastnummer)">3D</button>` : '';
-function fm3d(id) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove();
-  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '');
+// Bleche am Rahmenflachmast (Höhe über MF in mm, wie 1 Ebs 04.01.01–06): Kopfblech 200, Bindebleche ab 700 unter OK alle 500 (unterstes 550 oder 800 über MF),
+// Fuß-Bindeblech Mitte 300 (U160: 0–300) und Fuß-Winkel. Klaue 04.54.07 (50 breit) fasst hinter die Flanschspitze → Achse ≥ 25 mm vom Blech, sonst Kollision.
+const FMB = {}; function fmBl(m) { const p = +fmProf(m), H = Math.round(m.ml * 1000), k = p + '|' + H; if (FMB[k]) return FMB[k];
+  const bh = p >= 140 ? 90 : 80, o = [[H - 200, H, 'Kopfblech']]; let n = 0; for (let z = H - 700; z >= 550; z -= 500, n++) o.push([z - bh / 2, z + bh / 2, 'Bindeblech']);
+  if (!n && H >= 900) o.push([550 - bh / 2, 550 + bh / 2, 'Bindeblech']);
+  if (p === 160) o.push([0, 300, 'Fuß-Bindeblech']); else if (H >= 900) o.push([300 - bh / 2, 300 + bh / 2, 'Fuß-Bindeblech'], [0, 80, 'Fuß-Winkel']);
+  return FMB[k] = o; }
+const fmBad = (m, v) => { if (v == null || !fmProf(m) || !m.ml || klMast(m)) return null; const z = v * 1000; return fmBl(m).find(([a, b]) => z - (a - 25) > 0.5 && b + 25 - z > 0.5) || null; };
+const fmKoll = m => mastHs(m).some(x => fmBad(m, x[1]));
+function fmFrei(m, v, d) { let y = Math.round(v * 1000); for (let i = 0; i < 60; i++) { const z = y / 1000, b = fmBad(m, z); if (!b) return y >= 0 && y <= m.ml * 1000 - 200 ? z : null;
+  y = d > 0 ? Math.ceil((b[1] + 25) / 10) * 10 : Math.floor((b[0] - 25) / 10) * 10; } return null; }
+function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
+  const b = hs.map(([l, v, , k]) => [encodeURIComponent(l), v, k].join('~')).join(',');
+  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1]))?.[3] || '')}` : '');
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
-  d.innerHTML = `<iframe src="${h(u)}" title="Rahmenflachmast 3D"></iframe><button type="button" class="rkl3dx" title="Schließen">✕</button>`;
-  d.querySelector('.rkl3dx').onclick = () => d.remove(); document.body.appendChild(d); }
+  d.innerHTML = `<iframe src="${h(u)}" title="Rahmenflachmast 3D"></iframe>` + (b ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>` : `<button type="button" class="rkl3dx" title="Schließen">✕</button>`);
+  d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();
+  if (b) d.querySelector('.rkl3dok').onclick = () => { let w = null; try { w = d.querySelector('iframe').contentWindow.__fm?.werte?.(); } catch {}
+    d.remove(); if (!w) return; let n = 0; for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
+  document.body.appendChild(d); }
 const KLM = {}; function klMast(m) { const sp = mbSp(m), ew = mbEw(m), k = sp + '|' + m.ml + '|' + ew; if (!sp || !m.ml) return null;
   return k in KLM ? KLM[k] : (KLM[k] = mbCalc(null, sp, String(m.ml), ew)); }
 // Höhe im Bestücken-Plan: rot + anklickbar, wenn die Klaue eine Diagonale trifft
@@ -500,9 +516,11 @@ function befKoll(m) { const hs = mastHs(m).filter(x => x[1] != null && KBT[x[2]]
     if (pr.split(' ').some(x => { const [p, k] = x.split('-').map(Number), a = KBZ[ta][p], b = KBZ[tb][k]; return Math.min(za + a[1], zb + b[1]) - Math.max(za + a[0], zb + b[0]) > 1; })) {
       for (const [X, Y] of [[A, B2], [B2, A]]) { if (!o.has(X[3])) o.set(X[3], []); o.get(X[3]).push(Y[0]); } } }
   return o; }
-const klBadK = (m, c, v, sd, key) => klBad(c, v, sd) || (!!c && !!key && befKoll(m).has(key));
+const klBadK = (m, c, v, sd, key) => klBad(c, v, sd) || (!!c && !!key && befKoll(m).has(key)) || (!c && !!fmBad(m, v));
+// Antipp-Ziel: Winkelmast = Klauenprüfung (data-kl), Rahmenflachmast = 3D-Flachmast mit allen Befestigungen
+const klAt = (m, v, sd, key) => !klMast(m) && fmProf(m) ? `data-fm3d="${h(m.id)}" data-fmk="${h(key)}"` : `data-kl="${h(m.id)}|${v}|${sd}|${key}"`;
 const bkTxt = (m, key) => { const l = klMast(m) && befKoll(m).get(key); return l ? ` <span class="rklno">berührt ${h(l.join(', '))}</span>` : ''; };
-const klVal = (m, c, v, sd, key = '') => v == null ? '' : klBadK(m, c, v, sd, key) ? `<button type="button" class="rklb" data-kl="${h(m.id)}|${v}|${sd}|${key}" title="Klaue 04.54.07 trifft eine Diagonale – antippen">${mtF(v)}</button>` : mtF(v);
+const klVal = (m, c, v, sd, key = '') => v == null ? '' : klBadK(m, c, v, sd, key) ? `<button type="button" class="rklb" ${klAt(m, v, sd, key)} title="Klaue 04.54.07 trifft ${c ? 'eine Diagonale' : 'ein ' + (fmBad(m, v)?.[2] || 'Blech')} – antippen">${mtF(v)}</button>` : mtF(v);
 /* Klauen-Korrekturen (aus der 3D-Prüfung oder „Alle korrigieren“): S.kl[Mast][Schlüssel] = neue Höhe MF in m, Abgleich wie Messwerte
    Schlüssel: ab0/ab1 = Ausleger oben/unten, rsp0/rsp1, fa0t/fa0f (FA-Winkel Tragseil/Fahrdraht, Höhe = Klauen/Zugstange), mga; Ausl. SO wird um dieselbe Differenz verschoben */
 // FA (07.42.01): Bestückliste = Mitte, Tragseil-Winkel +219, Fahrdraht-Winkel −219 mm; jeder Winkel mit Klauen und Zugstange in seiner Höhe
@@ -536,7 +554,7 @@ const mNr2 = id => { const i = id.lastIndexOf('-'); return i > 0 ? `${h(id.slice
 function faCell(m, c, v0, i, kv) { if (isFP(m)) return `<span class="rfat">FP</span>${kv(S.kl?.[m.id]?.['fa' + i] ?? v0, 'f', 'fa' + i, v0)}`;
   const k = S.kl?.[m.id] || {}, tK = 'fa' + i + 't', fK = 'fa' + i + 'f', T0 = r3(v0 + FA_D), F0 = r3(v0 - FA_D);
   if (k[tK] == null && k[fK] == null) { const bT = klBadK(m, c, T0, 'f', tK), bF = klBadK(m, c, F0, 'f', fK);
-    return bT || bF ? `<button type="button" class="rklb" data-kl="${h(m.id)}|${bT ? T0 : F0}|f|${bT ? tK : fK}" title="FA: ${bT && bF ? 'beide Winkel treffen' : (bT ? 'Tragseil' : 'Fahrdraht') + '-Winkel trifft'} eine Diagonale – antippen">${mtF(v0)}</button>` : mtF(v0); }
+    return bT || bF ? `<button type="button" class="rklb" ${klAt(m, bT ? T0 : F0, 'f', bT ? tK : fK)} title="FA: ${bT && bF ? 'beide Winkel treffen' : (bT ? 'Tragseil' : 'Fahrdraht') + '-Winkel trifft'} ${c ? 'eine Diagonale' : 'ein Blech'} – antippen">${mtF(v0)}</button>` : mtF(v0); }
   return `<span class="rfat">T</span>${kv(k[tK] ?? T0, 'f', tK, T0)}<br><span class="rfat">F</span>${kv(k[fK] ?? F0, 'f', fK, F0)}`; }
 const mbW = (c, r) => !r ? '' : r.x ? '<span class="rhint">außerhalb der Mastlänge</span>' : r.kopf ? 'Mastkopf 350 x 350' : `${r.a} x ${r.b}`;
 function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint">Spreizung und Mastlänge h eingeben.</p>';
@@ -590,8 +608,8 @@ function renderBe() {
   let o = '';
   B.maste.forEach(m => { const a0 = A[m.id] && bA(m); if (!a0 || !mastVis(m, qq, ks)) return; const ok = !!S.be[m.id], a = effA(m, a0);
     const lp = B.lageplan?.[m.id] || B.querprofil?.[m.id], c = klMast(m), kv = (v, sd, key, w0) => S.kl?.[m.id]?.[key] == null ? klVal(m, c, v, sd, key)
-      : `<button type="button" class="rklb${klBadK(m, c, v, sd, key) ? '' : ' rkorv'}" data-kl="${h(m.id)}|${v}|${sd}|${key}" title="korrigiert – Bestückliste ${mtF(w0)} m, antippen">${mtF(v)}</button>${korS(v, w0)}<button type="button" class="rklr" data-klr="${h(m.id)}|${key}" title="Wert aus der Bestückliste wiederherstellen">↺${mtF(w0)}</button>`;
-    const kol = c && ([a.ab[0], a.ab[1]].some(v => klBad(c, v, ausSd(m))) || a.rsp.some(v => klBad(c, v, rspSd(m))) || mastHs(m).some(x => x[2] === 'f' && klBad(c, x[1], 'f')) || klBad(c, a.mga, mgaSd(m)) || befKoll(m).size > 0);
+      : `<button type="button" class="rklb${klBadK(m, c, v, sd, key) ? '' : ' rkorv'}" ${klAt(m, v, sd, key)} title="korrigiert – Bestückliste ${mtF(w0)} m, antippen">${mtF(v)}</button>${korS(v, w0)}<button type="button" class="rklr" data-klr="${h(m.id)}|${key}" title="Wert aus der Bestückliste wiederherstellen">↺${mtF(w0)}</button>`;
+    const kol = !c ? fmProf(m) && fmKoll(m) : ([a.ab[0], a.ab[1]].some(v => klBad(c, v, ausSd(m))) || a.rsp.some(v => klBad(c, v, rspSd(m))) || mastHs(m).some(x => x[2] === 'f' && klBad(c, x[1], 'f')) || klBad(c, a.mga, mgaSd(m)) || befKoll(m).size > 0);
     o += `<tr class="${ok ? 'rardone' : ''}" data-bem="${h(m.id)}"><td class="rarm${kol ? ' rklm' : ''}">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${mNr2(m.id)}</button>` : `<b>${mNr2(m.id)}</b>`}${fm3dBtn(m)}</td><td>${[0, 1].filter(i => a.ab[i] != null).map(i => kv(a.ab[i], ausSd(m), 'ab' + i, a0.ab[i])).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soCell(m, a)}</td>
       <td>${a.rsp.map((v, i) => kv(v, rspSd(m), 'rsp' + i, a0.rsp[i])).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a0.fa.map((v, i) => faCell(m, c, v, i, kv)).join('<br>')}</td><td>${kv(a.mga, mgaSd(m), 'mga', a0.mga)}${ankerHtml(m, a)}</td>
       <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; });
@@ -989,7 +1007,7 @@ REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); 
     const tr = qa('#r-be tr[data-bem]').find(r => r.dataset.bem === id); if (tr) { tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
       tr.classList.add('rflash'); setTimeout(() => tr.classList.remove('rflash'), 1600); } return; }
   const mf = e.target.closest('[data-mbfree]'); if (mf) { e.preventDefault(); Object.assign(MB, { from: '', open: true, sd: '', key: '' }); q('#rMbB').innerHTML = mbBody(); const d = q('#rMb'); d.hidden = false; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  const f3 = e.target.closest('[data-fm3d]'); if (f3) { e.preventDefault(); e.stopPropagation(); fm3d(f3.dataset.fm3d); return; }
+  const f3 = e.target.closest('[data-fm3d]'); if (f3) { e.preventDefault(); e.stopPropagation(); fm3d(f3.dataset.fm3d, f3.dataset.fmk); return; }
   const k3 = e.target.closest('[data-k3d]:not([data-kl])'); if (k3) { e.preventDefault(); kl3d(...k3.dataset.k3d.split('|')); return; }
   const kla = e.target.closest('[data-klall]'); if (kla) { const m = mast(kla.dataset.klall); if (m && korAll(m)) { save(); korDone(m); } return; }
   const an = e.target.closest('[data-anb]'); if (an) { const v = +an.dataset.anb, m = MB.m && mast(MB.m); if (m && MB.key && setKor(m, MB.key, v)) { save(); korDone(m); } else { MB.z = mtF(v); q('#rMbR').innerHTML = mbRes(); } return; }
