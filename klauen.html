@@ -55359,8 +55359,14 @@ function rod(r, len, ax, cx, cy, cz, hit = false, nuts = [-1, 1]) {
   groups.bef.g.add(new THREE.Mesh(g, hit ? MAT_KL_BAD : r === ROD_R ? groups.bef.mat : MAT_INOX)); if (hit) { const gh = new THREE.Mesh(g, MAT_KL_XBAD); gh.renderOrder = 10; groups.bef.g.add(gh); } }
 // Verbindungslasche 50x10 zwischen oberem und unterem Radspanner-Winkel: je Eckstiel (an der Schraube), außen am senkrechten Schenkel
 // (Dicke t), von 15 mm unter der Oberkante bis 15 mm über der Unterkante; h = Abstand Einbauhöhe → Außenkante Winkel
-function lasche(sxs, z, h, t) { const za = z - h + 15, ze = z + h - 15, xa = M.spanB(z) / 2, yb = M.spanA(z) / 2 + 10;
-  for (const sx of sxs) for (const ys of [-1, 1]) member('bef', shapeFrom([[0, 0], [10, 0], [10, ze - za], [0, ze - za]]), V3(sx * (xa + t), ys * yb - 25, za), V3(sx, 0, 0), V3(0, 0, 1), V3(0, 50, 0)); }
+// Neigung des Eckstiels an der Mastseite x = sx · b/2: w = entlang der Stielfläche nach oben, u = senkrecht dazu nach außen
+// (Winkel und Laschen liegen mit der Mastneigung an, Nutzer 2026-12-10)
+function tiltX(sx, z) { const k = (M.spanB(z + 50) - M.spanB(z - 50)) / 200; return { u: V3(sx, 0, -k).normalize(), w: V3(sx * k, 0, 1).normalize() }; }
+// Verbindungslasche liegt flach außen auf den senkrechten Schenkeln (Abstand t von der Stielfläche), parallel zum Eckstiel
+function lasche(sxs, z, h, t) { const za = z - h + 15, ze = z + h - 15, yb = M.spanA(z) / 2 + 10;
+  for (const sx of sxs) { const { u, w } = tiltX(sx, z);
+    for (const ys of [-1, 1]) { const P = zq => V3(sx * M.spanB(zq) / 2, ys * yb - 25, zq).addScaledVector(u, t), a = P(za), len = P(ze).distanceTo(a);
+      member('bef', shapeFrom([[0, 0], [10, 0], [10, len], [0, len]]), a, u, w, V3(0, 50, 0)); } } }
 function befParts(typ, z) {
   if (typ === 'rspFD' || typ === 'rspTS') typ = 'rsp';
   if (typ === 'dop') { const yf = -M.spanA(z) / 2;
@@ -55373,16 +55379,16 @@ function befParts(typ, z) {
   else if (typ === 'fa' || typ === 'faE' || typ === 'faT' || typ === 'faF') for (const zr of typ === 'fa' ? [z - 219, z + 219] : [z]) {
     const zz = zr + 50, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 90) / 5) * 5;
     const fs = (FAG ? 1 : -1) * SX;   // Seite des FA-Winkels
-    member('bef', Lshape(100, 10), V3(fs * xa, -Lw / 2, zz), V3(fs, 0, 0), V3(0, 0, -1), V3(0, Lw, 0));
+    { const { u, w } = tiltX(fs, zz); member('bef', Lshape(100, 10), V3(fs * xa, -Lw / 2, zz), u, w.negate(), V3(0, Lw, 0)); }
     // Zugstange (3 Ebs 20.20.01) durch das Mittelloch des Winkels quer durch den Mast zur Abfangung (+x); rot, wenn sie eine Diagonale berührt
     rod(ROD_R, 2 * xa + 500, 'x', -fs * 250, 0, zr, !REC && rodHit(zr), []);
     if (!REC) rod(ROD_R, 50, 'x', fs * (xa + 25), 0, zr, false, [fs]); }   // Ende durch den Winkel mit Mutter
   // Radspanner 08.09.65/66: waagerechte Schenkel außen (oben bzw. unten), lichte Weite 500; die senkrechten Schenkel zeigen
   // zur Mitte, die Klauenschrauben gehen durch sie (Langloch 43 unter der Außenkante → Klauen ±219)
   else if (typ === 'rspn') { for (const sg of [-1, 1]) { const zz = z + sg * 250, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 215) / 5) * 5;
-      member('bef', Lshape(100, 10), V3(SX * xa, -(M.spanA(zz) / 2 + 45), zz), V3(SX, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0));
+      { const { u, w } = tiltX(SX, zz); member('bef', Lshape(100, 10), V3(SX * xa, -(M.spanA(zz) / 2 + 45), zz), u, w.multiplyScalar(-sg), V3(0, Lw, 0)); }
       // Gegenwinkel (4 Ebs 08.09.26) auf der Gegenseite des Mastes, gespiegelt zum oberen Winkel
-      if (sg > 0) member('bef', Lshape(100, 10), V3(-SX * xa, -(M.spanA(zz) / 2 + 45), zz), V3(-SX, 0, 0), V3(0, 0, -1), V3(0, Lw, 0)); }
+      if (sg > 0) { const { u, w } = tiltX(-SX, zz); member('bef', Lshape(100, 10), V3(-SX * xa, -(M.spanA(zz) / 2 + 45), zz), u, w.negate(), V3(0, Lw, 0)); } }
     // Gewindestangen M20 quer über den Mast zum Gegenwinkel (Stangen außen an den Seiten b, 41 unter der Oberkante)
     const zr = z + 209, xb = M.spanB(zr) / 2, ya = M.spanA(zr) / 2 + 10;
     for (const ys of [-1, 1]) rod(10, 2 * xb + 60, 'x', 0, ys * ya, zr);
@@ -55390,7 +55396,7 @@ function befParts(typ, z) {
     // geschnitten gezeichnet), außen an den senkrechten Schenkeln, 15 mm von den Außenkanten (Nutzer 2026-12-09)
     if (!REC) lasche([SX], z, 250, 10); }
   else if (typ === 'rsp') { for (const sg of [-1, 1]) for (const sx of RB ? [SX, -SX] : [SX]) { const zz = z + sg * 262, xa = M.spanB(zz) / 2, Lw = Math.round((M.spanA(zz) + 215) / 5) * 5;
-    member('bef', Lshape(100, 12), V3(sx * xa, -(M.spanA(zz) / 2 + 45), zz), V3(sx, 0, 0), V3(0, 0, -sg), V3(0, Lw, 0)); }
+    const { u, w } = tiltX(sx, zz); member('bef', Lshape(100, 12), V3(sx * xa, -(M.spanA(zz) / 2 + 45), zz), u, w.multiplyScalar(-sg), V3(0, Lw, 0)); }
     if (!REC) lasche(RB ? [SX, -SX] : [SX], z, 262, 12); }   // Verbindungslaschen 5 (3 Ebs 08.09.65/64, 4 Ebs 08.09.07 T.2)
   else { const g = typ === 'mga18' ? 50 : 80, ah = 200, av = typ === 'mga18' ? 100 : 200, ft = typ === 'mga18' ? 12 : 16, add = typ === 'mga18' ? 180 : 240, gw = typ === 'mga18' ? 100 : 120, gt = typ === 'mga18' ? 10 : 12;
     for (const sg of [-1, 1]) for (const ys of [-1, 1]) { if (ys > 0 && sg < 0) continue; const zz = z + sg * g, Lp = M.spanB(zz) + add;
