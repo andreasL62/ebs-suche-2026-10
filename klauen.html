@@ -55574,7 +55574,7 @@ function setStatus(j, typ, z, all, ks) { const SPx = spFor(typ);
     const hoch = upOk && (!dnOk || up <= dn), keine = !upOk && !dnOk;
     if (!keine) fix = hoch ? Math.ceil((z + up) / 10) * 10 : Math.floor((z - dn) / 10) * 10;   // auf ganze cm, vom Sperrbereich weg
     t = (kb.length && !bad.some(Boolean) && !rod && !st ? `<b class="bad">Winkel</b> – berührt ${kb.join(', ')}<br>` : rod && !bad.some(Boolean) ? `<b class="bad">Zugstange</b> – die Zugstange durch den Mast berührt eine Diagonale<br>` : st && !bad.some(Boolean) ? `<b class="bad">Schraubstoß</b> – innerhalb ±0,45 m um den Stoß keine Anbauteile<br>` : `<b class="bad">Kollision</b> – ${bad.length === 2 ? 'Klaue ' + (bad[0] && bad[1] ? 'links und rechts' : bad[0] ? 'links' : 'rechts') : nb + ' von ' + (bad.length - nOpt) + (nOpt ? ' Pflicht-Klauen' : ' Klauen')} ${nb > 1 ? 'treffen' : 'trifft'} eine Diagonale<br>`) +
-      (keine ? 'keine freie Einbauhöhe auf diesem Mast' : iv2 ? `${Math.round(up / 10)} cm höher (${fm((z + up) / 1000)} m) oder ${Math.round(dn / 10)} cm tiefer (${fm((z - dn) / 1000)} m) → <b>${hoch ? 'höher' : 'tiefer'} anbauen</b>` : ''); }
+      (keine ? 'keine freie Einbauhöhe auf diesem Mast' : iv2 ? `${Math.round(up / 10)} cm höher (${fm((z + up) / 1000)} m) oder ${Math.round(dn / 10)} cm tiefer (${fm((z - dn) / 1000)} m) → <b style="display:inline-block;padding:1px 7px;border-radius:5px;color:#fff;background:${hoch ? '#e67e22' : '#2f80ed'}">${hoch ? '↑ höher' : '↓ tiefer'} anbauen</b>` : ''); }
   if (kb.length && (bad.some(Boolean) || rod || st)) t = t.replace('<br>', ` · <b class="bad">Winkel berührt ${kb.join(', ')}</b><br>`);
   const optHit = all.some((x, i) => x && ks[i].opt && !OMIT.has(j * 100 + i));
   return { t: t + optTxt, any, fix, optHit }; }

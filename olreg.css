@@ -303,3 +303,9 @@ body.regopen { overflow: hidden; }
 #reg .rkor { color: #2e9d57; font-weight: 700; margin-left: 3px; cursor: help; }
 #reg button.rklr { display: inline-block; max-width: 100%; margin-top: 2px; padding: 1px 3px; font-size: 10.5px; letter-spacing: -.2px; line-height: 1.3; border-radius: 5px; border: 1px solid var(--line); background: var(--panel); color: var(--text); white-space: nowrap; cursor: pointer; }
 .rkl3dx { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); right: 6px; width: 32px; height: 32px; border-radius: 16px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; cursor: pointer; }
+#reg .rkord.rkup { color: #e67e22; }
+#reg .rkord.rkdn { color: #2f80ed; }
+#reg b.rhoch, #reg b.rtief { display: inline-block; padding: 1px 7px; border-radius: 5px; color: #fff; background: #e67e22; }
+#reg b.rtief { background: #2f80ed; }
+#reg button.rsob { padding: 2px 4px; border: 1px dashed var(--border, #888); border-radius: 5px; background: transparent; color: var(--text); font: inherit; white-space: nowrap; }
+#reg button.rsob.rkorv { border-style: solid; border-color: #2e9d57; color: #2e9d57; font-weight: 600; }
