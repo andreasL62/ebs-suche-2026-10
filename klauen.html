@@ -55053,7 +55053,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // Mast beschichtet in DB 601 Glimmergrün (Eckstiele, Diagonalen, Kopf, Fuß, Laschen)
 const DB601 = 0x46704f, MASTL = new Set(['eck', 'diag', 'kopf', 'fuss', 'stoss']);
 const LAYERS = [['eck', 'Eckstiele', DB601], ['diag', 'Diagonalen', DB601], ['kopf', 'Mastkopf 04.55.07', DB601], ['fuss', 'Mastfuß 04.55.06', DB601], ['stoss', 'Maststoß 04.10.12', DB601],
-  ['anker', 'Ankerbolzen 03.20.01', 0x4a5058], ['fund', 'Fundament', 0xc9c3b6],
+  ['anker', 'Ankerbolzen 03.20.01', 0x4a5058], ['fund', 'Fundament', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58],
   ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft Diagonale)', 0xd0342c]];
 const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g);
@@ -55242,6 +55242,18 @@ function schraube(layer, p, dir, d, grip, s, k, m, wD, wH) { const at = t => p.c
   hex(layer, s, at(-k), at(0), MAT_SCHR); cyl(layer, d / 2, at(-k), at(grip + wH + m + 3), 12, MAT_SCHR); cyl(layer, wD / 2, at(grip), at(grip + wH), 16, MAT_SCHR); hex(layer, s, at(grip + wH), at(grip + wH + m), MAT_SCHR); }
 const MAT_MOERTEL = new THREE.MeshStandardMaterial({ color: 0x8d877c, roughness: .9, metalness: 0 });
 let FU = null;   // Fuß- und Fundamentdaten des aktuellen Masts (Anzeige)
+// Gleise lt. EBS-App (g = „Nr~MVK“, Gleisseite −y; Mast zwischen zwei Gleisen: zweites Gleis +y) mit schwebender Gleisbezeichnung (Nutzer 2026-12-10)
+const GLEISE = (new URLSearchParams(location.search).get('g') || '').split(',').filter(Boolean).map(t => { const [n, d] = t.split('~'); return { n: (n || '').trim(), d: parseFloat((d || '').replace(',', '.')) || 0 }; });
+function gleisSchild(t, p) { const W = 512, H = 160, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = '#222'; c.lineWidth = 8; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, 40); c.fill(); c.stroke();
+  c.fillStyle = '#000'; c.font = 'bold 96px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, W / 2, H / 2 + 4);
+  const tx = new THREE.CanvasTexture(cv); if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthWrite: false })); sp.scale.set(1600, 500, 1); sp.position.copy(p); groups.gleis.g.add(sp); }
+function drawGleise(zG) { clear('gleis'); if (!GLEISE.length) return;
+  GLEISE.forEach((gl, i) => { const sg = i ? 1 : -1, yg = sg * (M.aM / 2 + (gl.d > 0 ? gl.d * 1000 : 3000)), sp = 1435 / 2 + 36;
+    for (const sy of [-1, 1]) quader('gleis', -3000, 3000, yg + sy * sp - 34, yg + sy * sp + 34, zG + 160, zG + 330);
+    for (let xx = -2700; xx <= 2700; xx += 600) quader('gleis', xx - 130, xx + 130, yg - 1300, yg + 1300, zG, zG + 160, MAT_MOERTEL);
+    if (gl.n) gleisSchild('Gleis ' + gl.n, V3(0, yg, zG + 2200)); }); }
 function drawAnbau() {
   ['kopf', 'fuss', 'stoss', 'anker', 'fund'].forEach(clear);
   const ew0 = M.SEC[0].ew, E = PRF(ew0), F = FUSS[M.sp + '|' + ew0] || Object.entries(FUSS).find(([k]) => k.startsWith(M.sp + '|'))[1];
@@ -55294,7 +55306,7 @@ function drawAnbau() {
     hex('anker', A.s, P(M.Z0 + A.kH + A.wH), P(M.Z0 + A.kH + A.wH + A.m));
     hex('anker', A.s, P(zb + 5), P(zb + 5 + A.m)); quader('anker', p.x - A.aA / 2, p.x + A.aA / 2, p.y - A.aA / 2, p.y + A.aA / 2, zb + 5 + A.m, zb + 21 + A.m);
     hex('anker', A.s, P(zb + 21 + A.m), P(zb + 21 + 2 * A.m)); }
-  grid.position.z = zG;
+  grid.position.z = zG; drawGleise(zG);
   // --- Maststoß 04.10.12: je Eckstiel 2 Außenlaschen (l6 x Eo x t), je Laschenhälfte und Schenkel n Schrauben M20 x 60 mit Scheibe und Mutter
   //     (Teilung l4, ab 50 vom Stoß, Lochreihen 50 / W1 im Wechsel, die erste am Stoß in Reihe 50); Knotenbleche Bl 10 (250 hoch) an der Schenkelspitze
   M.stoss.forEach((zs, i) => { const ewO = M.SEC[i + 1].ew, Eo = PRF(ewO), Eu = PRF(M.SEC[i].ew), [l4, l6, W1, tl, n] = STO[ewO] || STO['120x12'];
@@ -55623,7 +55635,7 @@ function update(cam) {
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TN(S.typ)}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (qs.get('g') ? '&g=' + encodeURIComponent(qs.get('g')) : '') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
   if (POP.j >= 0) popShow();
   if (cam) focus(); }
 const bStr = () => MULTI.map((c, j) => c.typ === 'rspTS' ? null : c.typ === 'rspFD' ? `rsp~${zOf(j) / 1000}~${c.ext}~${zOf(j + 1) / 1000}~${MULTI[j + 1].ext}` : `${c.typ}~${zOf(j) / 1000}~${c.ext}`).filter(Boolean).join(',');

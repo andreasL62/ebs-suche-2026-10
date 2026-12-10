@@ -440,9 +440,10 @@ const auslGl = m => (m?.stp || []).map(s => (/Gl\.\s*(\d+)/.exec(s.ausleger || '
 const fmSeiten = m => { if (!fmProf(m) || (m?.mvk || []).length < 2) return null; const g = auslGl(m), n = [...new Set(g)];
   return n.length >= 2 ? n.map(x => g.filter(y => y === x).length).sort((a, b) => b - a) : null; };
 // Gleise für die 3D-Ansicht: „Nr~MVK“, vorn das Gleis mit den meisten Auslegern, bei Mast zwischen zwei Gleisen das zweite dahinter (MVK je Gleis in Reihenfolge des Lageplans)
+// auch für den Winkelmast (klauen.html): zwei Gleise, wenn MVK zwei Werte hat und die Ausleger zu verschiedenen Gleisen gehen
 const fmGleise = m => { const g = auslGl(m), n = [...new Set(g)], mv = m?.mvk || [];
   const L = n.map((x, i) => ({ x, c: g.filter(y => y === x).length, d: mv[i] ?? mv[0] })).sort((a, b) => b.c - a.c);
-  return (fmSeiten(m) ? L.slice(0, 2) : L.slice(0, 1)).map(o => o.x + '~' + (o.d ?? '')).join(','); };
+  return (n.length >= 2 && mv.length >= 2 ? L.slice(0, 2) : L.slice(0, 1)).map(o => o.x + '~' + (o.d ?? '')).join(','); };
 const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') || B?.doppelAusleger?.includes(m?.id) || ((m?.stp || []).length >= 2 && (/^\d+x\d+/.test(m?.profil || '') || (fmProf(m) && (fmSeiten(m)?.[0] ?? 2) >= 2))
   && !/MGA/i.test(m?.bem || '') && B?.bestueckung?.[m?.id]?.mga == null) ? 'd' : 'b';
 // Radspanner: in der Bestückliste ein Maß = 2 Radspanner nebeneinander (08.02.21, Befestigung 2 Ebs 08.09.25),
@@ -461,7 +462,7 @@ const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: '
 // Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
 // sd = 'M': ganzer Mast (z = Liste typ~Höhe~Schlüssel, z2 = aktiver Schlüssel) – alle Befestigungen gleichzeitig, Korrekturen übernehmbar
 function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
-  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid)
+  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid)
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="3D-Klauenprüfung"></iframe>` + (M3 ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>`
