@@ -460,6 +460,14 @@ function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 
   if (M3) d.querySelector('.rkl3dok').onclick = () => { let w = null; try { w = d.querySelector('iframe').contentWindow.__kl?.werte?.(); } catch {}
     d.remove(); const m = mast(mid); if (!w || !m) return; let n = 0; if ('so' in w) { n += soPut(m, w.so); delete w.so; } for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
   document.body.appendChild(d); }
+// Rahmenflachmast 04.01.01–06 (Profil U100…U160) als 3D-Modell (flachmast.html, Quelle winkelmast-3d/tools/flachmast-src.js)
+const fmProf = m => (/^U\s*(100|120|140|160)\b/.exec(m?.profil || '') || [])[1];
+const fm3dBtn = m => fmProf(m) && m.ml ? `<button type="button" class="rfm3d" data-fm3d="${h(m.id)}" title="Rahmenflachmast 3D (Fuß, Kopf, Fundament, Mastnummer)">3D</button>` : '';
+function fm3d(id) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove();
+  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '');
+  const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
+  d.innerHTML = `<iframe src="${h(u)}" title="Rahmenflachmast 3D"></iframe><button type="button" class="rkl3dx" title="Schließen">✕</button>`;
+  d.querySelector('.rkl3dx').onclick = () => d.remove(); document.body.appendChild(d); }
 const KLM = {}; function klMast(m) { const sp = mbSp(m), ew = mbEw(m), k = sp + '|' + m.ml + '|' + ew; if (!sp || !m.ml) return null;
   return k in KLM ? KLM[k] : (KLM[k] = mbCalc(null, sp, String(m.ml), ew)); }
 // Höhe im Bestücken-Plan: rot + anklickbar, wenn die Klaue eine Diagonale trifft
@@ -584,7 +592,7 @@ function renderBe() {
     const lp = B.lageplan?.[m.id] || B.querprofil?.[m.id], c = klMast(m), kv = (v, sd, key, w0) => S.kl?.[m.id]?.[key] == null ? klVal(m, c, v, sd, key)
       : `<button type="button" class="rklb${klBadK(m, c, v, sd, key) ? '' : ' rkorv'}" data-kl="${h(m.id)}|${v}|${sd}|${key}" title="korrigiert – Bestückliste ${mtF(w0)} m, antippen">${mtF(v)}</button>${korS(v, w0)}<button type="button" class="rklr" data-klr="${h(m.id)}|${key}" title="Wert aus der Bestückliste wiederherstellen">↺${mtF(w0)}</button>`;
     const kol = c && ([a.ab[0], a.ab[1]].some(v => klBad(c, v, ausSd(m))) || a.rsp.some(v => klBad(c, v, rspSd(m))) || mastHs(m).some(x => x[2] === 'f' && klBad(c, x[1], 'f')) || klBad(c, a.mga, mgaSd(m)) || befKoll(m).size > 0);
-    o += `<tr class="${ok ? 'rardone' : ''}" data-bem="${h(m.id)}"><td class="rarm${kol ? ' rklm' : ''}">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${mNr2(m.id)}</button>` : `<b>${mNr2(m.id)}</b>`}</td><td>${[0, 1].filter(i => a.ab[i] != null).map(i => kv(a.ab[i], ausSd(m), 'ab' + i, a0.ab[i])).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soCell(m, a)}</td>
+    o += `<tr class="${ok ? 'rardone' : ''}" data-bem="${h(m.id)}"><td class="rarm${kol ? ' rklm' : ''}">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${mNr2(m.id)}</button>` : `<b>${mNr2(m.id)}</b>`}${fm3dBtn(m)}</td><td>${[0, 1].filter(i => a.ab[i] != null).map(i => kv(a.ab[i], ausSd(m), 'ab' + i, a0.ab[i])).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soCell(m, a)}</td>
       <td>${a.rsp.map((v, i) => kv(v, rspSd(m), 'rsp' + i, a0.rsp[i])).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a0.fa.map((v, i) => faCell(m, c, v, i, kv)).join('<br>')}</td><td>${kv(a.mga, mgaSd(m), 'mga', a0.mga)}${ankerHtml(m, a)}</td>
       <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; });
   // Mastbreite / Klauenprüfung: nur sichtbar nach Antippen eines roten Werts, oben ein fester Zurück-Button zur Liste
@@ -621,7 +629,7 @@ function fld(f, lab, r, sol, sf, tol, bv) { const kor = num(r[sf]) != null && nu
   <span class="rrow rhint"><span class="rpre">Soll</span><input type="text"${im} data-f="${sf}" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"> ±${fmtU(f, tol).replace(/^[+-]/, '')} ${u.u}</span>${kor ? `<span class="rhint rkortxt">korrigiert – Stammdaten ${fmtU(f, bv, { unit: 1 })}</span>` : ''}<span class="rd" data-d="${f}"></span></label>`; }
 function fillBody(d) {
   const m = mast(d.dataset.m), id = m.id, c = cfg(); let x = `<div class="rstamm">
-    <div><b>km</b><input data-km="${id}" value="${h(S.km[id] ?? (m.km ?? B.kmExtern?.[id] ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)}</div>
+    <div><b>km</b><input data-km="${id}" value="${h(S.km[id] ?? (m.km ?? B.kmExtern?.[id] ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)} ${fm3dBtn(m)}</div>
     <div><b>Mastlänge</b>${f2(m.ml)} m</div><div><b>SO über FOK (e)</b>${m.e.map(v => f2(v)).join(' / ')} m</div><div><b>MVK</b>${m.mvk.map(v => f2(v)).join(' / ')} m</div>${m.ankb ? `<div><b>Ankerbolzen</b>${m.ankb.n ? m.ankb.n + ' × ' : ''}Ø ${m.ankb.d} mm${m.ankb.l ? ', ' + f2(m.ankb.l) + ' m lang' : ''}</div>` : ''}</div>
     ${kwEndInfo(id)}<div class="rhint">${h(m.bem) || ''}</div>`;
   const ks = kwSel(), hid = m.stp.map((s, i) => i).filter(i => ks && kwOf(id + '#' + i) !== ks);
@@ -981,6 +989,7 @@ REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); 
     const tr = qa('#r-be tr[data-bem]').find(r => r.dataset.bem === id); if (tr) { tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
       tr.classList.add('rflash'); setTimeout(() => tr.classList.remove('rflash'), 1600); } return; }
   const mf = e.target.closest('[data-mbfree]'); if (mf) { e.preventDefault(); Object.assign(MB, { from: '', open: true, sd: '', key: '' }); q('#rMbB').innerHTML = mbBody(); const d = q('#rMb'); d.hidden = false; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  const f3 = e.target.closest('[data-fm3d]'); if (f3) { e.preventDefault(); e.stopPropagation(); fm3d(f3.dataset.fm3d); return; }
   const k3 = e.target.closest('[data-k3d]:not([data-kl])'); if (k3) { e.preventDefault(); kl3d(...k3.dataset.k3d.split('|')); return; }
   const kla = e.target.closest('[data-klall]'); if (kla) { const m = mast(kla.dataset.klall); if (m && korAll(m)) { save(); korDone(m); } return; }
   const an = e.target.closest('[data-anb]'); if (an) { const v = +an.dataset.anb, m = MB.m && mast(MB.m); if (m && MB.key && setKor(m, MB.key, v)) { save(); korDone(m); } else { MB.z = mtF(v); q('#rMbR').innerHTML = mbRes(); } return; }

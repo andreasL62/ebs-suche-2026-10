@@ -315,3 +315,5 @@ body.regopen { overflow: hidden; }
 #reg button.ranb.dn { border-color: #2f80ed; color: #2f80ed; }
 #reg button.ranb.rec.up { background: #e67e22; color: #fff; }
 #reg button.ranb.rec.dn { background: #2f80ed; color: #fff; }
+.rfm3d { margin-left: 6px; padding: 1px 7px; border-radius: 9px; border: 1px solid #46704f; background: transparent; color: #46704f; font: 600 11px/1.5 system-ui, sans-serif; cursor: pointer; vertical-align: middle; }
+@media (prefers-color-scheme: dark) { .rfm3d { color: #8fc19a; border-color: #8fc19a; } }
