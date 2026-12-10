@@ -81,6 +81,16 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
   .btns{gap:4px;margin-top:4px}
   #hud{display:none}
 }
+
+/* Handy: Griff oben am Bedienfeld – antippen oder nach unten wischen blendet das Feld aus (ganzer Mast/Ausleger sichtbar), nach oben wischen holt es zurück */
+#grip{display:none}
+@media (max-width:820px){
+  #grip{display:flex;justify-content:center;align-items:center;position:sticky;top:-8px;z-index:3;height:22px;margin:-6px -10px 2px;background:var(--panel);cursor:pointer;touch-action:none}
+  #grip span{width:44px;height:5px;border-radius:3px;background:var(--muted);opacity:.75}
+  body.zu aside{max-height:none;overflow:hidden;padding-top:6px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+  body.zu aside>*:not(#grip){display:none!important}
+  body.zu #grip{margin-bottom:0}
+}
 :root[data-theme=dark]{--bg:#15181c;--panel:#1e2228;--ink:#e6e9ed;--muted:#9aa4af;--line:#323841;--accent:#ff5a6e;--scene:#1a1d22}
 </style>
 </head>
@@ -88,6 +98,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
 <div id="app">
   <div id="view"><div id="hud">Ziehen: drehen · 2 Finger: verschieben/zoomen · Winkel antippen: Feld zum Hoch-/Runterschalten (5 mm)</div></div>
   <aside>
+    <div id="grip" role="button" aria-label="Bedienfeld aus-/einblenden" title="Bedienfeld aus-/einblenden"><span></span></div>
     <div class="bar">
       <div class="zrow"><label for="z" class="zl">Höhe ü. MF [m]</label><input id="z" inputmode="decimal"><button id="zm" title="5 mm tiefer">−</button><button id="zp" title="5 mm höher">+</button></div>
       <div class="zrow sorow" id="zsoRow" hidden><label for="zso" class="zl" title="Höhe über Schienenoberkante = Höhe ü. MF − SO zu MF">Höhe ü. SO [m]</label><input id="zso" inputmode="decimal"></div>
@@ -55754,6 +55765,15 @@ fillSel(); rebuild();
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 window.__kl = { camera, controls, S, groups, OMIT, klauenAt, werte, fixAll, get M() { return M; }, get SP() { return SP; }, hits, sweep, rebuild, kollBef, befBoxes };
 
+</script>
+<script>
+(() => { const g = document.getElementById('grip'); if (!g) return; let y0 = null;
+  const set = zu => { document.body.classList.toggle('zu', zu); try { localStorage.setItem('mast3d.zu', zu ? '1' : ''); } catch (e) {} };
+  try { if (localStorage.getItem('mast3d.zu') === '1' && matchMedia('(max-width:820px)').matches) set(true); } catch (e) {}
+  g.addEventListener('pointerdown', e => { y0 = e.clientY; g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointerup', e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null;
+    set(Math.abs(d) < 12 ? !document.body.classList.contains('zu') : d > 0); });
+  g.addEventListener('pointercancel', () => { y0 = null; }); })();
 </script>
 </body>
 </html>
