@@ -62,6 +62,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
   select,input{font-size:16px}
 }
 .bw{font-size:13px;color:var(--muted);margin-top:4px}.bw b{color:var(--ink);font-size:15px}
+.sorow{margin-top:6px;flex-wrap:wrap}.sorow[hidden]{display:none}.soT{font-size:12.5px;color:var(--muted)}.soT b.soup{color:#e67e22}.soT b.sodn{color:#2f80ed}#soR{padding:1px 7px}
 .btns.three button{flex:1 1 0;min-width:0}
 /* Feld am angetippten Winkel */
 #pop{position:absolute;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:12.5px;max-width:260px}
@@ -90,6 +91,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
     <div class="bar">
       <div class="zrow"><label for="z" class="zl">Höhe ü. MF [m]</label><input id="z" inputmode="decimal"><button id="zm" title="5 mm tiefer">−</button><button id="zp" title="5 mm höher">+</button></div>
       <div class="bw" id="bw"></div>
+      <div class="zrow sorow" id="soRow" hidden><label for="so" class="zl" title="am ausgerichteten Mast gemessen: Höhe v. MF − Höhe v. SO zum selben Punkt; + = SO über MF">SO zu MF [m]</label><input id="so" inputmode="text"><span class="soT" id="soT"></span></div>
       <div class="btns two" id="setSel" hidden><button id="s0" title="Höhenfeld, ± und Sprung wirken auf den FD-Radspanner">FD unten</button><button id="s1" title="Höhenfeld, ± und Sprung wirken auf den TS-Radspanner">TS oben</button></div>
       <div id="st"></div>
       <div class="btns three"><button id="up"><b class="pf">↑</b> nächste freie Höhe</button><button id="dn"><b class="pf">↓</b> nächste freie Höhe</button><button id="spT">Sperrbereiche einblenden</button></div>
@@ -55523,6 +55525,10 @@ const MULTI = (qs.get('b') || '').split(',').filter(Boolean).flatMap((e, n) => {
   return [{ typ: t, key: 'm' + n, ext: k, lbl: LBL[k] || TN(t), z: zz }]; });
 MULTI.forEach(c => S[c.key] = c.z); S.multi = MULTI.length > 0;
 const ORIG = { z: S.z, z2: S.z2 }; MULTI.forEach(c => ORIG[c.key] = c.z);
+// SO zu MF (ganzer Mast aus der EBS-App): so = aktueller Wert, so0 = Bestückliste, in m (+ = SO über MF).
+// Ändern verschiebt alle Höhen v. MF um dieselbe Differenz, die Höhen v. SO bleiben
+const qn = k => { const v = parseFloat((qs.get(k) || '').replace(',', '.').replace('−', '-')); return isNaN(v) ? null : v; };
+let SO = S.multi ? qn('so') : null; const SO0 = S.multi ? qn('so0') : null;
 if (S.multi) { S.typ = baseT(MULTI[0].typ); S.act = Math.max(0, MULTI.findIndex(c => c.ext === qs.get('a'))); }
 function fillSel() {
   $('sp').innerHTML = Object.keys(SPR).map(v => `<option${v === S.sp ? ' selected' : ''}>${v}</option>`).join('');
@@ -55603,7 +55609,7 @@ function update(cam) {
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TN(S.typ)}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '')); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
   if (POP.j >= 0) popShow();
   if (cam) focus(); }
 const bStr = () => MULTI.map((c, j) => c.typ === 'rspTS' ? null : c.typ === 'rspFD' ? `rsp~${zOf(j) / 1000}~${c.ext}~${zOf(j + 1) / 1000}~${MULTI[j + 1].ext}` : `${c.typ}~${zOf(j) / 1000}~${c.ext}`).filter(Boolean).join(',');
@@ -55614,7 +55620,7 @@ function fixAll() { const sets = SETS(), ord = sets.map((c, j) => j).sort((x, y)
     const z2 = Math.round(S[c.key] * 1000 / 5) * 5, ks = klauenAt(c.typ, z2); hits(c.typ, z2).forEach((x, i) => { if (x && ks[i].opt) OMIT.add(j * 100 + i); }); });
   update(false); }
 // Werte für die EBS-App (ganzer Mast): Schlüssel → Höhe in m auf ganze cm (bei 5-mm-Wert die freie Nachbarhöhe)
-function werte() { if (!S.multi) return null; const o = {};
+function werte() { if (!S.multi) return null; const o = {}; if (SO != null) o.so = SO;
   MULTI.forEach((c, j) => { if (!c.ext) return; const z = zOf(j); let w = z;
     if (z % 10) { const fr = zz => { const ks = klauenAt(c.typ, zz); return !stossHit(ks) && !hits(c.typ, zz).some((x, i) => x && !ks[i].opt) && !kollBef(j, zz).length; }; w = fr(z + 5) || !fr(z - 5) ? z + 5 : z - 5; }
     o[c.ext] = w / 1000; }); return o; }
@@ -55678,6 +55684,17 @@ const jump = (dir, j = S.act) => { const c = SETS()[j], z = zOf(j); let n;
   if (blockedAt(j, z)) n = nextFree(j, z, dir); else n = Math.round((z + dir * 10) / 10) * 10;
   if (n == null) return; S[c.key] = n / 1000; update(false); };
 $('up').onclick = () => jump(1); $('dn').onclick = () => jump(-1);
+// SO zu MF eintragen / ändern
+const soF = v => (v > 0.0005 ? '↑ ' : v < -0.0005 ? '↓ ' : '± ') + fm(Math.abs(v));
+function soShow() { $('soRow').hidden = SO == null; if (SO == null) return; $('so').value = fm(SO).replace(/^(?!-)/, SO > 0 ? '+' : '');
+  const d = SO0 == null ? 0 : Math.round((SO - SO0) * 100);
+  $('soT').innerHTML = `${soF(SO)}${SO0 != null && d ? ` · Bestückliste ${soF(SO0)} → alle MF <b class="${d > 0 ? 'soup' : 'sodn'}">${d > 0 ? '↑ +' : '↓ −'}${Math.abs(d)} cm</b> <button type="button" id="soR" title="Wert aus der Bestückliste">↺</button>` : ''}`; }
+function soSet(v) { if (SO == null || v == null || isNaN(v) || Math.abs(v) > 5) { soShow(); return; } const dl = Math.round((v - SO) * 1000) / 1000; SO = Math.round(v * 1000) / 1000;
+  if (dl) SETS().forEach(c => { S[c.key] = Math.round((S[c.key] + dl) * 1000) / 1000; if (ORIG[c.key] != null) ORIG[c.key] = Math.round((ORIG[c.key] + dl) * 1000) / 1000; });
+  soShow(); update(false); }
+$('so').onchange = e => soSet(parseFloat(e.target.value.replace(',', '.').replace('−', '-').replace('↓', '-').replace(/[↑+\s]/g, '')));
+$('soT').onclick = e => { if (e.target.closest('#soR')) soSet(SO0); };
+soShow();
 $('st').addEventListener('click', e => { const b = e.target.closest('[data-gz]'); if (!b) return; const j = +b.dataset.gj, c = SETS()[j]; if (!c) return; S[c.key] = +b.dataset.gz / 1000; S.act = j; update(false); });
 $('zp').onclick = () => { S[AK()] += 0.005; update(false); }; $('zm').onclick = () => { S[AK()] -= 0.005; update(false); };
 $('foc').onclick = () => { FOC = 0; focus(); }; $('fl').onclick = () => { FOC = 1; focus(); }; $('fr').onclick = () => { FOC = 2; focus(); };

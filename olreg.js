@@ -225,9 +225,12 @@ function bA(m) { const a = B.bestueckung?.[m.id], d = a ? soDel(m, a) : 0; if (!
 const soCell = (m, a) => { const t = soMF(a); if (!t) return ''; const w = S.so?.[m.id];
   return `<button type="button" class="rsob${w != null ? ' rkorv' : ''}" data-so="${h(m.id)}" title="SO zu MF am ausgerichteten Mast messen und eintragen">${t}</button>`
     + (w != null ? `<span class="rkord">gemessen</span><button type="button" class="rklr" data-sor="${h(m.id)}" title="Wert aus der Bestückliste wiederherstellen">↺${soTx(soD0(B.bestueckung[m.id]))}</button>` : ''); };
-function soSet(m, w) { const d0 = soD0(B.bestueckung?.[m.id]), p = `so|${m.id}`; if (d0 == null) return;
-  const v = w == null || Math.abs(w - d0) < 0.0005 ? null : Math.round(w * 1000) / 1000; if (valOf(p) === v) return;
-  S.so ||= {}; setVal(p, v, nowIso()); stamp(p); save(); korDone(m); }
+function soPut(m, w) { const d0 = soD0(B.bestueckung?.[m.id]), p = `so|${m.id}`; if (d0 == null) return 0;
+  const v = w == null || Math.abs(w - d0) < 0.0005 ? null : Math.round(w * 1000) / 1000; if (valOf(p) === v) return 0;
+  S.so ||= {}; setVal(p, v, nowIso()); stamp(p); return 1; }
+function soSet(m, w) { if (soPut(m, w)) { save(); korDone(m); } }
+// fürs 3D: aktueller Wert und Bestückliste
+const soQ = id => { const d0 = id && soD0(B.bestueckung?.[id]); return d0 == null || d0 === false || d0 === '' ? '' : `&so=${S.so?.[id] ?? d0}&so0=${d0}`; };
 function soEdit(m) { const cur = S.so?.[m.id] ?? soD0(B.bestueckung?.[m.id]); if (cur == null) return;
   const t = prompt(`SO zu MF am Mast ${m.id} (Mast ausgerichtet), in m:
 Höhe v. MF − Höhe v. SO zum selben Punkt.
@@ -442,14 +445,14 @@ const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: '
 // Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
 // sd = 'M': ganzer Mast (z = Liste typ~Höhe~Schlüssel, z2 = aktiver Schlüssel) – alle Befestigungen gleichzeitig, Korrekturen übernehmbar
 function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
-  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}`
+  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid)
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="3D-Klauenprüfung"></iframe>` + (M3 ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>`
     : `<button type="button" class="rkl3dx" title="Schließen">✕</button>`);
   d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();
   if (M3) d.querySelector('.rkl3dok').onclick = () => { let w = null; try { w = d.querySelector('iframe').contentWindow.__kl?.werte?.(); } catch {}
-    d.remove(); const m = mast(mid); if (!w || !m) return; let n = 0; for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
+    d.remove(); const m = mast(mid); if (!w || !m) return; let n = 0; if ('so' in w) { n += soPut(m, w.so); delete w.so; } for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
   document.body.appendChild(d); }
 const KLM = {}; function klMast(m) { const sp = mbSp(m), ew = mbEw(m), k = sp + '|' + m.ml + '|' + ew; if (!sp || !m.ml) return null;
   return k in KLM ? KLM[k] : (KLM[k] = mbCalc(null, sp, String(m.ml), ew)); }
