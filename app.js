@@ -379,8 +379,8 @@ document.addEventListener('click', ev => {
   if (!b) return;
   ev.stopPropagation(); ev.preventDefault();
   const nr = b.dataset.ers;
+  if (!findSheet(nr)) { missSearch(nr); return; }    // nicht in der PDF: statt Meldung die Blätter zeigen, die darauf verweisen
   if (!$('toc').hidden) {                  // aus dem Inhalt heraus: Inhalt schließen, Blatt öffnen
-    if (!findSheet(nr)) { alert(`Ebs ${nr} ist in dieser PDF nicht enthalten.`); return; }
     $('toc').hidden = true;
   }
   if (!el.viewer.hidden) { if (!followRef(nr)) flash(`Ebs ${nr} ist in dieser PDF nicht enthalten.`); return; }
@@ -392,6 +392,15 @@ document.addEventListener('click', ev => {
   showPage(t.n);
 }, true);
 
+/* Verweisziel fehlt in der PDF: Volltextsuche nach der Nummer (findet die Blätter, die sie erwähnen) */
+function missSearch(nr) {
+  if (!el.viewer.hidden) $('vClose').click();
+  if (!$('toc').hidden) { T.path = []; if (history.state?.toc) history.back(); else closeToc(); }
+  if (G.mode === 'list') closeGoto();
+  N.digits = ''; $('nq').value = ''; $('nqClear').hidden = true; try { localStorage.setItem('ebs2.nr', ''); } catch {}
+  el.q.value = nr; run(); window.scrollTo(0, 0);
+  el.status.innerHTML = `<b>Ebs ${esc(nr)}</b> ist nicht in dieser PDF – Blätter, die darauf verweisen: ` + esc(el.status.textContent);
+}
 /* ---------- Filter: Hauptgruppe, Bauarten ("Verwendbar für"), Gültigkeitsvermerke ---------- */
 const F = { offUse: new Set(), offValid: new Set(), noUse: true };
 try {
