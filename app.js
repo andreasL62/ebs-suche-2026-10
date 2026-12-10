@@ -120,7 +120,18 @@ function parseNr(w) {
   if (!m[2] && !m[4] && !ebs) return null;     // "05" allein ist eine Zahl – nur "05." oder "ebs05" gilt als Nummer
   return [m[1], m[2], m[3]].filter(Boolean).join('.');
 }
-const fmtNr = p => p.nr ? `Ebs ${p.nr}${p.bl ? ' Bl.' + p.bl : ''}` : '';
+const fmtNr = p => { if (!p.nr) return ''; const n = p.bl ? nBl(p.nr) : 0; return `Ebs ${p.nr}${p.bl ? ' Bl.' + p.bl + (n > 1 && p.bl <= n ? ' von ' + n : '') : ''}`; };
+// Blattzahl je Zeichnung = höchste erkannte Blattnummer
+function nBl(nr) { if (!S.nBl || S.nBl.src !== S.pages) { S.nBl = new Map(); S.nBl.src = S.pages; for (const p of S.pages) if (p.nr && p.bl) S.nBl.set(p.nr, Math.max(S.nBl.get(p.nr) || 0, p.bl)); } return S.nBl.get(nr) || 0; }
+const nZg = ps => new Set(ps.map(p => p.nr).filter(Boolean)).size;   // Anzahl Zeichnungen in einer Seitenliste
+/* ---------- Favoriten (nur auf diesem Gerät) ---------- */
+let FAV = []; try { FAV = JSON.parse(localStorage.getItem('ebs2.fav') || '[]').filter(x => typeof x === 'string'); } catch {}
+const isFav = nr => FAV.includes(nr);
+function toggleFav(nr) { FAV = isFav(nr) ? FAV.filter(x => x !== nr) : [...FAV, nr].sort(); try { localStorage.setItem('ebs2.fav', JSON.stringify(FAV)); } catch {}
+  document.querySelectorAll(`[data-fav="${nr}"]`).forEach(favPaint); }
+function favPaint(b) { const on = isFav(b.dataset.fav); b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); b.title = on ? 'Aus den Favoriten entfernen' : 'Zu den Favoriten (Inhalt › Favoriten)'; b.setAttribute('aria-pressed', String(on)); }
+const favBtn = nr => nr ? `<span class="fav${isFav(nr) ? ' on' : ''}" role="button" tabindex="0" data-fav="${esc(nr)}" aria-pressed="${isFav(nr)}" title="${isFav(nr) ? 'Aus den Favoriten entfernen' : 'Zu den Favoriten (Inhalt › Favoriten)'}">${isFav(nr) ? '★' : '☆'}</span>` : '';
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-fav]'); if (!b) return; ev.stopPropagation(); ev.preventDefault(); toggleFav(b.dataset.fav); }, true);
 /* Unscharfe Suche (Myers-Algorithmus): findet Stellen mit höchstens k Fehlern */
 const fuzzyOn = () => $('fuzzy').checked;
 function errLimit(len) { return len >= 9 ? 2 : len >= 5 ? 1 : 0; }
@@ -300,7 +311,7 @@ function renderGuide() {
     const ps = by.get(c), [main, sub] = optionText(k, ps);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'gopt';
     b.innerHTML = `<span class="gdig">${c}</span><span class="gtxt"><span class="gmain">${main}</span>`
-      + `<span class="gsub">${ps.length} ${ps.length === 1 ? 'Seite' : 'Seiten'}${sub ? ' · ' + sub : ''}</span></span>`;
+      + `<span class="gsub">${nZg(ps)} ${nZg(ps) === 1 ? 'Zeichnung' : 'Zeichnungen'} · ${ps.length} ${ps.length === 1 ? 'Seite' : 'Seiten'}${sub ? ' · ' + sub : ''}</span></span>`;
     b.onclick = () => { N.digits += c; nrChanged(); };
     g.append(b);
   }
@@ -338,7 +349,7 @@ function resultEl(r, i) {
   thumbIO.observe(c);
   const info = document.createElement('div'); info.className = 'info';
   const sub = r.p.ti || sectionOf(r.p).slice(0, -1).join(' › ');
-  info.innerHTML = `<div class="ptitle">${pageHead(r.p)}${r.p.alt ? ` <span class="palt">alt: ${esc(r.p.alt)}</span>` : ''}</div>${sub ? `<div class="ptname">${esc(sub)}</div>` : ''}`
+  info.innerHTML = `<div class="ptitle">${favBtn(r.p.nr)}${pageHead(r.p)}${r.p.alt ? ` <span class="palt">alt: ${esc(r.p.alt)}</span>` : ''}</div>${sub ? `<div class="ptname">${esc(sub)}</div>` : ''}`
     + `${badges(r.p)}<div class="snip">${snippet(r.p.t, S.inc.filter(t => !t.num))}</div>`;
   b.append(c, info);
   return b;
@@ -358,8 +369,8 @@ function badges(p) {
   const v = p.valid.map(k => `<span class="badge warnb">${esc(S.validLabels[k] || k)}</span>`).join('');
   const a = p.aus ? `<span class="badge">Ausgabe ${esc(p.aus)}</span>` : '';
   const u = p.use.map(k => `<span class="badge">${esc(k)}</span>`).join('');
-  const e = p.ers.filter(([kind, nr]) => nr !== p.nr).map(([kind, nr]) =>
-    `<span class="badge ersb" role="button" tabindex="0" data-ers="${esc(nr)}">${kind === 'd' ? 'Ersetzt durch' : 'Ersatz für'} Ebs ${esc(nr)} ›</span>`).join('');
+  const e = p.ers.filter(([kind, nr]) => nr !== p.nr).map(([kind, nr]) => { const ok = S.byNr.has(nr);
+    return `<span class="badge ersb${ok ? '' : ' miss'}" role="button" tabindex="0" data-ers="${esc(nr)}" title="${ok ? 'Blatt öffnen' : 'nicht in dieser PDF enthalten'}">${kind === 'd' ? 'Ersetzt durch' : 'Ersatz für'} Ebs ${esc(nr)} ${ok ? '›' : '(nicht enthalten)'}</span>`; }).join('');
   return v || u || a || e ? `<div class="badges">${e}${v}${a}${u}</div>` : '';
 }
 /* „Ersetzt durch Ebs …“ antippen: dieses Blatt öffnen (in der Zeichnung mit Zurück) */
@@ -412,6 +423,13 @@ function buildFilterUI() {
   for (const [u, c] of S.useTags) fu.append(chip(u, c, F.offUse.has(u), () => F.offUse.has(u) ? F.offUse.delete(u) : F.offUse.add(u)));
   fu.append(chip('ohne Angabe', S.pages.filter(p => !p.use.length).length, !F.noUse, () => { F.noUse = !F.noUse; }));
   const fv = $('fValid'); fv.textContent = '';
+  // ein Schalter für alle Ungültig-Vermerke (Neubau, Beschaffung und Einbau, ungültig)
+  const UNG = Object.keys(S.validLabels).filter(k => /ung[uü]ltig/i.test(S.validLabels[k])), allOff = UNG.length && UNG.every(k => F.offValid.has(k));
+  if (UNG.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip ungall' + (allOff ? ' on' : '');
+    b.innerHTML = `${allOff ? '✓ ungültige ausgeblendet' : 'Alle ungültigen ausblenden'} <small>${S.pages.filter(p => p.valid.some(k => UNG.includes(k))).length}</small>`;
+    b.setAttribute('aria-pressed', String(!!allOff));
+    b.onclick = () => { UNG.forEach(k => allOff ? F.offValid.delete(k) : F.offValid.add(k)); buildFilterUI(); filterChanged(); };
+    fv.append(b); }
   const vc = new Map();
   for (const p of S.pages) for (const k of p.valid) vc.set(k, (vc.get(k) || 0) + 1);
   for (const k of Object.keys(S.validLabels)) {
@@ -778,6 +796,7 @@ function updateTitle() {
   if (S.hitPos >= 0) t += ` · Treffer ${S.hitPos + 1}/${S.results.length}`;
   if (S.rects.length) t += ` · ${S.rects.length} Markierung${S.rects.length === 1 ? '' : 'en'}`;
   el.vTitle.textContent = t;
+  const vf = $('vFav'); vf.hidden = !(p && p.nr); if (p && p.nr) { vf.dataset.fav = p.nr; favPaint(vf); }
   $('vPrevHit').disabled = !(S.hitPos > 0);
   $('vNextHit').disabled = !(S.hitPos >= 0 && S.hitPos < S.results.length - 1);
   $('vPrevPage').disabled = S.cur <= 1;
@@ -1062,7 +1081,9 @@ function nodeStart(k) {                     // erste Seite eines Lesezeichens (Z
 function renderToc() {
   const list = $('tocList'); list.textContent = '';
   const cur = T.path.length ? T.path[T.path.length - 1] : -1;
+  if (cur === 'fav') { renderFav(list); return; }
   $('tocPath').textContent = cur < 0 ? 'Inhalt' : S.toc[cur][1]; tocUp();
+  if (cur < 0) list.append(tocRow('★ Favoriten', FAV.length ? '' : 'Stern ☆ an einer Zeichnung antippen, um sie hier zu sammeln', `${FAV.length} ›`, () => { T.path.push('fav'); renderToc(); list.scrollTop = 0; }));
   const n = activeFilters();
   if (n) list.insertAdjacentHTML('beforeend', `<div class="tocnote">${n} Filter aktiv – ausgeblendete Blätter fehlen hier.</div>`);
   const kids = children(cur).filter(k => S.toc[k][2] > 0);
@@ -1075,7 +1096,7 @@ function renderToc() {
     const hasKids = !leaves.includes(k);
     const notes = tocNotes(k);
     const sub = [start && start.nr && start.ti && !hasKids ? start.ti : '', ...notes].filter(Boolean).map(esc).join(' · ');
-    const cnt = hasKids ? `${vis.length} S. ›` : (vis.length > 1 ? `${vis.length} S.` : null);
+    const nz = nZg(vis), cnt = hasKids ? (nz ? `${nz} Zg. · ` : '') + `${vis.length} S. ›` : (vis.length > 1 ? `${vis.length} S.` : null);
     list.append(tocRow(esc(S.toc[k][1]), sub, cnt, () => {
       if (hasKids) { T.path.push(k); renderToc(); list.scrollTop = 0; return; }
       // Blatt/Dokument öffnen; ‹ › Treffer blättert durch die Einträge dieser Ebene
@@ -1086,6 +1107,15 @@ function renderToc() {
     }, start && !hasKids ? badges(start) : ''));
   });
   if (!list.querySelector('.tocrow')) list.insertAdjacentHTML('beforeend', '<div class="empty">Keine Einträge (Filter prüfen).</div>');
+}
+// Favoriten-Liste im Inhalt (Blatt 1 je Zeichnung, ‹ › Treffer blättert durch die Favoriten)
+function renderFav(list) {
+  $('tocPath').textContent = '★ Favoriten'; tocUp();
+  const items = FAV.map(nr => ({ nr, p: findSheet(nr) }));
+  if (!items.length) { list.insertAdjacentHTML('beforeend', '<div class="empty">Noch keine Favoriten. In der Trefferliste oder oben im Blatt den Stern ☆ antippen.</div>'); return; }
+  const ok = items.filter(x => x.p).map(x => x.p);
+  for (const { nr, p } of items) list.append(tocRow(`${favBtn(nr)}Ebs ${esc(nr)}`, p ? esc(cleanTitle(p.ti)) : 'nicht in dieser PDF enthalten', null, () => {
+    if (!p) return; S.results = ok.map(q => ({ p: q, score: 0 })); S.inc = []; S.fromToc = true; $('toc').hidden = true; openViewer(ok.indexOf(p)); }, p ? badges(p) : ''));
 }
 $('tocBtn').onclick = () => { closeViews('toc'); openToc(); };
 $('tocClose').onclick = () => {

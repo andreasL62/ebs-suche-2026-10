@@ -315,3 +315,12 @@ body.ovl .tocbar { padding-top: 10px; }
 
 /* Daten: Button "Zur Suche" entfällt (Tab-Leiste reicht) */
 #setupClose { display: none !important; }
+/* Favoriten, fehlende Verweisziele, Schalter „ungültige“ */
+.fav { cursor: pointer; color: var(--muted); font-size: 18px; line-height: 1; margin-right: 6px; user-select: none; }
+.fav.on { color: #e6a700; }
+.vfav { font-size: 22px; padding: 0 4px; }
+.vfav[hidden] { display: none; }
+.badge.ersb.miss { border-style: dashed; border-color: var(--line); color: var(--muted); font-weight: 400; }
+.badge.ersb.miss:hover { background: transparent; color: var(--muted); }
+.chip.ungall { background: transparent; color: #c0392b; border-color: #d9534f; font-weight: 600; flex-basis: 100%; text-align: left; }
+.chip.ungall.on { background: #d9534f; color: #fff; }
