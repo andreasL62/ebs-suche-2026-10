@@ -77,11 +77,16 @@ button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:non
   body.zu aside>*:not(#grip){display:none!important}
   body.zu #grip{margin-bottom:0}
 }
+
+/* Button „Ganzes Bild“: Kamera so weit zurück, dass alles Sichtbare (Mast, Befestigung, Ausleger, Gleis) ins Bild passt – Blickrichtung bleibt */
+#ganz{position:absolute;right:10px;bottom:10px;z-index:4;background:rgba(30,34,40,.88);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+#ganz:active{background:#2b3138}
+@media (max-width:820px){#ganz{min-height:36px;bottom:8px;right:8px}}
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="view"><div id="hud">Ziehen: drehen · 2 Finger: verschieben/zoomen · Gleis vorn (−y)</div></div>
+  <div id="view"><button type="button" id="ganz" title="Ganzes Bild: Mast mit Befestigung und Auslegern einpassen">⤢ Ganzes Bild</button><div id="hud">Ziehen: drehen · 2 Finger: verschieben/zoomen · Gleis vorn (−y)</div></div>
   <aside>
     <div id="grip" role="button" aria-label="Bedienfeld aus-/einblenden" title="Bedienfeld aus-/einblenden"><span></span></div>
     <div class="bar" id="bar" hidden>
@@ -55823,7 +55828,8 @@ const dark = matchMedia('(prefers-color-scheme: dark)');
 const bg = () => scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#eef0f3');
 dark.addEventListener('change', bg); bg();
 fillSel(); rebuild(); upd();
-window.__fm = { camera, controls, S, M: () => M, rebuild, bau, werte, BF, blkd, blkF, frei };
+window.__fm = { camera, controls, groups, S, M: () => M, rebuild, bau, werte, BF, blkd, blkF, frei };
+window.__THREE_BOX = { Box3: THREE.Box3, Vector3: THREE.Vector3 };
 
 </script>
 <script>
@@ -55834,6 +55840,18 @@ window.__fm = { camera, controls, S, M: () => M, rebuild, bau, werte, BF, blkd, 
   g.addEventListener('pointerup', e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null;
     set(Math.abs(d) < 12 ? !document.body.classList.contains('zu') : d > 0); });
   g.addEventListener('pointercancel', () => { y0 = null; }); })();
+</script>
+<script>
+document.getElementById('ganz')?.addEventListener('click', () => { const A = window.__fm || window.__kl; if (!A?.groups || !window.__THREE_BOX) return;
+  const { Box3, Vector3 } = window.__THREE_BOX, b = new Box3();
+  for (const [k, o] of Object.entries(A.groups)) if (o.g.visible && !['draht', 'sperr', 'sweep'].includes(k) && o.g.children.length) b.union(new Box3().setFromObject(o.g));
+  if (b.isEmpty()) return; const c = b.getCenter(new Vector3()), r = b.getSize(new Vector3()).length() / 2, cam = A.camera, ctl = A.controls;
+  const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect, dir = cam.position.clone().sub(ctl.target).normalize();
+  const rt = new Vector3().crossVectors(cam.up, dir).normalize(), up = new Vector3().crossVectors(dir, rt); let d = 0;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = new Vector3(x, y, z).sub(c), a = q.dot(dir);
+    d = Math.max(d, a + Math.abs(q.dot(rt)) / th, a + Math.abs(q.dot(up)) / tv); }   // jede Ecke der Hülle im Sichtkegel
+  d *= 1.06; ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d);
+  if (cam.far < d + 2 * r) { cam.far = d + 4 * r; cam.updateProjectionMatrix(); } ctl.update(); });
 </script>
 </body>
 </html>
