@@ -228,7 +228,13 @@ const soCell = (m, a) => { const t = soMF(a); if (!t) return ''; const w = S.so?
 function soPut(m, w) { const d0 = soD0(B.bestueckung?.[m.id]), p = `so|${m.id}`; if (d0 == null) return 0;
   const v = w == null || Math.abs(w - d0) < 0.0005 ? null : Math.round(w * 1000) / 1000; if (valOf(p) === v) return 0;
   S.so ||= {}; setVal(p, v, nowIso()); stamp(p); return 1; }
-function soSet(m, w) { if (soPut(m, w)) { save(); korDone(m); } }
+// Kollisionen an einem Mast (Schlüssel der Befestigungen, deren Klauen/Winkel eine Diagonale oder eine andere Befestigung treffen)
+const kollKeys = m => { const c = klMast(m); return c ? mastHs(m).filter(([, v, sd, key]) => klBadK(m, c, v, sd, key)) : []; };
+// nach Änderung von SO/MF: neu entstandene Kollisionen melden und auf Wunsch gleich die 3D-Ansicht des Mastes öffnen
+function soKoll(m, vor) { const neu = kollKeys(m).filter(x => !vor.has(x[3])); if (!neu.length) return;
+  if (!confirm(`SO/MF geändert – an Mast ${m.id} ${neu.length > 1 ? 'kollidieren jetzt' : 'kollidiert jetzt'}:\n${neu.map(([l, v]) => `${l} ${mtF(v)} m v. MF`).join('\n')}\n\nIn der 3D-Ansicht bearbeiten?`)) return;
+  const el = qa('#r-be [data-kl]').find(x => { const p = x.dataset.kl.split('|'); return p[0] === m.id && p[3] === neu[0][3]; }); el?.click(); }
+function soSet(m, w) { const vor = new Set(kollKeys(m).map(x => x[3])); if (soPut(m, w)) { save(); korDone(m); soKoll(m, vor); } }
 // fürs 3D: aktueller Wert und Bestückliste
 const soQ = id => { const d0 = id && soD0(B.bestueckung?.[id]); return d0 == null || d0 === false || d0 === '' ? '' : `&so=${S.so?.[id] ?? d0}&so0=${d0}`; };
 function soEdit(m) { const cur = S.so?.[m.id] ?? soD0(B.bestueckung?.[m.id]); if (cur == null) return;
