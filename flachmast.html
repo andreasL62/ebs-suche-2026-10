@@ -92,7 +92,7 @@ button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:non
     <label class="chk" id="sonderL" hidden><input type="checkbox" id="sonder">Sonder-Rahmenflachmast 1 Ebs 04.01.06 (Ertüchtigung, Ankerbolzen 500 × 400)</label>
     <label class="f" for="mnr">Mastnummer (Schild 14.03.40/a)</label><input type="text" id="mnr" placeholder="z. B. N89-16">
     <div class="btns"><button id="vA">Ansicht</button><button id="vF">Mastfuß</button><button id="vK">Mastkopf</button></div>
-    <p class="note">Höhe = Schraubenachse der Klauen über MF. Klaue 3 Ebs 04.54.07: U100/U120 Teil 2 für Schraube M16, U140/U160 Teil 1 für M20/M22 (beide 50 breit); Schraube 9 mm (M16) bzw. 10 mm (M20) neben dem Flansch, die Nase fasst über die Flanschspitze; dort sind Binde-, Kopf- und Fuß-Bindebleche angeschweißt – Achse mindestens 25 mm vom Blech (3 Ebs 04.54.01, Am Flachmast). Doppelausleger (3 Ebs 04.54.35 h/h1): Träger 04.54.36/a (U120 1400 lg., Bl. 6x140x500), 4 Klauen 04.54.07 Teil 1 mit M20x180 in zwei Reihen 50 übereinander – Einbauhöhe mindestens 50 mm vom Blech.</p>
+    <p class="note" id="befNote">Höhe = Schraubenachse der Klauen über MF. Klaue 3 Ebs 04.54.07: U100/U120 Teil 2 für Schraube M16, U140/U160 Teil 1 für M20/M22 (beide 50 breit); Schraube 9 mm (M16) bzw. 10 mm (M20) neben dem Flansch, die Nase fasst über die Flanschspitze; dort sind Binde-, Kopf- und Fuß-Bindebleche angeschweißt – Achse mindestens 25 mm vom Blech (3 Ebs 04.54.01, Am Flachmast). Doppelausleger (3 Ebs 04.54.35 h/h1): Träger 04.54.36/a (U120 1400 lg., Bl. 6x140x500), 4 Klauen 04.54.07 Teil 1 mit M20x180 in zwei Reihen 50 übereinander – Einbauhöhe mindestens 50 mm vom Blech.</p>
     <h2>Aufbau</h2>
     <div id="info"></div>
     <h2>Ebenen</h2>
@@ -54866,8 +54866,8 @@ function bau(p, hm, sonder, mnr) {
   const [bbH, bbT] = B.bb, inc = 0.015;                    // Neigung eines Stiels (15 mm/m je Seite)
   M = { p, hm, bl, B, U, H, w };
   // --- Stiele: U-Profil, Steg außen, Flansche nach innen; mit der Neigung
-  const uPts = [[0, -X], [U.b, -X], [U.b, -X + U.t], [U.s, -X + U.t], [U.s, X - U.t], [U.b, X - U.t], [U.b, X], [0, X]];
-  for (const s of [-1, 1]) member('stiel', shapeFrom(uPts), V3(0, yS(s, 0), 0), V3(0, -s, 0), V3(1, 0, 0), V3(0, yS(s, H) - yS(s, 0), H));
+  // als Steg- und Flanschplatte gebaut, damit die Bohrungen echte Löcher sind (durchsehbar, mit Lochwand); Bohrungen unten bei „Bohrungen“
+  const LO = { 1: { steg: [], fl: [] }, [-1]: { steg: [], fl: [] } };
   // Blech zwischen den Flanschspitzen in Höhe z0..z1, bündig in beiden Flanschebenen (Dicke th)
   const zwischen = (layer, z0, z1, th, holes = []) => { const a0 = w(z0) / 2 - U.b, a1 = w(z1) / 2 - U.b;
     for (const sx of [-1, 1]) member(layer, shapeFrom([[-a0, z0], [a0, z0], [a1, z1], [-a1, z1]], holes), V3(sx * X, 0, 0), V3(0, 1, 0), V3(0, 0, 1), V3(-sx * th, 0, 0)); };
@@ -54886,14 +54886,23 @@ function bau(p, hm, sonder, mnr) {
     const a = w(40) / 2 - U.b;
     for (const sx of [-1, 1]) member('fuss', shapeFrom([[0, 0], [40, 0], [40, 8], [8, 8], [8, 80], [0, 80]]), V3(sx * X, -a, 0), V3(-sx, 0, 0), V3(0, 0, 1), V3(0, 2 * a, 0)); }
   // --- Bohrungen im Kopf: Flansche Ø22 30 und 100 unter OK, 35 von der Stegaußenfläche; Steg Ø22 ±25 bei 65 (nur U120 lt. Blatt, U140/U160 ebenso), Ø25 Mitte bei 200
-  for (const s of [-1, 1]) {
-    for (const dz of [30, 100]) for (const sx of [-1, 1]) loch('stiel', V3(sx * (X - U.t / 2), yS(s, H - dz) - s * 35, H - dz), V3(1, 0, 0), 22, U.t);
-    const webN = V3(0, 1, 0), yw = z => yS(s, z) - s * U.s / 2;
-    if (p !== 'U100') for (const xx of [-25, 25]) loch('stiel', V3(xx, yw(H - 65), H - 65), webN, 22, U.s);
-    loch('stiel', V3(0, yw(H - 200), H - 200), webN, 25, U.s);
+  for (const s of [-1, 1]) { const L = LO[s];
+    for (const dz of [30, 100]) L.fl.push([35, H - dz, 22]);
+    if (p !== 'U100') for (const xx of [-25, 25]) L.steg.push([xx, H - 65, 22]);
+    L.steg.push([0, H - 200, 25]);
     // Erdung E Ø18: 400 über MU, 500/1500/2500 unter OK (ab 1,5/2,5/3,5 m Mastlänge)
-    loch('stiel', V3(0, yw(400), 400), webN, 18, U.s);
-    for (const d of [500, 1500, 2500]) if (H >= d + 1000) loch('stiel', V3(0, yw(H - d), H - d), webN, 18, U.s); }
+    L.steg.push([0, 400, 18]);
+    for (const d of [500, 1500, 2500]) if (H >= d + 1000) L.steg.push([0, H - d, 18]); }
+  // Mastnummernschild 3 Ebs 14.03.40/a auf dem Steg zum Gleis, Mitte ca. 2,0 m über MU (Bohrungen Ø5,5 im Abstand 180)
+  const zc = Math.min(2000, H - 400);
+  for (const dz of [-90, 90]) LO[-1].steg.push([0, zc + dz, 5.5]);
+  // Stiele: Steg (außen) und zwei Flansche als geneigte Platten; Lochmitte in Höhe z → Abstand längs des Stiels v = z · Ls / H
+  for (const s of [-1, 1]) { const D = V3(0, yS(s, H) - yS(s, 0), H), Ls = D.length(), Vd = D.clone().normalize(), v = z => z * Ls / H;
+    const nS = new THREE.Vector3().crossVectors(V3(1, 0, 0), Vd).normalize(); if (nS.y * s < 0) nS.negate();       // Stegnormale nach außen
+    blech('stiel', [[-X, 0], [X, 0], [X, Ls], [-X, Ls]], V3(0, yS(s, 0), 0).addScaledVector(nS, -U.s / 2), V3(1, 0, 0), Vd, nS, U.s, LO[s].steg.map(([x, z, d]) => [x, v(z), d]));
+    const Uf = nS.clone().negate();                                                                                // von der Stegaußenfläche nach innen
+    for (const sx of [-1, 1]) blech('stiel', [[U.s, 0], [U.b, 0], [U.b, Ls], [U.s, Ls]], V3(sx * (X - U.t / 2), yS(s, 0), 0), Uf, Vd, V3(1, 0, 0), U.t,
+      LO[s].fl.map(([u, z, d]) => [u, v(z), d])); }
   // --- Fußplatten je Stiel mit 4 Ankerlöchern, Abstandplatten Fl 40x20x80 darunter, 4 Stegbleche je Stiel
   const [pw, pt, pl] = B.fp, [ay, ax] = B.an, dL = B.d[p] || 54, [sh, sb, ss] = B.st, anker = [];
   for (const s of [-1, 1]) { const yc = s * ay / 2, hl = [[-ax / 2, -pw / 2 + (pw / 2), dL], [ax / 2, 0, dL]];
@@ -54924,8 +54933,6 @@ function bau(p, hm, sonder, mnr) {
   { const yg = -3000, sp = 1435 / 2 + 36; for (const sy of [-1, 1]) quader('gleis', -3000, 3000, yg + sy * sp - 34, yg + sy * sp + 34, zG + 160, zG + 330);
     for (let xx = -2700; xx <= 2700; xx += 600) quader('gleis', xx - 130, xx + 130, yg - 1300, yg + 1300, zG, zG + 160, MAT_MOERTEL); }
   // --- Mastnummernschild 3 Ebs 14.03.40/a auf dem Steg zum Gleis, Mitte ca. 2,0 m über MU (4 Bohrungen Ø5,5 im Abstand 180)
-  const zc = Math.min(2000, H - 400);
-  for (const dz of [-90, 90]) loch('stiel', V3(0, yS(-1, zc + dz) + U.s / 2, zc + dz), V3(0, 1, 0), 5.5, U.s);
   if (mnr && H > 900) { const g = new THREE.PlaneGeometry(80, 200), P = z => V3(0, yS(-1, z) - 2, z), wv = P(zc + 100).sub(P(zc - 100)).normalize();
     g.applyMatrix4(new THREE.Matrix4().makeBasis(V3(1, 0, 0), wv, new THREE.Vector3().crossVectors(V3(1, 0, 0), wv)).setPosition(P(zc)));
     groups.stiel.g.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: schildTex(mnr), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }))); }
@@ -54995,7 +55002,7 @@ function statT(f, i) { const b = blkF(f);
 function drawSperr() { clear('sperr'); if (!BF.length || !M) return; const f = BF[ACT], X = M.U.h / 2;
   for (const [a, b] of M.BLK) { const lo = Math.max(0, a - f.r), hi = Math.min(M.H, b + f.r), zm = (lo + hi) / 2, yT = -M.w(zm) / 2 + M.U.b;
     for (const sx of [-1, 1]) quader('sperr', sx * X - 30, sx * X + 30, yT - 45, yT + 25, lo, hi); } }
-function renderBef() { $('bar').hidden = !BF.length; if (!BF.length) return; if (ACT >= BF.length) ACT = 0; const f = BF[ACT]; AKT = f.k;
+function renderBef() { $('bar').hidden = $('befNote').hidden = !BF.length; if (!BF.length) return; if (ACT >= BF.length) ACT = 0; const f = BF[ACT]; AKT = f.k;
   $('st').innerHTML = BF.map((g, i) => BF.length < 2 ? (orgT(g) ? `<div class="set">${orgT(g)}</div>` : '') + statT(g, i)
     : i !== ACT ? `<div class="set kurz"><b>${g.l} ${fmz(g.z)} m:</b>${orgT(g)} ${blkF(g) ? '<b class="bad">Kollision</b>' : '<b class="ok">frei</b>'}</div>`
     : `<div class="set akt"><b>${g.l} ${fmz(g.z)} m:</b>${orgT(g)} ${statT(g, i)}</div>`).join('');
