@@ -92,6 +92,7 @@ button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:non
     <label class="chk" id="sonderL" hidden><input type="checkbox" id="sonder">Sonder-Rahmenflachmast 1 Ebs 04.01.06 (Ertüchtigung, Ankerbolzen 500 × 400)</label>
     <label class="f" for="mnr">Mastnummer (Schild 14.03.40/a)</label><input type="text" id="mnr" placeholder="z. B. N89-16">
     <div class="btns"><button id="vA">Ansicht</button><button id="vF">Mastfuß</button><button id="vK">Mastkopf</button></div>
+    <div id="auslInfo" class="note" hidden></div>
     <p class="note" id="befNote">Höhe = Schraubenachse der Klauen über MF. Klaue 3 Ebs 04.54.07: U100/U120 Teil 2 für Schraube M16, U140/U160 Teil 1 für M20/M22 (beide 50 breit); Schraube 9 mm (M16) bzw. 10 mm (M20) neben dem Flansch, die Nase fasst über die Flanschspitze; dort sind Binde-, Kopf- und Fuß-Bindebleche angeschweißt – Achse mindestens 25 mm vom Blech (3 Ebs 04.54.01, Am Flachmast). Doppelausleger (3 Ebs 04.54.35 h/h1): Träger 04.54.36/a (U120 1400 lg., Bl. 6x140x500), 4 Klauen 04.54.07 Teil 1 mit M20x180 in zwei Reihen 50 übereinander – Einbauhöhe mindestens 50 mm vom Blech.</p>
     <h2>Aufbau</h2>
     <div id="info"></div>
@@ -102,6 +103,679 @@ button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:non
     </details>
   </aside>
 </div>
+<script>
+(function (root) {
+  'use strict';
+  var SYS = {
+    re100: {
+      name: 'Re 100 / Re 200',
+      TS_du: 0.0235, TS_dn: 0.121,
+      HO_du: -0.0495, HO_dn: 0.1074,
+      Ld: 0.605,
+      gel: 0.110,
+      spr_mast: 0.950,
+      E_w: 0.021, E_v: 0.093,
+      E_v200: -0.006, E_v120: -0.003,
+      sh_abz: 0.0012,
+      D: { 42: 0.0636, 55: 0.0739 },
+      RH_du: 0.0405, RH_dn: -0.0717,
+      RH_off: { 42: 0.062, 55: 0.0685 },// Hakenschelle Rohrhänger über Stützrohrachse
+      RH_dx: 0.40, RH_abz: 0.0165,
+      WH_dx: 0.48, WH_abz: 0.04,
+      j_p: 0.078, j_q: { 42: 0.141, 55: 0.1235 },
+      sh_clamp: { an: 0.071, um: 0.066 },
+      str_end_um: 0.1645, str_end_an: 0.1145, str_end_an0: 0.621,
+      str_shk: 0.14,
+      alr_k: 0.005, spr_k: 0, str_k: 0,
+      akp_str: { 42: -0.021, 55: -0.040 }, akp_rh: -0.025, akp_wh: -0.015,
+      fdstr: { 42: 0.0315, 55: 0.038 },
+      zu_alr: 0.265, zu_spr: 0.120, zu_str: 0.060, zu_akp_alr: 0.085,
+      sh_delta: 1.5,
+      sh_max: 364,
+      diag: false
+    },
+    re250: {
+      name: 'Re 250',
+      TS_du: 0.1576, TS_dn: 0.0093,
+      HO_du: 0.0294, HO_dn: 0.086,
+      Ld: 0.6077,
+      gel: 0.108,
+      spr_mast: 1.030,
+      E_w: 0.0322, E_v: 0.0934,
+      sh_abz: 0.088,
+      D: { 42: 0.1289, 55: 0.1289 },
+      RH_du: 0.1005, RH_dn: -0.0902,
+      RH_off: { 42: 0.0657, 55: 0.0657 },
+      RH_dx: 0.40, RH_abz: 0.016,
+      WH_dx: 0.48, WH_abz: 0.04,
+      j_p: 0.065, j_q: { 42: 0.2579, 55: 0.2579 },
+      sh_clamp: { an: 0.175, um: 0.175 },
+      str_end_um: 0.276, str_end_an: 0.1145, str_end_an0: 0.621,
+      alr_k: 0.012, spr_k: 0.056, str_k: -0.004,
+      akp_str: { 42: 0.0284, 55: 0.0284 }, akp_rh: -0.028, akp_wh: -0.0165,
+      fdstr: { 42: 0.0395, 55: 0.0395 },
+      zu_alr: 0.169, zu_spr: 0.120, zu_str: 0.084, zu_akp_alr: 0.085,
+      sh_delta: 0, sh_max: 364,
+      diag: true,
+      dg_top_s: 0.0885, dg_top_n: 0.1405,
+      dg_bot_du: -0.1217, dg_bot_dn: 0.1807,
+      zu_diag: 0.120
+    }
+  };
+  function add(a, b, k) { if (k === undefined) k = 1; return [a[0] + k * b[0], a[1] + k * b[1]]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+  function cross(a, b) { return a[0] * b[1] - a[1] * b[0]; }
+  function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  function lineInt(P, d, Q, e) { var t = cross([Q[0] - P[0], Q[1] - P[1]], e) / cross(d, e); return add(P, d, t); }
+  var BAUART_TAB = {
+    ohne: [[4000, 'a', 5.10, 'a', 4.90], [1200, 'a', 4.90, 'a', 4.80], [700, 'a', 4.80, 'b', 4.60], [180, 'a', 4.60, 'c', 4.40]],
+    mit:  [[4000, 'b', 5.10, 'b', 4.90], [1200, 'b', 4.90, 'b', 4.80], [700, 'b', 4.80, 'b', 4.60], [300, 'b', 4.60, 'c', 3.80]]
+  };
+  function bauartAuto(R, art, festpunkt, mvk) {
+    var r = (!R || Math.abs(R) < 1e-9) ? 1e9 : Math.abs(R);
+    var tab = BAUART_TAB[festpunkt ? 'mit' : 'ohne'];
+    for (var i = 0; i < tab.length; i++) {
+      if (r > tab[i][0]) {
+        var b = art === 'an' ? tab[i][1] : tab[i][3], lim = art === 'an' ? tab[i][2] : tab[i][4];
+        if (Math.abs(mvk) > lim + 1e-9) return { bauart: 'c', grenze: lim, hochgestuft: true, regel: b };
+        return { bauart: b, grenze: lim, hochgestuft: false, regel: b };
+      }
+    }
+    return { bauart: null, grenze: null, ausserhalb: true };
+  }
+  var DURCHM = { a: { spr: 26, str: 42 }, b: { spr: 42, str: 42 }, c: { spr: 42, str: 55 } };
+  var WH_RMAX = 1200;
+  function gelenkAbstand(mt, sprWaagrecht) {
+    if (mt === 'B') return sprWaagrecht ? 0.077 : 0.220;
+    if ((mt === 'H' || mt === 'F') && sprWaagrecht) return 0.086;
+    if (mt === 'F') return 0.147;
+    return 0.141;
+  }
+  var V_SH = { re100: 52.7, re200_100: 30.4, re200_120: 34.9, re250: 43 };
+  function blatt250(R, art, festpunkt, mvk) {
+    var m = Math.abs(mvk), r = (!R || Math.abs(R) < 1e-9) ? 1e9 : Math.abs(R), sp, nr, idx;
+    if (m <= 3.60) idx = 0; else if (m <= 4.40) idx = 1; else if (m <= 5.40) idx = 2; else return { blatt: null, fehler: 'MVK > 5,40 m – außerhalb Ebs 31.00.01.' };
+    if (art === 'an') {
+      nr = ['31.01.01', '31.01.02', '31.01.03'][idx];
+      if (festpunkt) sp = 'b'; else if (idx === 1 && r <= 3500) sp = 'b'; else sp = 'a';
+      if (festpunkt && r < 700) return { blatt: 'Ebs ' + nr + '/' + sp, warn: 'Radius < 700 m mit Festpunkt nicht in Ebs 31.00.01 geregelt.' };
+    } else {
+      nr = ['31.01.06', '31.01.07', '31.01.08'][idx];
+      sp = (idx === 0 && festpunkt) ? 'b' : 'a';
+      if (r < 700) return { blatt: 'Ebs ' + nr + '/' + sp, warn: 'Umgelenkt erst ab r ≥ 700 m (Ebs 31.00.01).' };
+    }
+    return { blatt: 'Ebs ' + nr + '/' + sp };
+  }
+  var SH_NEIG = [[0, 510, 510], [20, 492, 527], [40, 475, 545], [60, 458, 563], [80, 442, 582], [100, 425, 601], [120, 409, 620], [140, null, 640], [160, null, 660], [170, null, 670]];
+  function maxShNeig(u, innen) {
+    u = Math.abs(u || 0); var col = innen ? 1 : 2;
+    for (var i = 0; i < SH_NEIG.length - 1; i++) {
+      var a = SH_NEIG[i], b = SH_NEIG[i + 1];
+      if (u <= b[0]) {
+        if (a[col] === null || b[col] === null) return a[col] === null ? null : (u === a[0] ? a[col] : null);
+        return a[col] + (b[col] - a[col]) * (u - a[0]) / (b[0] - a[0]);
+      }
+    }
+    return innen ? null : SH_NEIG[SH_NEIG.length - 1][2];
+  }
+  function geometrie(p) {
+    var K = SYS[p.sys || 're100'], r = {}, mn = p.MN / 1000, ds = p.dStr;
+    var U = [p.MVK + mn * p.USG, p.USG], O = [p.MVK + mn * (p.USG + p.EH), p.USG + p.EH];
+    var Hu = [U[0] - p.aH, U[1]], Ho = [O[0] - p.aH, O[1]];
+    var xT = p.xTS, yT = p.SH > 0 ? p.FH + p.SH : O[1], th = 0, u, n;
+    for (var it = 0; it < 80; it++) {
+      var d = [xT - Hu[0], yT - Hu[1]], rho = Math.hypot(d[0], d[1]), beta = Math.atan2(d[1], -d[0]);
+      th = beta - Math.asin(K.TS_dn / rho);
+      u = [-Math.cos(th), Math.sin(th)]; n = [Math.sin(th), Math.cos(th)];
+      if (p.SH > 0) break;
+      var yN = O[1] - ((K.HO_du - K.TS_du) * u[1] + (K.HO_dn - K.TS_dn) * n[1]);
+      if (Math.abs(yN - yT) < 1e-10) { yT = yN; break; }
+      yT = yN;
+    }
+    var TS = [xT, yT];
+    var E = add(add(TS, u, -K.TS_du), n, -K.TS_dn);
+    var hole = add(add(E, u, K.HO_du), n, K.HO_dn);
+    var Lo = add(Hu, u, K.Ld);
+    Object.assign(r, { U: U, O: O, Hu: Hu, Ho: Ho, TS: TS, E: E, hole: hole, Lo: Lo, th: th, u: u, n: n });
+    r.ALR_K = dot([E[0] - Lo[0], E[1] - Lo[1]], u) + K.alr_k;
+    var sd = [Ho[0] - hole[0], Ho[1] - hole[1]], sl = Math.hypot(sd[0], sd[1]), sdir = [sd[0] / sl, sd[1] / sl];
+    r.SPR0 = add(hole, sdir, K.gel); r.SPR1 = add(Ho, sdir, -K.spr_mast); r.sprNeig = sd[1] / sd[0];
+    r.SPR_K = sl - K.spr_mast - K.gel + K.spr_k;
+    r.SH_ist = yT - p.FH;
+    var a = p.alpha, sg = p.art === 'an' ? 1 : -1, rot = p.rot || 0;
+    function dreh(q) { return [q[0] * Math.cos(rot) - q[1] * Math.sin(rot), q[0] * Math.sin(rot) + q[1] * Math.cos(rot)]; }
+    var rS = (p.rotSH === undefined || isNaN(p.rotSH)) ? 1 : p.rotSH, rT = (p.rotSTR === undefined || isNaN(p.rotSTR)) ? 0 : p.rotSTR;
+    function drehk(q, k) { var r0 = rot; rot = rot * k; var o = dreh(q); rot = r0; return o; }
+    var w = drehk([sg * Math.cos(a), Math.sin(a)], rS), v = drehk([-sg * Math.sin(a), Math.cos(a)], rS);
+    var FD = [p.xFD, p.yFD];
+    var EF = add(add(FD, w, K.E_w), v, K.E_v + (p.re200 === 're200_120' ? (K.E_v120 || 0) : p.re200 ? (K.E_v200 || 0) : 0));
+    var Kp = add(EF, w, p.L_SH - K.sh_abz);
+    var sm = p.art === 'an' ? -p.strNeig : p.strNeig;
+    var h = Math.hypot(1, sm), us = drehk([1 / h, sm / h], rT), ns = [-us[1], us[0]];
+    var Sp = add(Kp, ns, K.D[ds]);
+    var J = lineInt(Sp, us, add(E, n, -K.j_p), u);
+    var S1 = add(J, us, -K.j_q[ds]);
+    Object.assign(r, { FD: FD, EF: EF, K: Kp, w: w, v: v, us: us, ns: ns, J: J, S1: S1 });
+    var RHx = p.xFD + sg * K.RH_dx;
+    var RHs = add(Sp, us, (RHx - Sp[0]) / us[0]);
+    var RHb = add(RHs, ns, K.RH_off[ds]), RHt = add(add(E, u, K.RH_du), n, K.RH_dn);
+    r.RH_L = dist(RHb, RHt) - K.RH_abz; r.RHs = RHs; r.RHb = RHb; r.RHt = RHt;
+    var WB = add(FD, v, K.E_v), WT = null, Lw = null;
+    for (var L = 0.60; L <= 1.2001; L += 0.05) {
+      var ld = L - K.WH_abz, q = [Sp[0] - WB[0], Sp[1] - WB[1]], b = dot(q, us), cc = dot(q, q) - ld * ld, disc = b * b - cc;
+      if (disc < 0) continue;
+      var P1 = add(Sp, us, -b + Math.sqrt(disc)), P2 = add(Sp, us, -b - Math.sqrt(disc));
+      var P = (sg * P1[0] < sg * P2[0]) ? P1 : P2;
+      WT = P; Lw = Math.round(L * 100) / 100;
+      if (Math.abs(P[0] - WB[0]) >= K.WH_dx) break;
+    }
+    r.WH_L = Lw; r.WHt = WT; r.WHb = WB;
+    var clampSH = add(Kp, us, sg * K.sh_clamp[p.art]);
+    var far = p.art === 'um' ? add(Kp, us, -K.str_end_um) : (p.ohneWH ? (K.str_shk !== undefined ? add(clampSH, us, -(p.L_SH - K.str_shk - K.zu_str - K.str_k)) : add(Kp, us, -K.str_end_an0)) : add(WT, us, -K.str_end_an));
+    far = add(Sp, us, dot([far[0] - Sp[0], far[1] - Sp[1]], us));
+    r.S0 = far; r.clampSH = clampSH;
+    r.STR_K = dot([S1[0] - far[0], S1[1] - far[1]], us) + K.str_k;
+    function akp(P) { return dot([S1[0] - P[0], S1[1] - P[1]], us); }
+    r.AKP_SH = akp(clampSH); r.AKP_RH = akp(RHs) + K.akp_rh; r.AKP_WH = akp(WT) + K.akp_wh;
+    r.AKP_STR_K = dot([J[0] - Lo[0], J[1] - Lo[1]], u) + K.akp_str[ds];
+    r.FD_STR = Sp[1] + us[1] / us[0] * (FD[0] - Sp[0]) - FD[1] - K.fdstr[ds];
+    r.Sp = Sp;
+    if (K.diag && p.art === 'um') {
+      var sn = [-sdir[1], sdir[0]]; if (sn[1] < 0) sn = [-sn[0], -sn[1]];
+      var Dt = add(add(r.SPR1, sdir, -K.dg_top_s), sn, -K.dg_top_n);
+      var Jf = add(Lo, u, r.AKP_STR_K);
+      var Db = add(add(Jf, u, K.dg_bot_du), n, K.dg_bot_dn);
+      r.DG_K = dist(Dt, Db); r.DGt = Dt; r.DGb = Db;
+    }
+    return r;
+  }
+  function berechne(e) {
+    var sys = e.system === 're250' ? 're250' : 're100', K = SYS[sys];
+    var msg = [], s = e.MVK >= 0 ? 1 : -1, MVK = Math.abs(e.MVK);
+    var psi = Math.atan2(e.UEH || 0, 1500);
+    function welt(bRel, hh) {
+      var bw = -bRel * s;
+      var X = bw * Math.cos(psi) + hh * Math.sin(psi), Y = hh * Math.cos(psi) - bw * Math.sin(psi);
+      return [X * s, Y];
+    }
+    if (e.niedrig && !e._inner) return niedrig(e);
+    if (e.versetzt && !e._inner) return versetzt(e);
+    if (e.hochgezogen) return hochgezogen(e, K, s, MVK, welt, msg);
+    var aHauto = (e.aH === undefined || e.aH === null || e.aH === '' || e.aH === 'auto' || (typeof e.aH === 'number' && isNaN(e.aH)));
+    if ((e.MT === 'B' || e.MT === 'F') && !e.sprWaagrecht && !e._bChk && aHauto && +e.SH < 1.6 - 1e-9) {
+      var rB = berechne(Object.assign({}, e, { _bChk: true }));
+      if (Math.abs(rB.geo.sprNeig) < 0.03) {
+        var rB2 = berechne(Object.assign({}, e, { _bChk: true, aH: e.MT === 'B' ? 0.077 : 0.086 }));
+        rB2.msg.push(['info', e.MT + '-Mast mit niedriger Systemhöhe und fast waagrechtem Spitzenrohr: Gelenkabstand ' + (e.MT === 'B' ? '0,077' : '0,086') + ' m (wie in den Vergleichsrechnungen).']);
+        return rB2;
+      }
+      return rB;
+    }
+    var fd = welt(e.BF, e.FH);
+    var xTS = (e.BT === null || e.BT === undefined || e.BT === '' || isNaN(e.BT)) ? fd[0] : welt(e.BT, e.FH)[0];
+    var H = null, alpha, art;
+    if (e.seitenzugModus === 'nachbarn') {
+      var xs = -e.BF, x1 = -e.bf1, x2 = -e.bf2;
+      H = e.T * ((x1 - xs) / e.a1 + (x2 - xs) / e.a2);
+      if (e.R && Math.abs(e.R) > 0) H += e.T * (e.a1 + e.a2) / (2 * Math.abs(e.R)) * (Math.sign(e.R) === s ? 1 : -1);
+    } else if (e.seitenzugModus === 'direkt') H = e.H;
+    var tanCD, gekappt = false;
+    if (e.seitenzugModus === 'neigung') {
+      art = e.artManuell || 'um';
+      tanCD = (+e.shNeig || 0) / 1000;
+    } else {
+      art = H >= 0 ? 'um' : 'an';
+      if (e.artVorgabe === 'an' || e.artVorgabe === 'um') {
+        if (e.artVorgabe !== art) msg.push(['warn', 'Ausleger ' + (e.artVorgabe === 'an' ? 'angelenkt' : 'umgelenkt') + ' vorgegeben, der Seitenzug (' + Math.round(H) + ' N) ergibt aber ' + (art === 'an' ? 'angelenkt' : 'umgelenkt') + ' – Seitenhalter wäre auf Druck (Ebs 30.01.01: Seitenhalter stets auf Zug).']);
+        art = e.artVorgabe;
+      }
+      if (Math.abs(H) < 1) { H = H >= 0 ? 1 : -1; msg.push(['fehler', 'Seitenzug nahe 0 N – Seitenhalter muss stets auf Zug eingebaut werden. Neigung unbestimmt.']); }
+      tanCD = e.V / Math.abs(H);
+      if (tanCD * 1000 > K.sh_max) { tanCD = K.sh_max / 1000; gekappt = true; }
+    }
+    alpha = Math.atan(tanCD) - K.sh_delta * Math.PI / 180;
+    var bauart, dm, LSH, zeichnung;
+    if (sys === 're100') {
+      var ba = bauartAuto(e.R, art, e.festpunkt, MVK);
+      bauart = e.bauart && e.bauart !== 'auto' ? e.bauart : ba.bauart;
+      if (!bauart) { bauart = 'c'; msg.push(['fehler', 'Radius außerhalb des Anwendungsbereichs von Ebs 30.00.01.']); }
+      if ((!e.bauart || e.bauart === 'auto') && ba.hochgestuft) msg.push(['warn', 'MVK ' + MVK.toFixed(2) + ' m > ' + ba.grenze.toFixed(2) + ' m (Grenze Bauart ' + ba.regel + ', Ebs 30.00.01) – Bauart c gewählt. Einsatzgrenze prüfen.']);
+      dm = DURCHM[bauart];
+      LSH = (e.LSH && e.LSH !== 'auto') ? +e.LSH : (Math.abs(e.BF) < 0.395 ? 1.05 : 0.875);
+      zeichnung = (e.gebogen ? 'Ebs 30.01.02/' : 'Ebs 30.01.01/') + bauart;
+      if (e.gebogen) LSH = 1.39;
+    } else {
+      bauart = 'a';
+      dm = { spr: 55, str: 55, diag: 26 };
+      LSH = (e.LSH && e.LSH !== 'auto') ? +e.LSH : 1.05;
+      var bl = blatt250(e.R, art, e.festpunkt, MVK);
+      zeichnung = bl.blatt || '–';
+      if (bl.fehler) msg.push(['fehler', bl.fehler]);
+      if (bl.warn) msg.push(['warn', bl.warn]);
+      if (art === 'an') msg.push(['warn', 'Re 250 angelenkt (Ebs 31.01.01–03): Geometrie sinngemäß aus dem umgelenkten Ausleger übertragen, noch nicht gegen Vergleichsrechnung geprüft – Maße vor Fertigung kontrollieren.']);
+      else msg.push(['info', 'Re 250 umgelenkt: abgeglichen an einem Vergleichsausleger (90-6, Ebs 31.01.08/a).']);
+    }
+    var w0 = welt(0, e.FH), w1 = welt(-1, e.FH), rotK = Math.atan2(w1[1] - w0[1], w1[0] - w0[0]);
+    var aH = (e.aH === undefined || e.aH === null || e.aH === '' || e.aH === 'auto' || isNaN(e.aH)) ? gelenkAbstand(e.MT || 'G', !!e.sprWaagrecht) : +e.aH;
+    var ohneWH = !e.gebogen && (e.windsicherung === false || e.windsicherung === 'nein' || ((e.windsicherung === undefined || e.windsicherung === 'auto' || e.windsicherung === '') && e.R && Math.abs(e.R) <= WH_RMAX));
+    function geoMit(usg) {
+      return geometrie({ sys: sys, FH: fd[1], yFD: fd[1], SH: e.sprWaagrecht ? -1 : e.SH, xFD: fd[0], xTS: xTS, MVK: MVK, MN: e.MN, USG: usg, EH: e.EH, ohneWH: ohneWH,
+        rotSH: e.rotSH, rotSTR: e.rotSTR, re200: /^re200/.test(e.kw || '') ? e.kw : false, aH: aH, art: art, alpha: alpha, rot: (e.neigBezug === 'waagrecht') ? 0 : rotK * (+e.ROTF || 1), strNeig: e.strNeig / 1000, L_SH: LSH, dStr: dm.str });
+    }
+    var usgEff = +e.USG, g = geoMit(usgEff);
+    var shZiel = e.sprWaagrecht && +e.shZiel > 0 ? +e.shZiel : 0;
+    if (shZiel) {
+      for (var itz = 0; itz < 6 && Math.abs(shZiel - g.SH_ist) > 1e-5; itz++) { usgEff += shZiel - g.SH_ist; g = geoMit(usgEff); }
+      msg.push(['info', 'Spitzenrohr waagrecht mit Systemhöhe ' + shZiel.toFixed(2).replace('.', ',') + ' m: unteres Schwenkgelenk auf ' + usgEff.toFixed(3).replace('.', ',') + ' m (' + ((usgEff - e.USG) >= 0 ? '+' : '−') + Math.abs((usgEff - e.USG) * 1000).toFixed(0) + ' mm gegenüber Eingabe), oberes entsprechend.']);
+    }
+    if (e.gebogen) gebogenGeo(g, art, Math.atan(tanCD), e.strNeig / 1000, dm.str);
+    var shNeig = tanCD * 1000;
+    if (gekappt) msg.push(['info', 'Seitenhalterneigung auf 36,4 % (20°) begrenzt.']);
+    if (shNeig < 0) msg.push(['warn', 'Seitenhalterneigung negativ – Seitenhalter fällt zum Fahrdraht (Druck nach oben). Anordnung prüfen.']);
+    var strMin = sys === 're100' ? 20 : 0;
+    if (e.strNeig < strMin || e.strNeig > 150) msg.push(['warn', 'Stützrohrneigung ' + e.strNeig + ' mm/m außerhalb ' + strMin + '…150 mm/m (Ebs 02.05.45 Bl. ' + (sys === 're100' ? '1' : '2') + ').']);
+    var innen = e.R && Math.abs(e.R) > 0 ? (Math.sign(e.R) === s ? (art === 'an') : (art === 'um')) : false;
+    var mx = maxShNeig(e.UEH, innen);
+    if (mx === null) msg.push(['warn', 'Bei Überhöhung > 120 mm Seitenhalter nur bogenaußen (Ebs 02.05.45).']);
+    else if (Math.abs(shNeig) > mx) msg.push(['fehler', 'Seitenhalterneigung ' + shNeig.toFixed(0) + ' mm/m > zulässig ' + mx.toFixed(0) + ' mm/m (Ebs 02.05.45, ' + (innen ? 'bogeninnen' : 'bogenaußen/Gerade') + ').']);
+    var shIst = g.SH_ist;
+    var shMin = sys === 're100' ? 1.30 : 1.10;
+    if (shIst < shMin - 1e-3 || shIst > (e.gebogen ? 2.30 : 1.80) + 0.06) msg.push(['warn', 'Systemhöhe ' + shIst.toFixed(3) + ' m außerhalb ' + shMin.toFixed(2).replace('.', ',') + '…1,80 m.']);
+    if (sys === 're100') {
+      var sbaMin = MVK <= 3.80 ? 1.510 : 1.890, sbaMax = MVK <= 3.80 ? 2.010 : 2.390;
+      if (e.EH < sbaMin - 1e-6 || e.EH > sbaMax + 1e-6) msg.push(['warn', 'Befestigungsabstand Sba ' + e.EH.toFixed(3).replace('.', ',') + ' m außerhalb ' + sbaMin.toFixed(3).replace('.', ',') + '…' + sbaMax.toFixed(3).replace('.', ',') + ' m für MVK ' + (MVK <= 3.80 ? '≤' : '>') + ' 3,80 m (Ebs 30.01.01).']);
+    }
+    var anhub = sys === 're100' ? 0.25 : 0.225;
+    if (e.gebogen) msg.push(['info', 'Ebs 30.01.02: gebogener Seitenhalter 1390 mm unter dem Stützrohr, ohne Windsicherung' + (art === 'um' ? ' (umgelenkt: Pos. 61/62 entfallen)' : '') + '. Systemhöhe bis 2,30 m bei Parallelfeldern/Weichen zulässig.']);
+    if (g.FD_STR < anhub) msg.push(['warn', 'Abstand Fahrdraht – Stützrohr nur ' + (g.FD_STR * 100).toFixed(1) + ' cm: Anhubraum (≥ ' + (anhub * 1000) + ' mm, Ebs 02.05.45) prüfen.']);
+    if (Math.abs(g.sprNeig) > 0.001 && !e.sprWaagrecht) msg.push(['info', 'Systemhöhe ' + e.SH.toFixed(2).replace('.', ',') + ' m eingehalten – Spitzenrohr ' + (g.sprNeig > 0 ? 'steigt' : 'fällt') + ' zum Mast mit ' + Math.abs(g.sprNeig * 1000).toFixed(0) + ' mm/m.']);
+    if (e.seitenzugModus === 'neigung') msg.push(['info', 'Seitenhalterneigung vorgegeben – ' + (art === 'an' ? 'angelenkt' : 'umgelenkt') + '.']);
+    else msg.push(['info', 'Seitenhalterneigung = V / Seitenzug = ' + (+e.V).toFixed(1).replace('.', ',') + ' N / ' + Math.abs(H).toFixed(0) + ' N. V hängt von Kettenwerk und Fahrdraht-Höhenunterschieden ab – bei Höhenwechsel SH-Neigung aus der Stützpunktberechnung vorgeben.']);
+    var rohre = [
+      { name: 'Auslegerrohr', d: 70, schnitt: g.ALR_K + K.zu_alr, kontroll: g.ALR_K, akp: null },
+      { name: 'Spitzenrohr', d: dm.spr, schnitt: g.SPR_K + K.zu_spr, kontroll: g.SPR_K, akp: null },
+      { name: 'Stützrohr', d: dm.str, schnitt: g.STR_K + K.zu_str, kontroll: g.STR_K, akp: g.AKP_STR_K + K.zu_akp_alr, akpK: g.AKP_STR_K, key: 'STR' }
+    ];
+    if (g.DG_K !== undefined) rohre.push({ name: 'Diagonalrohr', d: dm.diag, schnitt: g.DG_K + K.zu_diag, kontroll: g.DG_K, akp: g.AKP_STR_K, akpK: g.AKP_STR_K, key: 'DG' });
+    rohre.push({ name: 'Seitenhalter', d: null, schnitt: LSH, kontroll: null, akp: g.AKP_SH, akpK: g.AKP_SH, key: 'SH' });
+    if (e.gebogen) rohre[rohre.length - 1].name = 'Seitenhalter gebogen';
+    else if (ohneWH) msg.push(['info', 'Ohne Windsicherung' + (e.R && Math.abs(e.R) <= WH_RMAX && e.windsicherung !== false && e.windsicherung !== 'nein' ? ' (Bogen R = ' + Math.abs(e.R).toFixed(0) + ' m ≤ ' + WH_RMAX + ' m)' : '') + ': Stützrohr endet ' + (art === 'an' ? (K.str_shk !== undefined ? (K.str_shk * 1000).toFixed(0) + ' mm vor dem Fahrdraht (Seitenhalterklemme + ' + ((LSH - K.str_shk) * 1000).toFixed(0) + ' mm)' : (K.str_end_an0 * 1000).toFixed(0) + ' mm hinter dem Seitenhalterpunkt') : 'wie umgelenkt üblich') + '.']);
+    else rohre.push({ name: 'Windsicherung', d: null, schnitt: g.WH_L, kontroll: null, akp: g.AKP_WH, akpK: g.AKP_WH, key: 'WH' });
+    rohre.push({ name: sys === 're250' ? 'Y-Seil-Hänger (Rohrhänger)' : 'Rohrhänger', d: null, schnitt: g.RH_L, kontroll: null, akp: g.AKP_RH, akpK: g.AKP_RH, key: 'RH' });
+    rohre[0].key = 'ALR'; rohre[1].key = 'SPR';
+    return {
+      system: sys, systemName: K.name, art: art, bauart: bauart, zeichnung: zeichnung, LSH: LSH, H: H, shNeig: shNeig,
+      SH_ist: shIst, FD_STR: g.FD_STR, dSpr: dm.spr, dStr: dm.str, th: g.th * 180 / Math.PI, mast: s,
+      rohre: rohre, geo: g, msg: msg, aH: aH, alphaRohr: alpha * 180 / Math.PI
+    };
+  }
+  var VERS_TAB = [[4000, 'a', 5.30, 'a', 5.20], [1200, 'a', 5.00, 'a', 4.90], [700, 'a', 5.10, 'a', 4.90], [180, 'a', 5.10, 'b', 4.90]];
+  var VERS = { dALR: 0.059, dSPR: -0.107, iso: 0.520, endUm: 0.15, akpSTR: 0.469, dgAn: 0.088, dgUm: -0.082, dgA: 0.530, dgL: -0.370,
+               kALR1: 0.169, kALR2: 0.265, kSPR: 0.120, kSTR1: 0.105, kSTR2: 0.045, kDG: 0.100, kAKP: 0.084,
+               defALR: 1.45, defSPR: 0.71, defSTR: 0.15 };
+  function versetzt(e) {
+    var K = SYS.re100, rr = Math.abs(e.R || 0) || 1e9;
+    var r0 = berechne(Object.assign({}, e, { _inner: true, versetzt: false, bauart: 'b' }));
+    var art = r0.art, b02 = null, mvkMax = null;
+    for (var i = 0; i < VERS_TAB.length; i++) if (rr > VERS_TAB[i][0]) { b02 = art === 'an' ? VERS_TAB[i][1] : VERS_TAB[i][3]; mvkMax = art === 'an' ? VERS_TAB[i][2] : VERS_TAB[i][4]; break; }
+    if (e.bauart === 'a' || e.bauart === 'b') b02 = e.bauart;
+    b02 = b02 || 'a';
+    var r = berechne(Object.assign({}, e, { _inner: true, versetzt: false, bauart: b02 === 'b' ? 'c' : 'b' }));
+    var g = r.geo, by = {}; r.rohre.forEach(function (x) { by[x.key] = x; });
+    var mitWH = !!by.WH, LSH = r.LSH, akpSH = by.SH.akp;
+    var endAn = 1.43 + 0.92 * (LSH - 0.65) - (mitWH ? 0 : 0.91);
+    var sumSTR = akpSH + (art === 'um' ? VERS.endUm : endAn) - VERS.iso;
+    var sumALR = by.ALR.schnitt + VERS.dALR, sumSPR = by.SPR.schnitt + VERS.dSPR;
+    var vor = function (v, d) { return (v === null || v === undefined || v === '' || isNaN(v)) ? null : +v; };
+    var aK = vor(e.isoALR), sK = vor(e.isoSPR), t1 = vor(e.isoSTR);
+    var richt = aK === null || sK === null || t1 === null;
+    if (aK === null) aK = VERS.defALR; if (sK === null) sK = VERS.defSPR; if (t1 === null) t1 = VERS.defSTR;
+    var ALR1 = sumALR - aK, SPR1 = sumSPR - sK, STR2 = sumSTR - t1;
+    var akpSTR = by.STR.akp + VERS.akpSTR, akpDG = akpSTR + (art === 'an' ? VERS.dgAn : VERS.dgUm);
+    var PDG = add(g.Lo, g.u, akpDG - VERS.dgA), LDG = dist(PDG, g.Ho) + VERS.dgL;
+    g.versetzt = true; g.PDG = PDG;
+    g.isoALR = add(g.E, g.u, -aK - 0.12); g.isoSTR = add(g.S1, g.us, -t1);
+    var dS = r.dSpr, dmStr = b02 === 'b' ? 55 : 42;
+    var rohre = [
+      { name: 'Auslegerrohr (Mastseite)', d: 70, schnitt: ALR1, kontroll: ALR1 - VERS.kALR1, akp: null, key: 'ALR' },
+      { name: 'Auslegerrohr (Kopfstück)', d: 70, schnitt: aK, kontroll: aK - VERS.kALR2, akp: null, key: 'ALR2' },
+      { name: 'Spitzenrohr (Mastseite)', d: 55, schnitt: SPR1, kontroll: SPR1 - VERS.kSPR, akp: null, key: 'SPR' },
+      { name: 'Spitzenrohr (Kopfstück)', d: 55, schnitt: sK, kontroll: sK - VERS.kSPR, akp: null, key: 'SPR2' },
+      { name: 'Stützrohr (am Auslegerrohr)', d: dmStr, schnitt: t1, kontroll: t1 - VERS.kSTR1, akp: akpSTR, akpK: akpSTR - VERS.kAKP, key: 'STR' },
+      { name: 'Stützrohr (Fahrdrahtseite)', d: dmStr, schnitt: STR2, kontroll: STR2 - VERS.kSTR2, akp: null, key: 'STR2' },
+      { name: 'Diagonalrohr', d: 42, schnitt: LDG, kontroll: LDG - VERS.kDG, akp: akpDG, akpK: akpDG - VERS.kAKP, key: 'DG' }
+    ];
+    r.rohre.forEach(function (x) { if (x.key === 'SH' || x.key === 'WH' || x.key === 'RH') rohre.push(x); });
+    var msg = r.msg.filter(function (x) { return !/Stützrohr endet/.test(x[1]); });
+    msg.unshift(['info', 'Ebs 30.02.01/' + b02 + ' (versetzte Isolation): Rohrsummen, Anklemmpunkte und Diagonale nach 62 Vergleichsauslegern (±1–2 cm). Isolatoren ' + (richt ? 'teils mit Richtwerten (Kopfstück Auslegerrohr ' + VERS.defALR.toFixed(2).replace('.', ',') + ' m, Spitzenrohr ' + VERS.defSPR.toFixed(2).replace('.', ',') + ' m, Stützrohrstück ' + VERS.defSTR.toFixed(2).replace('.', ',') + ' m) – Lage nach Planung eintragen.' : 'nach Eingabe.')]);
+    if (STR2 < 0.3) msg.unshift(['fehler', 'Stützrohr-Stück auf Fahrdrahtseite nur ' + STR2.toFixed(3).replace('.', ',') + ' m – Isolator im Stützrohr zu weit außen.']);
+    if (ALR1 < 0.5 || SPR1 < 0.3) msg.unshift(['fehler', 'Isolator im Ausleger- oder Spitzenrohr zu weit mastseitig – Kopfstück kürzer wählen.']);
+    var mvk = Math.abs(+e.MVK || 0);
+    if (mvk > mvkMax + 1e-9) msg.unshift(['warn', 'MVK ' + mvk.toFixed(2).replace('.', ',') + ' m > ' + mvkMax.toFixed(2).replace('.', ',') + ' m – Ebs 30.02.01/' + b02 + ' nur bis MVK ' + mvkMax.toFixed(2).replace('.', ',') + ' m.']);
+    if ((art === 'um' && mvk < 2.5) || (art === 'an' && mvk < 3.4)) msg.unshift(['warn', 'Mindest-MVK nach Ebs 30.02.01: umgelenkt ≥ 2,50 m, angelenkt ≥ 3,40 m.']);
+    return Object.assign({}, r, { rohre: rohre, msg: msg, zeichnung: 'Ebs 30.02.01/' + b02, bauart: b02, geo: g, dSpr: 55, dStr: dmStr });
+  }
+  var NIEDRIG_TAB = [[4000, 'a', 5.10, 'a', 4.90], [1200, 'a', 4.90, 'a', 4.80], [700, 'a', 4.80, 'a', 4.60], [180, 'a', 4.50, 'b', 3.80]];
+  var NVERS_TAB = [[4000, 'a', 5.50, 'a', 5.40], [1200, 'a', 5.20, 'a', 5.10], [700, 'a', 5.30, 'a', 5.10], [180, 'a', 5.10, 'b', 4.90]];
+  var NIEDRIG_DM = { a: 'b', b: 'c' };
+  function niedrig(e) {
+    var K = SYS.re100, SHr = +e.SH, vs = !!e.versetzt, blatt = vs ? '30.04.01' : '30.03.01';
+    var BH = +e.BH > 0 ? +e.BH : (vs || SHr > 0.6 ? 1.80 : 1.00);
+    var TAB = vs ? NVERS_TAB : NIEDRIG_TAB, b03 = null, mvkMax = null, r, e1;
+    var waag = !!e.sprWaagrecht, basis = { niedrig: false, SH: BH, sprWaagrecht: waag, shZiel: waag ? BH : null };
+    if (vs) {
+      e1 = Object.assign({}, e, basis, { rotSH: (e.rotSH === undefined ? 0 : e.rotSH) });
+      r = versetzt(e1);
+    } else {
+      var r0 = berechne(Object.assign({}, e, basis, { _inner: true, bauart: 'b' }));
+      var rr0 = Math.abs(e.R || 0) || 1e9;
+      for (var i0 = 0; i0 < TAB.length; i0++) if (rr0 > TAB[i0][0]) { b03 = r0.art === 'an' ? TAB[i0][1] : TAB[i0][3]; break; }
+      if (e.bauart === 'a' || e.bauart === 'b') b03 = e.bauart;
+      e1 = Object.assign({}, e, basis, { _inner: true, bauart: NIEDRIG_DM[b03 || 'a'], rotSH: (e.rotSH === undefined ? 0 : e.rotSH) });
+      r = berechne(e1);
+      var aAuto = (e.aH === undefined || e.aH === null || e.aH === '' || e.aH === 'auto' || isNaN(e.aH));
+      if (aAuto && (e.MT === 'F' || e.MT === 'H') && Math.abs(r.geo.sprNeig) < 0.05) { e1.aH = 0.086; r = berechne(e1); }
+    }
+    var art = r.art, rr = Math.abs(e.R || 0) || 1e9;
+    b03 = null;
+    for (var i = 0; i < TAB.length; i++) if (rr > TAB[i][0]) { b03 = art === 'an' ? TAB[i][1] : TAB[i][3]; mvkMax = art === 'an' ? TAB[i][2] : TAB[i][4]; break; }
+    if (e.bauart === 'a' || e.bauart === 'b') b03 = e.bauart;
+    if (vs) b03 = r.bauart;
+    var g = r.geo, ds = r.dStr, us = g.us;
+    var by = {}; r.rohre.forEach(function (x) { by[x.key] = x; });
+    if (!vs) {
+      var mitWH = !!by.WH, b = Math.abs(e.BF || 0), akpSH = by.SH.akp;
+      var dRH = r.art === 'um' ? (b >= 0.35 ? -0.57 : (b >= 0.15 ? -0.75 : -0.88)) : (b >= 0.35 ? 1.33 : 1.50);
+      var rhAkp = akpSH + dRH, strL = r.art === 'um' ? akpSH + 0.16 : rhAkp + (mitWH ? 0.31 : 0.20);
+      by.STR.schnitt = strL; by.STR.kontroll = strL - K.zu_str;
+      var RHs = add(g.S1, us, -(rhAkp - K.akp_rh)), RHb = add(RHs, g.ns, K.RH_off[ds]);
+      by.RH.schnitt = dist(RHb, g.RHt) - K.RH_abz; by.RH.akp = rhAkp; by.RH.akpK = rhAkp; g.RHs = RHs; g.RHb = RHb;
+      g.S0 = add(g.S1, us, -(strL - K.zu_str - K.str_k));
+    } else if (art === 'an') {
+      var bA = Math.abs(e.BF || 0), rhA = by.SH.akp + (bA >= 0.35 ? 1.33 : 1.50), endA = rhA + (by.WH ? 0.31 : 0.20);
+      var RHs2 = add(g.S1, us, -(rhA - K.akp_rh)), RHb2 = add(RHs2, g.ns, K.RH_off[ds]);
+      if (by.RH) { by.RH.schnitt = dist(RHb2, g.RHt) - K.RH_abz; by.RH.akp = rhA; by.RH.akpK = rhA; g.RHs = RHs2; g.RHb = RHb2; }
+      by.STR2.schnitt = endA - by.STR.schnitt - VERS.iso; by.STR2.kontroll = by.STR2.schnitt - VERS.kSTR2;
+      g.S0 = add(g.S1, us, -(endA - K.zu_str - K.str_k));
+    }
+    var TSr = [g.TS[0], g.FD[1] + SHr], yAt = function (x) { return TSr[1] + 0.13 + 0.077 * Math.abs(x - TSr[0]); };
+    var lo = 0, hi = 1, Q = function (t) { return add(g.Lo, [g.E[0] - g.Lo[0], g.E[1] - g.Lo[1]], t); };
+    for (var it = 0; it < 60; it++) { var m = (lo + hi) / 2, q = Q(m); if (q[1] - yAt(q[0]) > 0) hi = m; else lo = m; }
+    var P = Q((lo + hi) / 2), Lts = dist(P, TSr) + (r.art === 'an' ? -0.026 : -0.146), AKPts = dist(P, g.Lo) + (vs ? 0.572 : 0.117);
+    g.TSreal = TSr; g.TSP = P; g.niedrig = true;
+    var rohre = r.rohre.slice();
+    rohre.push({ name: 'TS-Seitenhalter', d: 42, schnitt: Lts, kontroll: null, akp: AKPts, akpK: AKPts, key: 'TSH' });
+    var msg = r.msg.filter(function (x) { return !/^Systemhöhe |Stützrohr endet|^Ebs 30\.02\.01|Mindest-MVK|nur bis MVK/.test(x[1]); });
+    var f2 = function (v) { return v.toFixed(2).replace('.', ','); };
+    msg.unshift(['info', 'Ebs ' + blatt + '/' + (b03 || 'a') + ': Ausleger mit Bauhöhe BH ' + f2(BH) + ' m gebaut, Tragseil am TS-Seitenhalter auf SH ' + f2(SHr) + ' m. ' + (vs ? 'Rohrstücke wie Ebs 30.02.01 (Isolatorlage nach Planung)' : 'Rohrhänger und Stützrohr nach Vergleichsrechnungen') + ', TS-Seitenhalter Richtwert (±5 cm).']);
+    var shMin = vs ? 0.60 : 0.30;
+    if (SHr < shMin - 1e-6 || SHr > 1.30 + 1e-6) msg.unshift(['warn', 'Systemhöhe ' + f2(SHr) + ' m außerhalb ' + f2(shMin) + ' … 1,30 m (Ebs ' + blatt + ').']);
+    if (!mvkMax) msg.unshift(['fehler', 'Radius außerhalb des Anwendungsbereichs von Ebs ' + blatt + ' (r > 180 m).']);
+    else if (MVKabs(e) > mvkMax + 1e-9) msg.unshift(['warn', 'MVK ' + f2(MVKabs(e)) + ' m > ' + f2(mvkMax) + ' m – Ebs ' + blatt + '/' + b03 + ' nur bis MVK ' + f2(mvkMax) + ' m einsetzbar.']);
+    if (vs && ((art === 'um' && MVKabs(e) < 2.5) || (art === 'an' && MVKabs(e) < 3.4))) msg.unshift(['warn', 'Mindest-MVK nach Ebs 30.04.01: umgelenkt ≥ 2,50 m, angelenkt ≥ 3,40 m.']);
+    return Object.assign({}, r, { rohre: rohre, msg: msg, zeichnung: 'Ebs ' + blatt + '/' + (b03 || 'a'), bauart: b03 || 'a', SH_ist: SHr, BH: BH, geo: g, aH: e1.aH === 0.086 ? 0.086 : r.aH });
+  }
+  function MVKabs(e) { return Math.abs(+e.MVK || 0); }
+  var GB = { an: [1.4304, 0.0631], um: [1.4196, 0.0687], ea: -0.2802, eu: 0.1711, ca: 0.0636, cu: 0.0711, rdx: 0.399 };
+  function gebogenGeo(g, art, aCD, strNeig, ds) {
+    var K = SYS.re100, sg = art === 'an' ? 1 : -1, L = GB[art];
+    var w = [sg * Math.cos(aCD), Math.sin(aCD)], v = [-sg * Math.sin(aCD), Math.cos(aCD)];
+    var Kp = add(add(g.FD, w, L[0]), v, L[1]);
+    var sm = art === 'an' ? -strNeig : strNeig, h = Math.hypot(1, sm), us = [1 / h, sm / h], ns = [-us[1], us[0]];
+    var Sp = add(Kp, ns, K.D[ds]);
+    var J = lineInt(Sp, us, add(g.E, g.n, -K.j_p), g.u), S1 = add(J, us, -K.j_q[ds]);
+    var tK = dot([Kp[0] - Sp[0], Kp[1] - Sp[1]], us);
+    var far = art === 'an' ? add(Sp, us, (g.FD[0] - Sp[0]) / us[0] - GB.ea) : add(Sp, us, tK - GB.eu);
+    var cl = add(Sp, us, tK + sg * (art === 'an' ? GB.ca : GB.cu));
+    var RHs = add(Sp, us, (g.FD[0] + sg * GB.rdx - Sp[0]) / us[0]), RHb = add(RHs, ns, K.RH_off[ds]), RHt = add(add(g.E, g.u, K.RH_du), g.n, K.RH_dn);
+    function akp(P) { return dot([S1[0] - P[0], S1[1] - P[1]], us); }
+    Object.assign(g, { K: Kp, EF: g.FD, us: us, ns: ns, Sp: Sp, J: J, S1: S1, S0: far, clampSH: cl, RHs: RHs, RHb: RHb, RHt: RHt, gebogen: true,
+      STR_K: dot([S1[0] - far[0], S1[1] - far[1]], us), AKP_SH: akp(cl), AKP_RH: akp(RHs) + K.akp_rh,
+      RH_L: dist(RHb, RHt) - K.RH_abz, AKP_STR_K: dot([J[0] - g.Lo[0], J[1] - g.Lo[1]], g.u) + K.akp_str[ds],
+      FD_STR: Sp[1] + us[1] / us[0] * (g.FD[0] - Sp[0]) - g.FD[1] - K.fdstr[ds], WH_L: null, AKP_WH: null });
+    var pts = []; for (var i = 0; i <= 12; i++) { var t = i / 12, q = add(add(g.FD, w, L[0] * t), v, 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.6) / 2) * (1 - t) + L[1] * t); pts.push(q); }
+    g.bogen = pts;
+  }
+  var HZ = { sl: 0.10, c: 0.0702, jp: 0.0875, jq: 0.140, o: 0.1336, akp: -0.028, rd: 0.1311, roff: 0.062, rdu: 0.0405, rdn: -0.0717, rabz: 0.0158, rakp: -0.0664, fdstr: 0.04 };
+  var HZ_TAB = {
+    hoch: [[4000, 'a', 5.10, 'b', 4.25], [1200, 'a', 4.90, 'b', 4.25], [500, 'a', 4.80, 'b', 4.25]],
+    niedrig: [[4000, 'a', 5.10, 'a', 4.00], [1200, 'a', 4.90, 'a', 4.00], [700, 'a', 4.80, 'a', 3.80]] };
+  function hochgezogen(e, K, s, MVK, welt, msg) {
+    var h = (e.anhub === undefined || e.anhub === null || isNaN(e.anhub)) ? 0.5 : +e.anhub;
+    var FHh = e.FH + h, fd = welt(e.BF, FHh);
+    var xTS = (e.BT === null || e.BT === undefined || e.BT === '' || isNaN(e.BT)) ? fd[0] : welt(e.BT, FHh)[0];
+    fd = [fd[0], fd[1] + Math.abs(e.UEH || 0) / 2000];
+    var aH = (e.aH === undefined || e.aH === null || e.aH === '' || e.aH === 'auto' || isNaN(e.aH)) ? gelenkAbstand(e.MT || 'G', !!e.sprWaagrecht) : +e.aH;
+    var bauart = (e.bauart === 'a' || e.bauart === 'b') ? e.bauart : 'b';
+    var g = geometrie({ sys: 're100', FH: fd[1], yFD: fd[1], SH: e.sprWaagrecht ? -1 : e.SH, xFD: fd[0], xTS: xTS, MVK: MVK, MN: e.MN, USG: e.USG, EH: e.EH,
+      aH: aH, art: 'um', alpha: 0.1, rot: 0, strNeig: 0.04, L_SH: 0.875, dStr: 42 });
+    var us = [1 / Math.hypot(1, HZ.sl), HZ.sl / Math.hypot(1, HZ.sl)], ns = [-us[1], us[0]];
+    var Sp = [g.FD[0], g.FD[1] + HZ.c];
+    var J = lineInt(Sp, us, add(g.E, g.n, -HZ.jp), g.u), S1 = add(J, us, -HZ.jq), S0 = add(Sp, us, -HZ.o);
+    var STR_K = dot([S1[0] - S0[0], S1[1] - S0[1]], us);
+    var AKP_K = dot([J[0] - g.Lo[0], J[1] - g.Lo[1]], g.u) + HZ.akp;
+    var RHs = add(Sp, us, HZ.rd), RHb = add(RHs, ns, HZ.roff), RHt = add(add(g.E, g.u, HZ.rdu), g.n, HZ.rdn);
+    var RH_L = dist(RHb, RHt) - HZ.rabz, RH_akp = dot([S1[0] - RHs[0], S1[1] - RHs[1]], us) + HZ.rakp;
+    Object.assign(g, { S0: S0, S1: S1, J: J, Sp: Sp, RHt: RHt, RHb: RHb, RHs: RHs, us: us, hochgezogen: true });
+    var dSpr = bauart === 'a' ? 42 : 55;
+    var tab = HZ_TAB[e.SH < 1.30 - 1e-9 ? 'niedrig' : 'hoch'], rr = (!e.R || Math.abs(e.R) < 1e-9) ? 1e9 : Math.abs(e.R), zeile = null;
+    for (var i = 0; i < tab.length; i++) if (rr > tab[i][0]) { zeile = tab[i]; break; }
+    if (!zeile) msg.push(['fehler', 'Radius ' + rr.toFixed(0) + ' m außerhalb des Anwendungsbereichs von Ebs 30.05.01.']);
+    else {
+      var lims = []; if (zeile[1] === bauart) lims.push(zeile[2]); if (zeile[3] === bauart) lims.push(zeile[4]);
+      var lim = lims.length ? Math.max.apply(null, lims) : null;
+      if (lim === null) msg.push(['warn', 'Bauart ' + bauart + ' ist für diesen Radius in Ebs 30.05.01 nicht vorgesehen.']);
+      else if (MVK > lim + 1e-9) msg.push(['warn', 'MVK ' + MVK.toFixed(2).replace('.', ',') + ' m > ' + lim.toFixed(2).replace('.', ',') + ' m (Einsatzgrenze Bauart ' + bauart + ', Ebs 30.05.01).']);
+      if (bauart === 'a' && g.ALR_K + K.zu_alr > 4.25 + 1e-9 && zeile[1] === 'a' && zeile[3] !== 'a') msg.push(['info', 'Bauart a bogenaußen: max. Auslegerlänge ' + (zeile[2] === 5.10 ? '4,25' : zeile[2] === 4.90 ? '4,70' : '4,60') + ' m nach Ebs 30.05.01 beachten.']);
+    }
+    if (h < 0.5 - 1e-9 || h > 0.6 + 1e-9) msg.push(['warn', 'Anhub h = ' + (h * 1000).toFixed(0) + ' mm – Ebs 30.05.01: 500 mm (45 m < a1 ≤ 55 m) bzw. 600 mm (a1 > 55 m).']);
+    msg.push(['info', 'Hochgezogener Stützpunkt Ebs 30.05.01/' + bauart + ': Fahrdraht auf FH + ' + (h * 1000).toFixed(0) + ' mm = ' + FHh.toFixed(2).replace('.', ',') + ' m am Stützrohrende (FD – STR 0,04 m, Stützrohr 10 %).']);
+    if (Math.abs(g.sprNeig) > 0.001 && !e.sprWaagrecht) msg.push(['info', 'Systemhöhe ' + e.SH.toFixed(2).replace('.', ',') + ' m eingehalten – Spitzenrohr ' + (g.sprNeig > 0 ? 'steigt' : 'fällt') + ' zum Mast mit ' + Math.abs(g.sprNeig * 1000).toFixed(0) + ' mm/m.']);
+    var rohre = [
+      { name: 'Auslegerrohr', d: 70, schnitt: g.ALR_K + K.zu_alr, kontroll: g.ALR_K, akp: null, key: 'ALR' },
+      { name: 'Spitzenrohr', d: dSpr, schnitt: g.SPR_K + K.zu_spr, kontroll: g.SPR_K, akp: null, key: 'SPR' },
+      { name: 'Stützrohr (FD-Halter)', d: 42, schnitt: STR_K + K.zu_str, kontroll: STR_K, akp: AKP_K + K.zu_akp_alr, akpK: AKP_K, key: 'STR' },
+      { name: 'Rohrhänger', d: null, schnitt: RH_L, kontroll: null, akp: RH_akp, akpK: RH_akp, key: 'RH' }
+    ];
+    return { system: 're100', systemName: K.name, art: 'hz', bauart: bauart, zeichnung: 'Ebs 30.05.01/' + bauart, LSH: null, H: null, shNeig: null,
+      SH_ist: g.SH_ist, FD_STR: HZ.fdstr, dSpr: dSpr, dStr: 42, th: g.th * 180 / Math.PI, mast: s, rohre: rohre, geo: g, msg: msg, aH: aH, alphaRohr: null, FHh: FHh, anhub: h };
+  }
+  var STL_BEF = [
+    [1, 'Befestigungsteile für Ausleger', 'Ebs 04.54.35', [1, 1, 1]],
+    [9, 'Auslegerrohr Ø70x6', 'Ebs 20.20.16', [1, 1, 1], 'ALR'],
+    [10, 'Tragseildrehklemme Ø70', 'Ebs 05.96.65/b', [1, 1, 1]],
+    [11, 'Cupal-Schutzhülse', 'Ebs 10.02.02/T.1', [1, 1, 1]],
+    [13, 'Gelenkstück mit Gabel Ø26', 'Ebs 05.96.75', [1, 0, 0]],
+    [14, 'Gelenkstück mit Gabel Ø42', 'Ebs 05.96.76', [0, 1, 1]],
+    [16, 'Spitzenrohr Ø26x3,5', 'Ebs 20.20.16', [1, 0, 0], 'SPR'],
+    [17, 'Spitzenrohr Ø42x4', 'Ebs 20.20.16', [0, 1, 1], 'SPR'],
+    [19, 'U-Klemmstück Ø26', 'Ebs 05.96.70', [1, 0, 0]],
+    [20, 'U-Klemmstück Ø42', 'Ebs 05.96.72', [0, 1, 1]],
+    [23, 'Ösenschelle Ø70', 'Ebs 05.96.56/a', [1, 1, 1]],
+    [24, 'Hakenkloben Ø42', 'Ebs 05.96.63', [1, 1, 0]],
+    [25, 'Hakenkloben Ø55', 'Ebs 05.96.64', [0, 0, 1]],
+    [26, 'Stützrohr Ø42x4', 'Ebs 20.20.16', [1, 1, 0], 'STR'],
+    [27, 'Stützrohr Ø55x6', 'Ebs 20.20.16', [0, 0, 1], 'STR'],
+    [28, 'Fahrdraht-Seitenhalter', 'Ebs 05.95.23', [1, 1, 1], 'SH'],
+    [29, 'Abzughalter Ø55', 'Ebs 05.96.62/b', [0, 0, 1]],
+    [30, 'Abzughalter Ø42', 'Ebs 05.96.62/a', [1, 1, 0]],
+    [31, 'Hakenschelle Ø55', 'Ebs 05.96.27/b', [0, 0, 1]],
+    [32, 'Hakenschelle Ø42', 'Ebs 05.96.27/a', [1, 1, 0]],
+    [33, 'Ösenschelle Ø42 zu Windsicherung', 'Ebs 05.96.24/a', [1, 1, 0], 'WHx'],
+    [34, 'Ösenschelle Ø55 zu Windsicherung', 'Ebs 05.96.24/b', [0, 0, 1], 'WHx'],
+    [35, 'Y-Seil und Hänger am Stützpunkt', 'Ebs 07.42.39', [1, 1, 1], 'RH'],
+    [37, 'Windsicherung', 'Ebs 05.98.25/a', [1, 1, 1], 'WH'],
+    [43, 'Verschlusskappe Ø70', 'Ebs 20.20.08/T.5', [1, 1, 1]],
+    [61, 'Verschlusskappe Ø55', 'Ebs 20.20.08/T.4', [0, 0, 1], 'KAP'],
+    [62, 'Verschlusskappe Ø42', 'Ebs 20.20.08/T.7', [1, 1, 0], 'KAP'],
+    [67, 'Verbundisolator mit Laschen- und Rohrkappe', 'Ebs 13.07.31', [1, 1, 1]],
+    [70, 'Verbundisolator mit Laschenkappe und verl. Kriechweg', 'Ebs 13.07.14', [1, 1, 1]]
+  ];
+  var STL_HZ = [
+    [1, 'Befestigungsteile für Ausleger', 'Ebs 04.54.35', [1, 1]],
+    [9, 'Auslegerrohr Ø70x6', 'Ebs 20.20.16', [1, 1], 'ALR'],
+    [10, 'Tragseildrehklemme Ø70', 'Ebs 05.96.65/b', [1, 1]],
+    [11, 'Cupal-Schutzhülse', 'Ebs 10.02.02/T.1', [1, 1]],
+    [14, 'Gelenkstück mit Gabel Ø42', 'Ebs 05.96.76', [1, 0]],
+    [15, 'Gelenkstück mit Gabel Ø55', 'Ebs 05.96.79', [0, 1]],
+    [17, 'Spitzenrohr Ø42x4', 'Ebs 20.20.16', [1, 0], 'SPR'],
+    [18, 'Spitzenrohr Ø55x6', 'Ebs 20.20.16', [0, 1], 'SPR'],
+    [20, 'U-Klemmstück Ø42', 'Ebs 05.96.72', [1, 0]],
+    [21, 'U-Klemmstück Ø55', 'Ebs 05.96.73', [0, 1]],
+    [23, 'Ösenschelle Ø70', 'Ebs 05.96.56/a', [1, 1]],
+    [24, 'Hakenkloben Ø42', 'Ebs 05.96.63', [1, 1]],
+    [39, 'Klemmenhalter Ø42 für FD', 'Ebs 05.96.60/a', [1, 1]],
+    [43, 'Verschlusskappe Ø70', 'Ebs 20.20.08/T.5', [1, 1]],
+    [46, 'Seitenhalterrohr Ø42x4', 'Ebs 20.20.16', [1, 1], 'STR'],
+    [67, 'Verbundisolator mit Laschen- und Rohrkappe', 'Ebs 13.07.31', [1, 1]],
+    [70, 'Verbundisolator mit Laschenkappe und verl. Kriechweg', 'Ebs 13.07.14', [1, 1]]
+  ];
+  var STL_VERS = [
+    [1, 'Befestigungsteile für Ausleger', 'Ebs 04.54.35', [1, 1]],
+    [2, 'Gelenkgabel komplett Ø70', 'Ebs 05.96.09', [1, 1]],
+    [9, 'Auslegerrohr Ø70x6', 'Ebs 20.20.16', [2, 2], ['ALR', 'ALR2']],
+    [10, 'Tragseildrehklemme Ø70', 'Ebs 05.96.65/b', [1, 1]],
+    [11, 'Cupal-Schutzhülse', 'Ebs 10.02.02/T.1', [1, 1]],
+    [14, 'Gelenkstück mit Gabel Ø42', 'Ebs 05.96.76', [2, 2]],
+    [15, 'Gelenkstück mit Gabel Ø55', 'Ebs 05.96.79', [2, 2]],
+    [18, 'Spitzenrohr Ø55x6', 'Ebs 20.20.16', [2, 2], ['SPR', 'SPR2']],
+    [20, 'U-Klemmstück Ø42', 'Ebs 05.96.72', [2, 0]],
+    [21, 'U-Klemmstück Ø55', 'Ebs 05.96.73', [2, 4]],
+    [23, 'Ösenschelle Ø70', 'Ebs 05.96.56/a', [1, 1]],
+    [24, 'Hakenkloben Ø42', 'Ebs 05.96.63', [1, 0]],
+    [25, 'Hakenkloben Ø55', 'Ebs 05.96.64', [0, 1]],
+    [26, 'Stützrohr Ø42x4', 'Ebs 20.20.16', [2, 0], ['STR', 'STR2']],
+    [27, 'Stützrohr Ø55x6', 'Ebs 20.20.16', [0, 2], ['STR', 'STR2']],
+    [28, 'Fahrdraht-Seitenhalter', 'Ebs 05.95.23', [1, 1], 'SH'],
+    [29, 'Abzughalter Ø55', 'Ebs 05.96.62/b', [0, 1]],
+    [30, 'Abzughalter Ø42', 'Ebs 05.96.62/a', [1, 0]],
+    [31, 'Hakenschelle Ø55', 'Ebs 05.96.27/b', [0, 1]],
+    [32, 'Hakenschelle Ø42', 'Ebs 05.96.27/a', [1, 0]],
+    [33, 'Ösenschelle Ø42 zu Windsicherung', 'Ebs 05.96.24/a', [1, 0], 'WHx'],
+    [34, 'Ösenschelle Ø55 zu Windsicherung', 'Ebs 05.96.24/b', [0, 1], 'WHx'],
+    [35, 'Y-Seil und Hänger am Stützpunkt', 'Ebs 07.42.39', [1, 1], 'RH'],
+    [37, 'Windsicherung', 'Ebs 05.98.25/a', [1, 1], 'WH'],
+    [38, 'Diagonalrohr Ø42x4', 'Ebs 20.20.16', [1, 1], 'DG'],
+    [43, 'Verschlusskappe Ø70', 'Ebs 20.20.08/T.5', [1, 1]],
+    [44, 'Augenschelle Ø55', 'Ebs 05.96.45', [1, 1]],
+    [45, 'Augenschelle Ø70', 'Ebs 05.96.16', [1, 1]],
+    [61, 'Verschlusskappe Ø55', 'Ebs 20.20.08/T.4', [0, 1], 'KAP'],
+    [62, 'Verschlusskappe Ø42', 'Ebs 20.20.08/T.7', [1, 0], 'KAP'],
+    [63, 'Schutzabdeckung', 'Ebs 05.92.01', [1, 1], 'SCHUTZ'],
+    [68, 'Verbundisolator mit Laschenkappen', 'Ebs 13.07.12', [1, 1]],
+    [69, 'Verbundisolator mit Rohrkappen', 'Ebs 13.07.32', [1, 1]],
+    [70, 'Verbundisolator mit Laschenkappe und verl. Kriechweg', 'Ebs 13.07.14', [1, 1]]
+  ];
+  var STL_NIED = [
+    [1, 'Befestigungsteile für Ausleger', 'Ebs 04.54.35', [1, 1]],
+    [9, 'Auslegerrohr Ø70x6', 'Ebs 20.20.16', [1, 1], 'ALR'],
+    [10, 'Tragseildrehklemme Ø70', 'Ebs 05.96.65/b', [1, 1]],
+    [11, 'Cupal-Schutzhülse', 'Ebs 10.02.02/T.1', [1, 1]],
+    [14, 'Gelenkstück mit Gabel Ø42', 'Ebs 05.96.76', [1, 1]],
+    [17, 'Spitzenrohr Ø42x4', 'Ebs 20.20.16', [1, 1], 'SPR'],
+    [20, 'U-Klemmstück Ø42', 'Ebs 05.96.72', [1, 1]],
+    [23, 'Ösenschelle Ø70', 'Ebs 05.96.56/a', [2, 2]],
+    [24, 'Hakenkloben Ø42', 'Ebs 05.96.63', [2, 1]],
+    [25, 'Hakenkloben Ø55', 'Ebs 05.96.64', [0, 1]],
+    [26, 'Stützrohr Ø42x4', 'Ebs 20.20.16', [1, 0], 'STR'],
+    [27, 'Stützrohr Ø55x6', 'Ebs 20.20.16', [0, 1], 'STR'],
+    [28, 'Fahrdraht-Seitenhalter', 'Ebs 05.95.23', [1, 1], 'SH'],
+    [29, 'Abzughalter Ø55', 'Ebs 05.96.62/b', [0, 1]],
+    [30, 'Abzughalter Ø42', 'Ebs 05.96.62/a', [1, 0]],
+    [31, 'Hakenschelle Ø55', 'Ebs 05.96.27/b', [0, 1]],
+    [32, 'Hakenschelle Ø42', 'Ebs 05.96.27/a', [1, 0]],
+    [33, 'Ösenschelle Ø42 zu Windsicherung', 'Ebs 05.96.24/a', [1, 0], 'WHx'],
+    [34, 'Ösenschelle Ø55 zu Windsicherung', 'Ebs 05.96.24/b', [0, 1], 'WHx'],
+    [35, 'Y-Seil und Hänger am Stützpunkt', 'Ebs 07.42.39', [1, 1], 'RH'],
+    [36, 'Beiseil am abgesenkten Stützpunkt', 'Ebs 07.42.38', [1, 1]],
+    [37, 'Windsicherung', 'Ebs 05.98.25/a', [1, 1], 'WH'],
+    [40, 'Klemmenhalter Ø42 für TS', 'Ebs 05.93.21/a', [1, 1]],
+    [43, 'Verschlusskappe Ø70', 'Ebs 20.20.08/T.5', [1, 1]],
+    [46, 'Seitenhalterrohr Ø42x4 (TS-Seitenhalter)', 'Ebs 20.20.16', [1, 1], 'TSH'],
+    [61, 'Verschlusskappe Ø55', 'Ebs 20.20.08/T.4', [0, 1], 'KAP'],
+    [62, 'Verschlusskappe Ø42', 'Ebs 20.20.08/T.7', [1, 0], 'KAP'],
+    [67, 'Verbundisolator mit Laschen- und Rohrkappe', 'Ebs 13.07.31', [1, 1]],
+    [70, 'Verbundisolator mit Laschenkappe und verl. Kriechweg', 'Ebs 13.07.14', [1, 1]]
+  ];
+  var STL_NVERS = [
+    [1, 'Befestigungsteile für Ausleger', 'Ebs 04.54.35', [1, 1]],
+    [2, 'Gelenkgabel komplett Ø70', 'Ebs 05.96.09/b', [1, 1]],
+    [9, 'Auslegerrohr Ø70x6', 'Ebs 20.20.16', [2, 2], ['ALR', 'ALR2']],
+    [10, 'Tragseildrehklemme Ø70', 'Ebs 05.96.65/b', [1, 1]],
+    [11, 'Cupal-Schutzhülse', 'Ebs 10.02.02/T.1', [1, 1]],
+    [14, 'Gelenkstück mit Gabel Ø42', 'Ebs 05.96.76', [2, 2]],
+    [15, 'Gelenkstück mit Gabel Ø55', 'Ebs 05.96.79', [2, 2]],
+    [18, 'Spitzenrohr Ø55x6', 'Ebs 20.20.16', [2, 2], ['SPR', 'SPR2']],
+    [20, 'U-Klemmstück Ø42', 'Ebs 05.96.72', [2, 0]],
+    [21, 'U-Klemmstück Ø55', 'Ebs 05.96.73', [2, 4]],
+    [23, 'Ösenschelle Ø70', 'Ebs 05.96.56/a', [2, 2]],
+    [24, 'Hakenkloben Ø42', 'Ebs 05.96.63', [2, 1]],
+    [25, 'Hakenkloben Ø55', 'Ebs 05.96.64', [0, 1]],
+    [26, 'Stützrohr Ø42x4', 'Ebs 20.20.16', [2, 0], ['STR', 'STR2']],
+    [27, 'Stützrohr Ø55x6', 'Ebs 20.20.16', [0, 2], ['STR', 'STR2']],
+    [28, 'Fahrdraht-Seitenhalter', 'Ebs 05.95.23', [1, 1], 'SH'],
+    [29, 'Abzughalter Ø55', 'Ebs 05.96.62/b', [0, 1]],
+    [30, 'Abzughalter Ø42', 'Ebs 05.96.62/a', [1, 0]],
+    [31, 'Hakenschelle Ø55', 'Ebs 05.96.27/b', [0, 1]],
+    [32, 'Hakenschelle Ø42', 'Ebs 05.96.27/a', [1, 0]],
+    [33, 'Ösenschelle Ø42 zu Windsicherung', 'Ebs 05.96.24/a', [1, 0], 'WHx'],
+    [34, 'Ösenschelle Ø55 zu Windsicherung', 'Ebs 05.96.24/b', [0, 1], 'WHx'],
+    [35, 'Y-Seil und Hänger am Stützpunkt', 'Ebs 07.42.39', [1, 1], 'RH'],
+    [36, 'Beiseil am abgesenkten Stützpunkt', 'Ebs 07.42.38', [1, 1]],
+    [37, 'Windsicherung', 'Ebs 05.98.25/a', [1, 1], 'WH'],
+    [38, 'Diagonalrohr Ø42x4', 'Ebs 20.20.16', [1, 1], 'DG'],
+    [40, 'Klemmenhalter Ø42 für TS', 'Ebs 05.93.21/a', [1, 1]],
+    [43, 'Verschlusskappe Ø70', 'Ebs 20.20.08/T.5', [1, 1]],
+    [44, 'Augenschelle Ø55', 'Ebs 05.96.45/b', [1, 1]],
+    [45, 'Augenschelle Ø70', 'Ebs 05.96.16', [1, 1]],
+    [46, 'Seitenhalterrohr Ø42x4 (TS-Seitenhalter)', 'Ebs 20.20.16', [1, 1], 'TSH'],
+    [61, 'Verschlusskappe Ø55', 'Ebs 20.20.08/T.4', [0, 1], 'KAP'],
+    [62, 'Verschlusskappe Ø42', 'Ebs 20.20.08/T.7', [1, 0], 'KAP'],
+    [63, 'Schutzabdeckung', 'Ebs 05.92.01', [1, 1], 'SCHUTZ'],
+    [68, 'Verbundisolator mit Laschenkappen', 'Ebs 13.07.12', [1, 1]],
+    [69, 'Verbundisolator mit Rohrkappen', 'Ebs 13.07.32', [1, 1]],
+    [70, 'Verbundisolator mit Laschenkappe und verl. Kriechweg', 'Ebs 13.07.14', [1, 1]]
+  ];
+  function stueckliste(r) {
+    if (!r || r.system !== 're100') return null;
+    var R = {}; (r.rohre || []).forEach(function (x) { R[x.key] = x; });
+    var z = r.zeichnung || '', hz = r.art === 'hz', gebogen = /30\.01\.02/.test(z), nied = /30\.03\.01/.test(z), nvers = /30\.04\.01/.test(z);
+    var vers = /30\.02\.01/.test(z) || nvers, ohneWH = !hz && !R.WH, ab = hz || vers || nied;
+    var tab = hz ? STL_HZ : nvers ? STL_NVERS : vers ? STL_VERS : nied ? STL_NIED : STL_BEF, col = ab ? (r.bauart === 'b' ? 1 : 0) : ({ a: 0, b: 1, c: 2 })[r.bauart];
+    if (col === undefined) col = 0;
+    var nr = hz ? '30.05.01' : nvers ? '30.04.01' : vers ? '30.02.01' : nied ? '30.03.01' : gebogen ? '30.01.02' : '30.01.01', blatt = 'Ebs ' + nr + ' Bl. 2';
+    function fm(v) { return v.toFixed(3).replace('.', ','); }
+    var pos = [], hinweis = [];
+    tab.forEach(function (z) {
+      var n = z[3][col]; if (!n) return;
+      var k = z[4], txt = z[1], ebs = z[2], mass = null, bem = '';
+      if (!hz && (k === 'WH' || k === 'WHx') && (ohneWH || gebogen)) return;
+      if (!hz && k === 'KAP' && r.art === 'um') return;
+      if (k === 'SH' && gebogen) { txt = 'Seitenhalter, gebogen'; ebs = 'Ebs 05.96.31/b'; mass = 1.39; bem = 'Regellänge 1390 mm'; }
+      else if (k === 'SH' && R.SH) { mass = R.SH.schnitt; bem = 'Regellänge ' + Math.round(R.SH.schnitt * 1000) + ' mm (Ebs 05.95.23)'; }
+      else if (Array.isArray(k)) { bem = k.filter(function (q) { return R[q]; }).map(function (q) { return R[q].name + ' ' + fm(R[q].schnitt) + ' m' + (R[q].akp !== null && R[q].akp !== undefined ? ' (AKP ' + fm(R[q].akp) + ' m)' : ''); }).join(' · '); }
+      else if (k === 'SCHUTZ') bem = 'nur wenn nach Ril ' + (nvers ? '997.0117' : '997.0101') + ' erforderlich';
+      else if (k && R[k] && R[k].schnitt !== null && R[k].schnitt !== undefined) {
+        mass = R[k].schnitt; bem = (k === 'RH' ? 'Hängerlänge ' : k === 'WH' ? 'Länge ' : 'Schnittlänge ') + mass.toFixed(3).replace('.', ',') + ' m';
+        if (R[k].akp !== null && R[k].akp !== undefined && k !== 'ALR' && k !== 'SPR') bem += ', Anklemmpunkt ' + R[k].akp.toFixed(3).replace('.', ',') + ' m';
+      }
+      if ((k === 'STR' || (Array.isArray(k) && k[0] === 'STR')) && !hz) bem += (bem ? ' · ' : '') + 'Neigung nach Ebs 02.05.45 Bl. 1';
+      pos.push({ nr: z[0], name: txt, ebs: ebs, stk: n, mass: mass, bem: bem });
+    });
+    var bl1 = 'Ebs ' + (gebogen ? '30.01.01' : nr) + ' Bl. 1';
+    if (!hz && ohneWH && !gebogen) hinweis.push('Ohne Windsicherung: Pos. 33, 34, 37 entfallen (' + bl1 + ').');
+    if (!hz && r.art === 'um') hinweis.push('Umgelenkt: Verschlusskappe Pos. ' + (col === 2 || (ab && col === 1) ? '61' : '62') + ' entfällt (' + bl1 + ').');
+    if (vers) hinweis.push('Isolatoren: Pos. 69 im Auslegerrohr, Pos. 70 im Spitzenrohr, Pos. 68 im Stützrohr' + (nvers ? '' : '; Abstand Isolator – Auslegerrohr ≥ 150 mm bei max. Anhub') + ' (' + bl1 + ').');
+    if (nvers) hinweis.push('Pos. 68, 69: Vogel- und Kleintierabweiser nach Ebs 19.01.05 bzw. Ebs 19.01.28; Pos. 18 bei Verwendung unter Bauwerken 130 mm lang (' + bl1 + ').');
+    if (nied || nvers) hinweis.push('Pos. 35 und 36 nach Ebs 07.42.39 bzw. 07.42.38 auswählen; Tragseil am TS-Seitenhalter (Pos. 46) mit Klemmenhalter Pos. 40.');
+    hinweis.push('Pos. 1: Bauart der Befestigungsteile nach Mastart (Ebs 04.54.35 Bl. 1–4) – Gelenkbock Ebs 05.98.35/05.98.37/05.98.50, Drehgelenk Ebs 05.98.36.');
+    if (!hz && !vers && !nied) hinweis.push('Pos. 67: Vogel- und Kleintierabweiser nach Ebs 19.01.05 bzw. Ebs 19.01.28.');
+    return { blatt: blatt, bauart: r.bauart, pos: pos, hinweis: hinweis };
+  }
+  var api = { berechne: berechne, geometrie: geometrie, bauartAuto: bauartAuto, blatt250: blatt250, maxShNeig: maxShNeig, gelenkAbstand: gelenkAbstand, stueckliste: stueckliste, V_SH: V_SH, SYS: SYS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Ausleger = api;
+})(this);
+</script>
 <script type="module">
 /* ===== three.js lokal eingebettet – Anfang (three.js r160 / 0.160.0, MIT-Lizenz © 2010-2023 three.js authors; erzeugt mit tools/three-einbetten.mjs) ===== */
 const THREE = Object.freeze((() => {
@@ -54817,7 +55491,7 @@ const grid = new THREE.GridHelper(6000, 30, 0x8892a0, 0xb8c0ca); grid.rotation.x
 // Mast beschichtet in DB 601 Glimmergrün
 const DB601 = 0x46704f;
 const LAYERS = [['stiel', 'Stiele (U-Stahl)', DB601], ['blech', 'Binde-, Kopf- und Versteifungsbleche', DB601], ['fuss', 'Mastfuß (Fußplatten, Stegbleche, Fuß-Bindeblech/-Winkel)', DB601],
-  ['anker', 'Ankerbolzen', 0x4a5058], ['fund', 'Fundament (schematisch)', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58], ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft ein Blech)', 0xd0342c]];
+  ['anker', 'Ankerbolzen', 0x4a5058], ['fund', 'Fundament (schematisch)', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58], ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft ein Blech)', 0xd0342c], ['ausl', 'Ausleger (Ausleger-Berechnung)', 0xaab2bb], ['draht', 'Fahrdraht / Tragseil', 0xb87333]];
 const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g); const stahl = ['stiel', 'blech', 'fuss'].includes(k);
   groups[k] = { g, mat: new THREE.MeshStandardMaterial({ color: c, metalness: stahl ? .25 : .35, roughness: stahl ? .7 : .55, side: THREE.DoubleSide,
@@ -54825,6 +55499,8 @@ for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g); cons
 groups.sperr.g.visible = false;
 const MAT_MOERTEL = new THREE.MeshStandardMaterial({ color: 0x8d877c, roughness: .9, metalness: 0 });
 const MAT_LOCH = new THREE.MeshBasicMaterial({ color: 0x111417, side: THREE.DoubleSide });
+const MAT_SCHOTTER = new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 1, metalness: 0 });
+const MAT_ISO = new THREE.MeshStandardMaterial({ color: 0x8a4a2c, roughness: .45, metalness: 0 });
 const MAT_INOX = new THREE.MeshStandardMaterial({ color: 0xc9ced4, metalness: .55, roughness: .3 });
 function clear(k) { const g = groups[k].g; while (g.children.length) { const m = g.children.pop(); m.geometry.dispose(); } }
 function shapeFrom(pts, holes = []) { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
@@ -54857,6 +55533,8 @@ function schildTex(t) { const W = 320, H = 800, cv = document.createElement('can
   const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4; if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace; return tx; }
 
 /* ---------- Gleisschild: schwebende Bezeichnung über dem Gleis (immer zur Kamera gedreht) ---------- */
+// SO über MF [m] aus der EBS-App (Bestückliste bzw. gemessen) – Schienenoberkante in richtiger Höhe; sonst schematisch
+const SOZ = (() => { const v = parseFloat((new URLSearchParams(location.search).get('so') || '').replace(',', '.')); return isFinite(v) ? Math.round(v * 1000) : null; })();
 const GLEISE = (new URLSearchParams(location.search).get('g') || '').split(',').filter(Boolean).map(t => { const [n, d] = t.split('~'); return { n: (n || '').trim(), d: parseFloat((d || '').replace(',', '.')) || 0 }; });
 function gleisSchild(t, p) { const W = 512, H = 160, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = '#222'; c.lineWidth = 8; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, 40); c.fill(); c.stroke();
@@ -54940,10 +55618,12 @@ function bau(p, hm, sonder, mnr) {
   // --- Gleis (Lage): Mast mit der Schmalseite zum Gleis, Gleisseite −y; Abstand Gleismitte schematisch 3,0 m
   // Gleise lt. EBS-App (g = „Nr~MVK“, vorn −y, ggf. zweites Gleis hinter dem Mast +y); Abstand Stegaußenfläche am Fuß bis Gleismitte = MVK, sonst schematisch 3,0 m
   const GL = GLEISE.length ? GLEISE : [{ n: '', d: 0 }];
-  GL.forEach((gl, i) => { const sg = i ? 1 : -1, yg = sg * (w(0) / 2 + (gl.d > 0 ? gl.d * 1000 : 2800)), sp = 1435 / 2 + 36;
-    for (const sy of [-1, 1]) quader('gleis', -3000, 3000, yg + sy * sp - 34, yg + sy * sp + 34, zG + 160, zG + 330);
-    for (let xx = -2700; xx <= 2700; xx += 600) quader('gleis', xx - 130, xx + 130, yg - 1300, yg + 1300, zG, zG + 160, MAT_MOERTEL);
-    if (gl.n) gleisSchild(/^\d/.test(gl.n) ? 'Gleis ' + gl.n : gl.n, V3(0, yg, zG + 2200)); });
+  const zT = SOZ != null ? SOZ - 330 : zG, wS = w(Math.max(0, SOZ ?? 0));
+  GL.forEach((gl, i) => { const sg = i ? 1 : -1, yg = sg * (wS / 2 + (gl.d > 0 ? gl.d * 1000 : 2800)), sp = 1435 / 2 + 36;
+    for (const sy of [-1, 1]) quader('gleis', -3000, 3000, yg + sy * sp - 34, yg + sy * sp + 34, zT + 160, zT + 330);
+    for (let xx = -2700; xx <= 2700; xx += 600) quader('gleis', xx - 130, xx + 130, yg - 1300, yg + 1300, zT, zT + 160, MAT_MOERTEL);
+    if (zT - zG > 20) quader('gleis', -3000, 3000, yg - 1700, yg + 1700, zG, zT, MAT_SCHOTTER);
+    if (gl.n) gleisSchild(/^\d/.test(gl.n) ? 'Gleis ' + gl.n : gl.n, V3(0, yg, zT + 2200)); });
   // --- Mastnummernschild 3 Ebs 14.03.40/a auf dem Steg zum Gleis, Mitte ca. 2,0 m über MU (4 Bohrungen Ø5,5 im Abstand 180)
   if (mnr && H > 900) { const g = new THREE.PlaneGeometry(80, 200), P = z => V3(0, yS(-1, z) - 2, z), wv = P(zc + 100).sub(P(zc - 100)).normalize();
     g.applyMatrix4(new THREE.Matrix4().makeBasis(V3(1, 0, 0), wv, new THREE.Vector3().crossVectors(V3(1, 0, 0), wv)).setPosition(P(zc)));
@@ -55005,7 +55685,39 @@ function drawBef() { clear('bef'); clear('klaue'); if (!BF.length || !M) return;
       for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, yO - 16, yT, mk); }
     if (f.zw) { const y2 = M.w(z) / 2, yT2 = y2 - M.U.b;                                 // Gegenseite: Einzelausleger zum anderen Gleis (Gelenkbock 180 x 110)
       quader('bef', -90, 90, y2, y2 + 16, z - 55, z + 55);
-      for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, y2 + 16, yT2, mk, -1); } } }
+      for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, y2 + 16, yT2, mk, -1); } }
+  drawAusl(); auslInfo(); }
+// ---- Ausleger nach dem Ausleger-Berechnungstool (Rechenkern Ausleger.berechne, Ebs 30.01.01 / 30.05.01) ----
+// aus = „BF~FH~SH~Art~MVK~Kettenwerk~Bauart“ je Ausleger (Art b = befahren, hz = hochgezogen); Gelenke in Höhe der Befestigung ab1 (unten) / ab0 (oben).
+// Rechenkern-Koordinaten: x waagrecht von Gleismitte zum Mast, y über SO; hier y = Gleis (−y) + x, z = SO + y. Mastneigung aus der Verjüngung des Flachmasts.
+const AUSL = (qs0.get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
+  return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '' }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
+let AUSLR = [];
+function drawAusl() { clear('ausl'); clear('draht'); AUSLR = []; if (!AUSL.length || !M || !window.Ausleger) return;
+  const fo = BF.find(f => f.k === 'ab0'), fu = BF.find(f => f.k === 'ab1'); if (!fo || !fu) return;
+  const so = SOZ ?? 630, wS = M.w(Math.max(0, so)), MN = (wS - M.w(fu.z)) / 2 / ((fu.z - so) / 1000), dop = fo.dop || fu.dop;
+  AUSL.forEach((a, i) => { const xs = dop ? (i ? 600 : -600) : 0, yg = -(wS / 2 + a.MVK * 1000);
+    const e = { system: 're100', kw: a.kw, MVK: a.MVK, MN, USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
+      BF: a.BF, BT: null, R: 0, UEH: 0, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.BF < 0 ? 'an' : 'um', artVorgabe: 'auto',
+      V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: 'F', aH: 'auto' };
+    let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
+    AUSLR.push({ a, r, e }); const g = r.geo, P = q => q && V3(xs, yg + q[0] * 1000, so + q[1] * 1000), T = (q0, q1, d, mat) => q0 && q1 && cyl('ausl', d / 2, P(q0), P(q1), 14, mat);
+    // Gelenke am Gelenkbock (Steg des Trägers bzw. Grundplatte) und senkrechte Drehachsen
+    const yB = dop ? -M.w(fu.z) / 2 - 77 : -M.w(fu.z) / 2 - 16;
+    for (const [q, zz] of [[g.Hu, fu.z], [g.Ho, fo.z]]) { const p = P(q); cyl('ausl', 22, V3(xs, p.y, p.z - 45), V3(xs, p.y, p.z + 45), 16, MAT_INOX); cyl('ausl', 14, V3(xs, -M.w(zz) / 2 - (dop ? 77 : 16), zz), p, 12, MAT_INOX); }
+    T(g.Hu, g.Lo, 90, MAT_ISO); T(g.Lo, g.E, 70);                                   // Isolator + Auslegerrohr Ø70
+    T(g.Ho, g.SPR1, 75, MAT_ISO); T(g.SPR1, g.SPR0, r.dSpr || 42); T(g.SPR0, g.hole, 26, MAT_INOX);   // Isolator + Spitzenrohr + Gelenkstück
+    T(g.E, g.TS, 40, MAT_INOX);                                                     // Tragseil-Drehklemme
+    T(g.S1, g.S0, r.dStr || 42); T(g.J, g.S1, 30, MAT_INOX);                        // Stützrohr mit Ösenschelle am Auslegerrohr
+    if (r.art !== 'hz') { T(g.Sp, g.K, 16, MAT_INOX); T(g.K, g.EF, 28); if (g.WHt && g.WH_L) T(g.WHb, g.WHt, 10, MAT_INOX); }   // Seitenhalter (+ Windsicherung)
+    if (g.RHb && g.RHt) T(g.RHb, g.RHt, 10, MAT_INOX);                              // Rohrhänger
+    // Fahrdraht und Tragseil längs des Gleises (±8 m)
+    for (const [q, d] of [[g.FD, 12], [g.TS, 11]]) { const p = P(q); cyl('draht', d / 2, V3(-8000, p.y, p.z), V3(8000, p.y, p.z), 10); } }); }
+function auslInfo() { const el = $('auslInfo'); if (!el) return; if (!AUSLR.length) { el.hidden = true; return; } el.hidden = false; const f = (v, n = 3) => v == null ? '–' : v.toFixed(n).replace('.', ',');
+  el.innerHTML = '<b>Ausleger nach Ausleger-Berechnung</b> (Testanzeige, SH-Neigung 14,77 %, Stützrohr 40 mm/m, Gerade)<table>' + AUSLR.map(({ a, r }, i) => {
+    const R = k => r.rohre.find(x => x.key === k); return `<tr><td colspan="2"><b>${i + 1}. ${r.zeichnung}</b> · ${({ an: 'angelenkt', um: 'umgelenkt', hz: 'hochgezogen' })[r.art]} · b ${f(a.BF, 2)} · FH ${f(r.FHh ?? a.FH, 2)} · SH ${f(r.SH_ist, 2)}</td></tr>` +
+      ['ALR', 'SPR', 'STR', 'SH', 'WH', 'RH'].map(R).filter(Boolean).map(x => `<tr><td>${x.name}${x.d ? ' Ø' + x.d : ''}</td><td class="n">${f(x.schnitt)} m${x.akp != null ? ' · AKP ' + f(x.akp) : ''}</td></tr>`).join(''); }).join('') + '</table>' +
+    AUSLR.flatMap(({ r }) => r.msg.filter(m => m[0] !== 'info')).map(m => `<p class="note">⚠ ${m[1]}</p>`).join(''); }
 const fmz = z => (z / 1000).toFixed(z % 10 ? 3 : 2).replace('.', ',');
 // Bedienung wie die Klauen-Prüfung am Winkelmast: aktive Befestigung oben (Höhe, ±, Status, höher/tiefer anbauen, nächste freie Höhe, Sperrbereiche)
 let ACT = Math.max(0, BF.findIndex(f => f.k === AKT));
@@ -55080,7 +55792,7 @@ $('h').onchange = e => { S.h = +e.target.value; rebuild(); upd(); };
 $('sonder').onchange = e => { S.sonder = e.target.checked; fillSel(); rebuild(); upd(); };
 $('mnr').onchange = e => { S.mnr = e.target.value.trim(); rebuild(); upd(); };
 $('vA').onclick = ansicht; $('vF').onclick = fuss; $('vK').onclick = kopf;
-function upd() { const sp = new URLSearchParams({ p: S.p, h: S.h }); if (S.sonder) sp.set('s', 1); if (S.mnr) sp.set('m', S.mnr); if (qs.get('g')) sp.set('g', qs.get('g')); if (qs.get('b')) { sp.set('b', qs.get('b')); if (AKT) sp.set('a', AKT); } try { history.replaceState(null, '', '?' + sp); } catch (e) {} }
+function upd() { const sp = new URLSearchParams({ p: S.p, h: S.h }); if (S.sonder) sp.set('s', 1); if (S.mnr) sp.set('m', S.mnr); if (qs.get('g')) sp.set('g', qs.get('g')); for (const k of ['aus', 'so']) if (qs.get(k)) sp.set(k, qs.get(k)); if (qs.get('b')) { sp.set('b', qs.get('b')); if (AKT) sp.set('a', AKT); } try { history.replaceState(null, '', '?' + sp); } catch (e) {} }
 $('lay').innerHTML = LAYERS.map(([k, n, c]) => `<label class="chk"><input type="checkbox" data-l="${k}"${groups[k].g.visible ? ' checked' : ''}><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${n}</label>`).join('');
 $('lay').onchange = e => { const k = e.target.dataset.l; if (k) groups[k].g.visible = e.target.checked; if (k === 'sperr') spTxt(); };
 // Mastnummer oben links im 3D-Bild (wie Winkelmast)

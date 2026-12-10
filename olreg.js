@@ -491,9 +491,17 @@ const fmBad = (m, v, sd) => { if (v == null || !fmProf(m) || !m.ml || klMast(m))
 const fmKoll = m => mastHs(m).some(x => fmBad(m, x[1], x[2]));
 function fmFrei(m, v, d, sd) { let y = Math.round(v * 1000), r = sd === 'd' ? 50 : 25; for (let i = 0; i < 60; i++) { const z = y / 1000, b = fmBad(m, z, sd); if (!b) return y >= 0 && y <= m.ml * 1000 - 200 ? z : null;
   y = d > 0 ? Math.ceil((b[1] + r) / 10) * 10 : Math.floor((b[0] - r) / 10) * 10; } return null; }
+// Ausleger nach dem Ausleger-Berechnungstool (Rechenkern) in der 3D-Ansicht anbauen – Test an N90-6 (Nutzer 2026-12-10)
+// je Stützpunkt „BF~FH~SH~Art~MVK~Kettenwerk~Bauart“ (FH beim hochgezogenen Ausleger = FH vor dem Anhub 0,5 m); so = SO über MF [m]
+const AUSL3D = new Set(['N90-6']);
+const auslPar = m => { if (!AUSL3D.has(m?.id)) return ''; const kw = (B.kettenwerke || []).find(k => (m.stp || []).some(t => t.kw === k.nr));
+  const sys = /Re\s*100/i.test(kw?.bauart || '') ? 're100' : 're200_100';
+  const L = (m.stp || []).filter(t => t.fhsh?.[0] && t.sl?.[0] != null).map(t => { const hz = /30\.05\.01/.test(t.ausleger || '');
+    return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', m.mvk?.[0] ?? 3, sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || ''].join('~'); });
+  const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null ? '&so=' + so : '') : ''; };
 function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
   const zs = fmSeiten(m), b = hs.map(([l, v, sd, k]) => [encodeURIComponent(l), v, k, sd + (zs && /^ab/.test(k) ? 'z' : '')].join('~')).join(',');
-  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (fmGleise(m) ? '&g=' + encodeURIComponent(fmGleise(m)) : '') + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
+  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (fmGleise(m) ? '&g=' + encodeURIComponent(fmGleise(m)) : '') + auslPar(m) + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="Rahmenflachmast 3D"></iframe>` + (b ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>` : `<button type="button" class="rkl3dx" title="Schließen">✕</button>`);
   d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();
