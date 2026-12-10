@@ -55246,14 +55246,18 @@ let FU = null;   // Fuß- und Fundamentdaten des aktuellen Masts (Anzeige)
 const GLEISE = (new URLSearchParams(location.search).get('g') || '').split(',').filter(Boolean).map(t => { const [n, d] = t.split('~'); return { n: (n || '').trim(), d: parseFloat((d || '').replace(',', '.')) || 0 }; });
 function gleisSchild(t, p) { const W = 512, H = 160, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = '#222'; c.lineWidth = 8; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, 40); c.fill(); c.stroke();
-  c.fillStyle = '#000'; c.font = 'bold 96px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, W / 2, H / 2 + 4);
+  c.fillStyle = '#000'; let fs = 96; do { c.font = `bold ${fs}px Arial, sans-serif`; fs -= 4; } while (c.measureText(t).width > W - 50 && fs > 30); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, W / 2, H / 2 + 4);
   const tx = new THREE.CanvasTexture(cv); if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthWrite: false })); sp.scale.set(1600, 500, 1); sp.position.copy(p); groups.gleis.g.add(sp); }
 function drawGleise(zG) { clear('gleis'); if (!GLEISE.length) return;
   GLEISE.forEach((gl, i) => { const sg = i ? 1 : -1, yg = sg * (M.aM / 2 + (gl.d > 0 ? gl.d * 1000 : 3000)), sp = 1435 / 2 + 36;
     for (const sy of [-1, 1]) quader('gleis', -3000, 3000, yg + sy * sp - 34, yg + sy * sp + 34, zG + 160, zG + 330);
     for (let xx = -2700; xx <= 2700; xx += 600) quader('gleis', xx - 130, xx + 130, yg - 1300, yg + 1300, zG, zG + 160, MAT_MOERTEL);
-    if (gl.n) gleisSchild('Gleis ' + gl.n, V3(0, yg, zG + 2200)); }); }
+    if (gl.n) gleisSchild(/^\d/.test(gl.n) ? 'Gleis ' + gl.n : gl.n, V3(0, yg, zG + 2200)); }); }
+// Mast zwischen zwei Gleisen (EBS-App gs = aus|dop): Ausleger-Befestigung auch auf der Gegenseite (+y), um die Mastachse um 180° gedreht –
+// der Mast ist 180° drehsymmetrisch, die Klauen treffen dort dieselben Diagonalen (Nutzer 2026-12-10, N90-8)
+const GS = ['aus', 'dop'].includes(new URLSearchParams(location.search).get('gs')) ? new URLSearchParams(location.search).get('gs') : null;
+const gsAn = typ => GS && (typ === 'aus' || typ === 'dop');
 function drawAnbau() {
   ['kopf', 'fuss', 'stoss', 'anker', 'fund'].forEach(clear);
   const ew0 = M.SEC[0].ew, E = PRF(ew0), F = FUSS[M.sp + '|' + ew0] || Object.entries(FUSS).find(([k]) => k.startsWith(M.sp + '|'))[1];
@@ -55438,8 +55442,8 @@ function boltInfo(typ, k) { const ea = M.ewAt(k.edge.z).a, c9 = t => ({ hd: ea +
   if (isFa(typ)) return { hd: ea + 10 };
   if (typ === 'mga18' || typ === 'mga25') return k.opt ? { hd: 'nut' } : { hd: ea + (typ === 'mga18' ? 12 : 16) };
   return { hd: ea + 12 }; }
-function drawBef(typ, z, bad, set = 0) {
-  if (!set) { clear('bef'); clear('klaue'); }
+function drawBef(typ, z, bad, set = 0, rot = false) {
+  if (!set && !rot) { clear('bef'); clear('klaue'); }
   const nb0 = groups.bef.g.children.length, nk0 = groups.klaue.g.children.length, kt = typ;
   befParts(typ, z);
   klauenAt(kt, z).forEach((k, i) => { const bi = boltInfo(kt, k), g = klaueGeoms(k.edge, k.v, k.u, M.ewAt(k.edge.z).t, bi.hd), off = k.opt && OMIT.has(set * 100 + i);
@@ -55451,6 +55455,8 @@ function drawBef(typ, z, bad, set = 0) {
       const xm = mat === MAT_KL_BAD ? MAT_KL_XBAD : mat === MAT_KL_OPT ? MAT_KL_XOPT : null;
       if (xm) { const gh = new THREE.Mesh(s, xm); gh.renderOrder = 10; gh.userData.ki = set * 100 + i; groups.klaue.g.add(gh); } }
     const b = new THREE.Mesh(g.bolt, off ? MAT_KL_OFF : MAT_INOX); b.userData.ki = set * 100 + i; groups.klaue.g.add(b); });
+  if (rot) { for (const o of [...groups.bef.g.children.slice(nb0), ...groups.klaue.g.children.slice(nk0)]) { o.geometry = o.geometry.clone(); o.geometry.rotateZ(Math.PI); o.userData.gs = 1; } return; }
+  if (gsAn(typ)) drawBef(GS, z, hits(GS, z), set, true);
   // unsichtbare Griff-Fläche um die ganze Befestigung, damit sie sich auch auf dem Handy leicht greifen lässt
   const bb = new THREE.Box3();
   const neu = [...groups.bef.g.children.slice(nb0), ...groups.klaue.g.children.slice(nk0)];
@@ -55620,7 +55626,9 @@ function setStatus(j, typ, z, all, ks) { const SPx = spFor(typ);
   return { t: t + optTxt, any, fix, optHit }; }
 function update(cam) {
   const sets = SETS(); if (S.act >= sets.length) S.act = 0;
-  const R = sets.map((c, j) => { const z = zOf(j), all = hits(c.typ, z), ks = klauenAt(c.typ, z); drawBef(c.typ, z, all, j); return setStatus(j, c.typ, z, all, ks); });
+  const R = sets.map((c, j) => { const z = zOf(j), all = hits(c.typ, z), ks = klauenAt(c.typ, z); drawBef(c.typ, z, all, j); const r = setStatus(j, c.typ, z, all, ks);
+    if (gsAn(c.typ) && GS !== c.typ && !r.any && hits(GS, z).some(Boolean)) { r.any = true; r.t = `<b class="bad">Kollision</b> – Klaue der Gegenseite (${GS === 'dop' ? 'Doppelausleger' : 'Einzelausleger'}) trifft eine Diagonale`; }
+    return r; });
   // ganzer Mast: nur der aktive Satz ausführlich, die anderen als Kurzzeile
   const txt = sets.map((c, j) => sets.length < 2 ? (orgT(j) ? `<div class="set">${orgT(j)}</div>` : '') + R[j].t : S.multi && j !== S.act ? `<div class="set kurz"><b>${c.lbl} ${fz(zOf(j))} m:</b>${orgT(j)} ${R[j].any ? '<b class="bad">Kollision</b>' : '<b class="ok">frei</b>'}</div>`
     : `<div class="set${j === S.act ? ' akt' : ''}"><b>${c.lbl} ${fz(zOf(j))} m:</b>${orgT(j)} ${R[j].t}</div>`);
@@ -55635,7 +55643,7 @@ function update(cam) {
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TN(S.typ)}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (qs.get('g') ? '&g=' + encodeURIComponent(qs.get('g')) : '') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (qs.get('g') ? '&g=' + encodeURIComponent(qs.get('g')) : '') + (GS ? '&gs=' + GS : '') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
   if (POP.j >= 0) popShow();
   if (cam) focus(); }
 const bStr = () => MULTI.map((c, j) => c.typ === 'rspTS' ? null : c.typ === 'rspFD' ? `rsp~${zOf(j) / 1000}~${c.ext}~${zOf(j + 1) / 1000}~${MULTI[j + 1].ext}` : `${c.typ}~${zOf(j) / 1000}~${c.ext}`).filter(Boolean).join(',');

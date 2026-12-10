@@ -54860,7 +54860,7 @@ function schildTex(t) { const W = 320, H = 800, cv = document.createElement('can
 const GLEISE = (new URLSearchParams(location.search).get('g') || '').split(',').filter(Boolean).map(t => { const [n, d] = t.split('~'); return { n: (n || '').trim(), d: parseFloat((d || '').replace(',', '.')) || 0 }; });
 function gleisSchild(t, p) { const W = 512, H = 160, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = '#222'; c.lineWidth = 8; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, 40); c.fill(); c.stroke();
-  c.fillStyle = '#000'; c.font = 'bold 96px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, W / 2, H / 2 + 4);
+  c.fillStyle = '#000'; let fs = 96; do { c.font = `bold ${fs}px Arial, sans-serif`; fs -= 4; } while (c.measureText(t).width > W - 50 && fs > 30); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, W / 2, H / 2 + 4);
   const tx = new THREE.CanvasTexture(cv); if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthWrite: false })); sp.scale.set(1600, 500, 1); sp.position.copy(p); groups.gleis.g.add(sp); }
 
@@ -54943,7 +54943,7 @@ function bau(p, hm, sonder, mnr) {
   GL.forEach((gl, i) => { const sg = i ? 1 : -1, yg = sg * (w(0) / 2 + (gl.d > 0 ? gl.d * 1000 : 2800)), sp = 1435 / 2 + 36;
     for (const sy of [-1, 1]) quader('gleis', -3000, 3000, yg + sy * sp - 34, yg + sy * sp + 34, zG + 160, zG + 330);
     for (let xx = -2700; xx <= 2700; xx += 600) quader('gleis', xx - 130, xx + 130, yg - 1300, yg + 1300, zG, zG + 160, MAT_MOERTEL);
-    if (gl.n) gleisSchild('Gleis ' + gl.n, V3(0, yg, zG + 2200)); });
+    if (gl.n) gleisSchild(/^\d/.test(gl.n) ? 'Gleis ' + gl.n : gl.n, V3(0, yg, zG + 2200)); });
   // --- Mastnummernschild 3 Ebs 14.03.40/a auf dem Steg zum Gleis, Mitte ca. 2,0 m über MU (4 Bohrungen Ø5,5 im Abstand 180)
   if (mnr && H > 900) { const g = new THREE.PlaneGeometry(80, 200), P = z => V3(0, yS(-1, z) - 2, z), wv = P(zc + 100).sub(P(zc - 100)).normalize();
     g.applyMatrix4(new THREE.Matrix4().makeBasis(V3(1, 0, 0), wv, new THREE.Vector3().crossVectors(V3(1, 0, 0), wv)).setPosition(P(zc)));
