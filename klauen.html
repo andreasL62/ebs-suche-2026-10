@@ -90,6 +90,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
   <aside>
     <div class="bar">
       <div class="zrow"><label for="z" class="zl">Höhe ü. MF [m]</label><input id="z" inputmode="decimal"><button id="zm" title="5 mm tiefer">−</button><button id="zp" title="5 mm höher">+</button></div>
+      <div class="zrow sorow" id="zsoRow" hidden><label for="zso" class="zl" title="Höhe über Schienenoberkante = Höhe ü. MF − SO zu MF">Höhe ü. SO [m]</label><input id="zso" inputmode="decimal"></div>
       <div class="bw" id="bw"></div>
       <div class="zrow sorow" id="soRow" hidden><label for="so" class="zl" title="am ausgerichteten Mast gemessen: Höhe v. MF − Höhe v. SO zum selben Punkt; + = SO über MF">SO zu MF [m]</label><input id="so" inputmode="text"><span class="soT" id="soT"></span></div>
       <div class="btns two" id="setSel" hidden><button id="s0" title="Höhenfeld, ± und Sprung wirken auf den FD-Radspanner">FD unten</button><button id="s1" title="Höhenfeld, ± und Sprung wirken auf den TS-Radspanner">TS oben</button></div>
@@ -55613,7 +55614,7 @@ function update(cam) {
   showSp(sets[S.act].typ);
   $('fixRow').hidden = !R.some(r => r.fix != null || r.optHit); $('fixAll').textContent = R.filter(r => r.fix != null).length > 1 ? 'Alle korrigieren (nächste freie Höhe)' : 'Korrigieren (nächste freie Höhe)';
   const z = zOf(S.act);
-  $('z').value = fm(z / 1000); $('zr').value = z / 1000;
+  $('z').value = fm(z / 1000); $('zr').value = z / 1000; if (SO != null) $('zso').value = fm(z / 1000 - SO);
   $('st').innerHTML = txt.join('');
   $('setSel').hidden = sets.length < 2;
   $('setSel').innerHTML = sets.map((c, j) => `<button type="button" data-j="${j}" class="${j === S.act ? 'on' : ''}${R[j].any ? ' bad' : ''}">${S.multi ? c.lbl + ' ' + fm(zOf(j) / 1000) : S.typ === 'fa' ? (j ? 'Tragseil oben' : 'Fahrdraht unten') : j ? 'TS oben' : 'FD unten'}</button>`).join('');
@@ -55690,6 +55691,8 @@ popEl.addEventListener('pointerdown', e => { e.stopPropagation(); if (!e.target.
 popEl.onclick = e => { const fj = e.target.closest('[data-pj]'); if (fj) { jump(+fj.dataset.pj, POP.j); return; } const d = e.target.closest('[data-pd]'); if (d) { const c = SETS()[POP.j]; if (c) { S[c.key] = (zOf(POP.j) + +d.dataset.pd) / 1000; update(false); } return; } if (e.target.closest('[data-px]')) popHide(); };
 $('zr').oninput = e => { S[AK()] = +e.target.value; update(false); };
 $('z').onchange = e => { const v = parseFloat(e.target.value.replace(',', '.')); if (!isNaN(v)) { S[AK()] = v; update(true); } };
+// Höhe ü. SO (nur mit SO-Wert aus der EBS-App): Eingabe setzt Höhe ü. MF = Höhe ü. SO + SO zu MF
+$('zso').onchange = e => { const v = parseFloat(e.target.value.replace(',', '.')); if (!isNaN(v) && SO != null) { S[AK()] = Math.round((v + SO) * 1000) / 1000; update(true); } };
 // nächste freie Höhe des aktiven Satzes (Klauen frei und keine andere Befestigung berührt); ist er frei, 1 cm weiter
 const jump = (dir, j = S.act) => { const c = SETS()[j], z = zOf(j); let n;
   if (blockedAt(j, z)) n = nextFree(j, z, dir); else n = Math.round((z + dir * 10) / 10) * 10;
@@ -55697,7 +55700,7 @@ const jump = (dir, j = S.act) => { const c = SETS()[j], z = zOf(j); let n;
 $('up').onclick = () => jump(1); $('dn').onclick = () => jump(-1);
 // SO zu MF eintragen / ändern
 const soF = v => (v > 0.0005 ? '↑ ' : v < -0.0005 ? '↓ ' : '± ') + fm(Math.abs(v));
-function soShow() { $('soRow').hidden = SO == null; if (SO == null) return; $('so').value = fm(SO).replace(/^(?!-)/, SO > 0 ? '+' : '');
+function soShow() { $('soRow').hidden = $('zsoRow').hidden = SO == null; if (SO == null) return; $('zso').value = fm(zOf(S.act) / 1000 - SO); $('so').value = fm(SO).replace(/^(?!-)/, SO > 0 ? '+' : '');
   const d = SO0 == null ? 0 : Math.round((SO - SO0) * 100);
   $('soT').innerHTML = `${soF(SO)}${SO0 != null && d ? ` · Bestückliste ${soF(SO0)} → alle MF <b class="${d > 0 ? 'soup' : 'sodn'}">${d > 0 ? '↑ +' : '↓ −'}${Math.abs(d)} cm</b> <button type="button" id="soR" title="Wert aus der Bestückliste">↺</button>` : ''}`; }
 function soSet(v) { if (SO == null || v == null || isNaN(v) || Math.abs(v) > 5) { soShow(); return; } const dl = Math.round((v - SO) * 1000) / 1000; SO = Math.round(v * 1000) / 1000;
