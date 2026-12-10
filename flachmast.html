@@ -9,7 +9,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#15181c;--panel:#1e2228;--ink:#e6e9ed;--muted:#9aa4af;--line:#323841;--accent:#ff5a6e;--scene:#1a1d22}}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
-#app{display:grid;grid-template-columns:1fr 360px;height:100vh}
+#app{display:grid;grid-template-columns:1fr 380px;height:100vh}
 #view{position:relative;background:var(--scene);min-height:0;touch-action:none}
 #view,#view *,button,label,summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,select{-webkit-user-select:text;user-select:text}
@@ -31,7 +31,6 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:13px}
 label.chk[hidden]{display:none}
 .sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:0 0 auto}
 .note{font-size:12px;color:var(--muted)}
-#mnrTag{position:absolute;left:10px;top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-weight:600;font-size:13px}
 .st{margin:4px 0 6px;font-size:14px}b.ok{color:#1a7f37}b.bad{color:#c0392b}
 .bfr{border:1px solid var(--line);border-left:4px solid #1a7f37;border-radius:8px;padding:6px 8px;margin:6px 0}.bfr.bad{border-left-color:#c0392b}.bfr.akt{box-shadow:0 0 0 2px var(--accent) inset}
 .bfh{display:flex;align-items:center;gap:6px;justify-content:space-between}.bfl{border:0;background:none;padding:2px 0;font-weight:600;text-align:left}
@@ -40,10 +39,33 @@ label.chk[hidden]{display:none}
 .anb{border:2px solid;font-weight:600;background:transparent}.anb.up{border-color:#e67e22;color:#e67e22}.anb.dn{border-color:#2f80ed;color:#2f80ed}
 button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:none}
 #hud{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);pointer-events:none}
+.zrow{display:flex;gap:6px;align-items:center}
+.zrow input{width:110px;flex:0 0 auto;font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.zl{font-size:12px;color:var(--muted);white-space:nowrap}
+.bar .zrow{margin-bottom:2px}.bar[hidden]{display:none}
+.bw{font-size:13px;color:var(--muted);margin-top:4px}.bw b{color:var(--ink);font-size:15px}
+.btns{flex-wrap:wrap}.btns.three button,.btns.two button{flex:1 1 0;min-width:0}
+.pf{font-size:1.9em;line-height:.8;color:#ffb300;vertical-align:-.12em;margin-right:2px}#up .pf{color:#e67e22}#dn .pf{color:#2f80ed}
+.anb{display:inline-block;margin:6px 6px 0 0;padding:5px 10px;border-radius:7px;border:2px solid;background:transparent;font:inherit;font-weight:600;cursor:pointer}.anb small{font-weight:400}.anb.up{border-color:#e67e22;color:#e67e22}.anb.dn{border-color:#2f80ed;color:#2f80ed}.anb.rec.up{background:#e67e22;color:#fff}.anb.rec.dn{background:#2f80ed;color:#fff}
+.orig{font-weight:600;font-size:.92em}.orig.up{color:#e67e22}.orig.dn{color:#2f80ed}
+#st{margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+#setSel[hidden],#fixRow[hidden]{display:none}#setSel{margin:0 0 8px}#setSel button.bad{color:#c0392b}#setSel button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}#fixAll{flex:1 1 auto;border-color:var(--accent);font-weight:600}
+#st .set{padding:2px 0 2px 6px;border-left:3px solid transparent}#st .set+.set,#st .set+b{margin-top:6px;display:block}#st .set.akt{border-left-color:var(--accent)}#st .set.kurz{font-size:13px}
+#more{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+#more>summary{cursor:pointer;font-weight:600;font-size:13px;padding:6px 0;list-style-position:inside}
+.sumt{font-weight:400;color:var(--muted)}#more[open] .sumt{display:none}
+#mnrB{position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:4;background:#fff;color:#000;font-weight:700;font-size:15px;padding:3px 10px;border-radius:14px;border:2px solid #222;pointer-events:none}
 @media (max-width:820px){
   #app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;height:100vh;height:100dvh}
   aside{border-left:0;border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));max-height:48vh;max-height:48dvh}
   button{min-height:40px}
+  #hud{display:none}
+  aside{max-height:40vh;max-height:40dvh;padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+  .bar .zrow input{width:84px;padding:4px 6px}
+  .bar button,#setSel button{min-height:32px;padding:3px 7px;font-size:12px}
+  .bw{font-size:11.5px;margin-top:2px}.bw b{font-size:13px}
+  #st{margin:4px 0;padding:4px 6px;font-size:12px;line-height:1.35}
+  .btns{gap:4px;margin-top:4px}
 }
 </style>
 </head>
@@ -51,6 +73,16 @@ button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:non
 <div id="app">
   <div id="view"><div id="hud">Ziehen: drehen · 2 Finger: verschieben/zoomen · Gleis vorn (−y)</div></div>
   <aside>
+    <div class="bar" id="bar" hidden>
+      <div class="btns two" id="setSel" hidden></div>
+      <div class="zrow"><label for="z" class="zl">Höhe ü. MF [m]</label><input id="z" inputmode="decimal"><button id="zm" title="5 mm tiefer">−</button><button id="zp" title="5 mm höher">+</button></div>
+      <div class="bw" id="bw"></div>
+      <div id="st"></div>
+      <div class="btns three"><button id="up"><b class="pf">↑</b> nächste freie Höhe</button><button id="dn"><b class="pf">↓</b> nächste freie Höhe</button><button id="spT">Sperrbereiche einblenden</button></div>
+      <div class="btns" id="fixRow" hidden><button id="fixAll">Korrigieren (nächste freie Höhe)</button></div>
+    </div>
+    <details id="more" open>
+    <summary><span>Mast · Befestigung · Ansicht</span> <span id="sumTxt" class="sumt"></span></summary>
     <h1 id="ttl">Rahmenflachmast</h1>
     <div class="sub" id="sub"></div>
     <div class="row">
@@ -60,15 +92,14 @@ button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:non
     <label class="chk" id="sonderL" hidden><input type="checkbox" id="sonder">Sonder-Rahmenflachmast 1 Ebs 04.01.06 (Ertüchtigung, Ankerbolzen 500 × 400)</label>
     <label class="f" for="mnr">Mastnummer (Schild 14.03.40/a)</label><input type="text" id="mnr" placeholder="z. B. N89-16">
     <div class="btns"><button id="vA">Ansicht</button><button id="vF">Mastfuß</button><button id="vK">Mastkopf</button></div>
-    <div id="befBox" hidden><h2>Befestigungen</h2><div id="befSt" class="st"></div><div id="bef"></div>
-      <div class="btns"><button id="allFix" class="fix">Alle Kollisionen auf die nächste freie Höhe</button></div>
-      <p class="note">Höhe = Schraubenachse der Klauen über MF. Klaue 3 Ebs 04.54.07: U100/U120 Teil 2 für Schraube M16, U140/U160 Teil 1 für M20/M22 (beide 50 breit); Schraube 9 mm (M16) bzw. 10 mm (M20) neben dem Flansch, die Nase fasst über die Flanschspitze; dort sind Binde-, Kopf- und Fuß-Bindebleche angeschweißt – Achse mindestens 25 mm vom Blech (3 Ebs 04.54.01, Am Flachmast). Doppelausleger (3 Ebs 04.54.35 h/h1): Träger 04.54.36/a (U120 1400 lg., Bl. 6x140x500), 4 Klauen 04.54.07 Teil 1 mit M20x180 in zwei Reihen 50 übereinander – Einbauhöhe mindestens 50 mm vom Blech.</p></div>
+    <p class="note">Höhe = Schraubenachse der Klauen über MF. Klaue 3 Ebs 04.54.07: U100/U120 Teil 2 für Schraube M16, U140/U160 Teil 1 für M20/M22 (beide 50 breit); Schraube 9 mm (M16) bzw. 10 mm (M20) neben dem Flansch, die Nase fasst über die Flanschspitze; dort sind Binde-, Kopf- und Fuß-Bindebleche angeschweißt – Achse mindestens 25 mm vom Blech (3 Ebs 04.54.01, Am Flachmast). Doppelausleger (3 Ebs 04.54.35 h/h1): Träger 04.54.36/a (U120 1400 lg., Bl. 6x140x500), 4 Klauen 04.54.07 Teil 1 mit M20x180 in zwei Reihen 50 übereinander – Einbauhöhe mindestens 50 mm vom Blech.</p>
     <h2>Aufbau</h2>
     <div id="info"></div>
     <h2>Ebenen</h2>
     <div id="lay"></div>
     <div class="btns"><button id="stl">Mast als STL</button></div>
     <p class="note">Nach 1 Ebs 04.01.01 / 04.01.03 / 04.01.04 / 04.01.06 und 2 Ebs 04.01.02 / 04.01.05: Stiele U-Stahl mit den Stegen außen, Breitenzunahme 30 mm/m (Kopf 200 über die Stege), Kopfblech 200 hoch, Bindebleche bündig in den Flanschebenen ab 700 unter OK alle 500 mm, Versteifungsbleche innen (Schnitt A-A), Fuß-Bindeblech und Fuß-Winkel, je Stiel eine Fußplatte mit 4 Stegblechen und Abstandplatten Fl 40×20×80 (Ebs 04.56.01). Bohrungen: Flansche Ø22 (30/100 unter OK, 35 vom Steg), Steg Ø22/Ø25 am Kopf, Erdung E Ø18 (0,4 m über MU, 0,5/1,5/2,5 m unter OK), Schild 4 × Ø5,5 (180). Fundament und Ankerbolzen schematisch (Stahlbetonkopf, Ankerbolzen nach Bohrung). Gleis: Mast mit der Schmalseite zum Gleis.</p>
+    </details>
   </aside>
 </div>
 <script type="module">
@@ -54786,11 +54817,12 @@ const grid = new THREE.GridHelper(6000, 30, 0x8892a0, 0xb8c0ca); grid.rotation.x
 // Mast beschichtet in DB 601 Glimmergrün
 const DB601 = 0x46704f;
 const LAYERS = [['stiel', 'Stiele (U-Stahl)', DB601], ['blech', 'Binde-, Kopf- und Versteifungsbleche', DB601], ['fuss', 'Mastfuß (Fußplatten, Stegbleche, Fuß-Bindeblech/-Winkel)', DB601],
-  ['anker', 'Ankerbolzen', 0x4a5058], ['fund', 'Fundament (schematisch)', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58], ['bef', 'Befestigungen mit Klauen 04.54.07', 0x8a929c]];
+  ['anker', 'Ankerbolzen', 0x4a5058], ['fund', 'Fundament (schematisch)', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58], ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft ein Blech)', 0xd0342c]];
 const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g); const stahl = ['stiel', 'blech', 'fuss'].includes(k);
   groups[k] = { g, mat: new THREE.MeshStandardMaterial({ color: c, metalness: stahl ? .25 : .35, roughness: stahl ? .7 : .55, side: THREE.DoubleSide,
-    transparent: k === 'fund', opacity: k === 'fund' ? .55 : 1, depthWrite: k !== 'fund' }) }; }
+    transparent: k === 'sperr' || k === 'fund', opacity: k === 'sperr' ? .16 : k === 'fund' ? .55 : 1, depthWrite: k !== 'sperr' && k !== 'fund' }) }; }
+groups.sperr.g.visible = false;
 const MAT_MOERTEL = new THREE.MeshStandardMaterial({ color: 0x8d877c, roughness: .9, metalness: 0 });
 const MAT_LOCH = new THREE.MeshBasicMaterial({ color: 0x111417, side: THREE.DoubleSide });
 const MAT_INOX = new THREE.MeshStandardMaterial({ color: 0xc9ced4, metalness: .55, roughness: .3 });
@@ -54924,7 +54956,7 @@ function klaueMesh(N, o, u, v, mat) { const w = new THREE.Vector3().crossVectors
   for (let k = 0; k < N.v.length; k += 3) { const x = -N.v[k], y = N.v[k + 2], z = N.v[k + 1];
     pos[k] = o.x + u.x * x + v.x * y + w.x * z; pos[k + 1] = o.y + u.y * x + v.y * y + w.y * z; pos[k + 2] = o.z + u.z * x + v.z * y + w.z * z; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(N.i, 1)); g.computeVertexNormals();
-  groups.bef.g.add(new THREE.Mesh(g, mat)); }
+  groups.klaue.g.add(new THREE.Mesh(g, mat)); }
 const qs0 = new URLSearchParams(location.search);
 // b-Eintrag: Bezeichnung~Höhe~Schlüssel~Art (d = Doppelausleger 3 Ebs 04.54.35 h/h1 mit Träger 04.54.36/a: 2 Klauenreihen 50 übereinander)
 const BF = (qs0.get('b') || '').split(',').filter(Boolean).map(t => { const [l, v, k, sd] = t.split('~'); let lb = l; try { lb = decodeURIComponent(l); } catch (e) {}
@@ -54934,13 +54966,13 @@ const blkd = (z, r = KL_B) => M.BLK.find(([a, b]) => z - (a - r) > TOL && (b + r
 const blkF = f => blkd(f.z, f.r);
 function frei(z, d, r = KL_B) { let y = z; for (let i = 0; i < 60; i++) { const b = blkd(y, r); if (!b) return y >= 0 && y <= M.H - 200 ? y : null;
     y = d > 0 ? Math.ceil((b[1] + r) / 10) * 10 : Math.floor((b[0] - r) / 10) * 10; } return null; }
-const MAT_BAD = new THREE.MeshStandardMaterial({ color: 0xd0342c, metalness: .3, roughness: .5 }), MAT_KLAUE = new THREE.MeshStandardMaterial({ color: 0xa9b0b8, metalness: .45, roughness: .45 });
+const MAT_BAD = new THREE.MeshStandardMaterial({ color: 0xd0342c, metalness: .3, roughness: .5 }), MAT_KLAUE = groups.klaue.mat;
 // Klaue mit Schraube: Achse in Höhe zk neben dem Flansch (sx), Kopf an yH (außen), Klaue hinter der Flanschspitze yT
 function klaueS(K, sx, zk, yH, yT, mat) { const X = M.U.h / 2, xb = sx * (X + K.e), hk = K.mh - 3, y0 = yT - K.ke(M.U.t), yB = y0 + K.kz;
   klaueMesh(K.N, V3(xb, y0, zk), V3(-sx, 0, 0), V3(0, 1, 0), mat);
   cyl('bef', K.d / 2, V3(xb, yH - hk, zk), V3(xb, yB + K.mh + 6, zk), 16, MAT_INOX); hex('bef', K.sw, V3(xb, yH - hk, zk), V3(xb, yH, zk), MAT_INOX);
   hex('bef', K.sw, V3(xb, yB, zk), V3(xb, yB + K.mh, zk), MAT_INOX); }
-function drawBef() { clear('bef'); if (!BF.length || !M) return;
+function drawBef() { clear('bef'); clear('klaue'); if (!BF.length || !M) return;
   for (const f of BF) { const z = f.z, bad = !!blkF(f), yO = -M.w(z) / 2, yT = yO + M.U.b, mk = bad ? MAT_BAD : MAT_KLAUE;
     if (f.dop) {   // Träger 04.54.36/a: Bl. 6x140x500 am Steg, U120 1400 lg. (Flansche zum Mast auf dem Blech, Steg außen), Gelenkböcke 05.98.50 bei ±600, 4 Klauen M20 (Teil 1) in 2 Reihen ±25
       // Schnitt 04.54.36/a: Bl. 4 am Mast, U-Flansche zum Mast auf das Blech geschweißt (Naht 5), Steg außen mit Ø18 für die Gelenkböcke
@@ -54952,20 +54984,38 @@ function drawBef() { clear('bef'); if (!BF.length || !M) return;
       quader('bef', -90, 90, yO - 16, yO, z - 55, z + 55);
       for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, yO - 16, yT, mk); } } }
 const fmz = z => (z / 1000).toFixed(z % 10 ? 3 : 2).replace('.', ',');
-function renderBef() { const box = $('befBox'); box.hidden = !BF.length; if (!BF.length) return;
-  $('bef').innerHTML = BF.map((f, i) => { const b = blkF(f), up = b && frei(f.z, 1, f.r), dn = b && frei(f.z, -1, f.r), d = f.z - f.z0;
-    return `<div class="bfr${b ? ' bad' : ''}${f.k === AKT ? ' akt' : ''}" data-i="${i}"><div class="bfh"><button class="bfl" data-go="${i}">${f.l}${f.dop ? '<small class="bfdop">Doppelausleger 04.54.36/a, 4 Klauen M20</small>' : ''}</button>
-      <span class="bfz"><button data-dz="-10" data-i="${i}">▼</button><input data-zi="${i}" value="${fmz(f.z)}" inputmode="decimal"><button data-dz="10" data-i="${i}">▲</button></span></div>
-      <div class="bfs">${b ? `<b class="bad">${b[2]} im Weg</b> (${fmz(b[0])}–${fmz(b[1])} m)` : '<b class="ok">frei</b>'}${d ? ` <span class="bfd">${d > 0 ? '↑' : '↓'}${Math.abs(d / 10).toFixed(d % 10 ? 1 : 0).replace('.', ',')} cm · Bestückliste ${fmz(f.z0)}</span>` : ''}</div>
-      ${b ? `<div class="bfb">${up != null ? `<button class="anb up" data-set="${up}" data-i="${i}">↑ höher ${fmz(up)} m</button>` : ''}${dn != null ? `<button class="anb dn" data-set="${dn}" data-i="${i}">↓ tiefer ${fmz(dn)} m</button>` : ''}</div>` : ''}</div>`; }).join('');
-  const nb = BF.filter(f => blkF(f)).length; $('befSt').innerHTML = nb ? `<b class="bad">${nb} Kollision${nb > 1 ? 'en' : ''}</b> – Klaue trifft ein Blech` : '<b class="ok">alle Befestigungen frei</b>';
-  $('allFix').hidden = !nb; }
-function setZ(i, z) { BF[i].z = Math.round(z); AKT = BF[i].k; drawBef(); renderBef(); }
-function zeige(i) { const f = BF[i]; AKT = f.k; const y = -M.w(f.z) / 2; controls.target.set(M.U.h / 2, y + M.U.b, f.z); camera.position.set(M.U.h / 2 + 700, y - 420, f.z + 280); controls.update(); renderBef(); }
-document.getElementById('bef').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; const i = +t.dataset.i;
-  if (t.dataset.go != null) zeige(+t.dataset.go); else if (t.dataset.set) { setZ(i, +t.dataset.set); zeige(i); } else if (t.dataset.dz) setZ(i, BF[i].z + +t.dataset.dz); });
-document.getElementById('bef').addEventListener('change', e => { const t = e.target.closest('[data-zi]'); if (!t) return; const v = parseFloat(t.value.replace(',', '.')); if (isFinite(v)) setZ(+t.dataset.zi, v * 1000); else renderBef(); });
-document.getElementById('allFix').onclick = () => { BF.forEach((f, i) => { if (!blkF(f)) return; const up = frei(f.z, 1, f.r), dn = frei(f.z, -1, f.r);
+// Bedienung wie die Klauen-Prüfung am Winkelmast: aktive Befestigung oben (Höhe, ±, Status, höher/tiefer anbauen, nächste freie Höhe, Sperrbereiche)
+let ACT = Math.max(0, BF.findIndex(f => f.k === AKT));
+const anbB = (i, zn, cls, z, rec) => zn == null ? '' : `<button type="button" class="anb ${cls}${rec ? ' rec' : ''}" data-i="${i}" data-set="${zn}" title="auf ${fmz(zn)} m setzen${rec ? ' (kürzere Verschiebung)' : ''}">${cls === 'up' ? '↑ höher' : '↓ tiefer'} anbauen ${fmz(zn)} m <small>(${cls === 'up' ? '+' : '−'}${Math.round(Math.abs(zn - z) / 10)} cm)</small></button>`;
+const orgT = f => { const d = f.z - f.z0; return !d ? '' : ` <span class="orig ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'}${Math.round(Math.abs(d) / 10)} cm · Original ${fmz(f.z0)} m</span>`; };
+function statT(f, i) { const b = blkF(f);
+  if (!b) return `<b class="ok">frei</b> – ${f.dop ? 'alle 4 Klauen' : 'beide Klauen'} mindestens ${f.r} mm von Binde-, Kopf- und Fußblechen`;
+  const up = frei(f.z, 1, f.r), dn = frei(f.z, -1, f.r), hoch = up != null && (dn == null || up - f.z <= f.z - dn);
+  return `<b class="bad">Kollision</b> – ${b[2]} im Weg (${fmz(b[0])}–${fmz(b[1])} m)` + (up == null && dn == null ? ' – keine freie Einbauhöhe auf diesem Mast' : '<br>' + anbB(i, up, 'up', f.z, hoch) + anbB(i, dn, 'dn', f.z, !hoch)); }
+function drawSperr() { clear('sperr'); if (!BF.length || !M) return; const f = BF[ACT], X = M.U.h / 2;
+  for (const [a, b] of M.BLK) { const lo = Math.max(0, a - f.r), hi = Math.min(M.H, b + f.r), zm = (lo + hi) / 2, yT = -M.w(zm) / 2 + M.U.b;
+    for (const sx of [-1, 1]) quader('sperr', sx * X - 30, sx * X + 30, yT - 45, yT + 25, lo, hi); } }
+function renderBef() { $('bar').hidden = !BF.length; if (!BF.length) return; if (ACT >= BF.length) ACT = 0; const f = BF[ACT]; AKT = f.k;
+  $('st').innerHTML = BF.map((g, i) => BF.length < 2 ? (orgT(g) ? `<div class="set">${orgT(g)}</div>` : '') + statT(g, i)
+    : i !== ACT ? `<div class="set kurz"><b>${g.l} ${fmz(g.z)} m:</b>${orgT(g)} ${blkF(g) ? '<b class="bad">Kollision</b>' : '<b class="ok">frei</b>'}</div>`
+    : `<div class="set akt"><b>${g.l} ${fmz(g.z)} m:</b>${orgT(g)} ${statT(g, i)}</div>`).join('');
+  $('z').value = fmz(f.z);
+  $('bw').innerHTML = `Breite am Mast: <b>${Math.round(M.w(f.z))}</b> mm · ${f.dop ? 'Doppelausleger 04.54.36/a, 4 Klauen M20' : 'Klaue 04.54.07 ' + KLT[klTyp(S.p)].txt}`;
+  $('setSel').hidden = BF.length < 2;
+  $('setSel').innerHTML = BF.map((g, i) => `<button type="button" data-j="${i}" class="${i === ACT ? 'on' : ''}${blkF(g) ? ' bad' : ''}">${g.l} ${fmz(g.z)}</button>`).join('');
+  const nb = BF.filter(blkF).length; $('fixRow').hidden = !nb; $('fixAll').textContent = nb > 1 ? 'Alle korrigieren (nächste freie Höhe)' : 'Korrigieren (nächste freie Höhe)';
+  drawSperr(); }
+function setZ(i, z) { BF[i].z = Math.round(z); ACT = i; AKT = BF[i].k; drawBef(); renderBef(); }
+function zeige(i) { ACT = i; const f = BF[i]; AKT = f.k; const y = -M.w(f.z) / 2; controls.target.set(M.U.h / 2, y + M.U.b, f.z); camera.position.set(M.U.h / 2 + 700, y - 420, f.z + 280); controls.update(); renderBef(); }
+const jump = dir => { const f = BF[ACT]; if (!f) return; const n = blkF(f) ? frei(f.z, dir, f.r) : Math.round((f.z + dir * 10) / 10) * 10; if (n != null) setZ(ACT, n); };
+document.getElementById('up').onclick = () => jump(1); document.getElementById('dn').onclick = () => jump(-1);
+document.getElementById('zp').onclick = () => BF[ACT] && setZ(ACT, BF[ACT].z + 5); document.getElementById('zm').onclick = () => BF[ACT] && setZ(ACT, BF[ACT].z - 5);
+document.getElementById('z').onchange = e => { const v = parseFloat(e.target.value.replace(',', '.')); if (isFinite(v) && BF[ACT]) setZ(ACT, v * 1000); else renderBef(); };
+document.getElementById('setSel').onclick = e => { const t = e.target.closest('[data-j]'); if (t) zeige(+t.dataset.j); };
+document.getElementById('st').onclick = e => { const t = e.target.closest('[data-set]'); if (t) { setZ(+t.dataset.i, +t.dataset.set); zeige(+t.dataset.i); } };
+const spTxt = () => document.getElementById('spT').textContent = groups.sperr.g.visible ? 'Sperrbereiche ausblenden' : 'Sperrbereiche einblenden';
+document.getElementById('spT').onclick = () => { groups.sperr.g.visible = !groups.sperr.g.visible; const c = document.querySelector('#lay [data-l=sperr]'); if (c) c.checked = groups.sperr.g.visible; spTxt(); };
+document.getElementById('fixAll').onclick = () => { BF.forEach(f => { if (!blkF(f)) return; const up = frei(f.z, 1, f.r), dn = frei(f.z, -1, f.r);
   const w = up == null ? dn : dn == null ? up : (up - f.z <= f.z - dn ? up : dn); if (w != null) f.z = w; }); drawBef(); renderBef(); };
 // für die EBS-App: geänderte Höhen { Schlüssel: Höhe MF in m }
 const werte = () => Object.fromEntries(BF.filter(f => f.z !== f.z0).map(f => [f.k, f.z / 1000]));
@@ -54985,6 +55035,7 @@ let first = true;
 function rebuild() {
   const m = bau(S.p, S.h, S.sonder, S.mnr), B = m.B;
   $('ttl').textContent = (S.mnr ? 'Mast ' + S.mnr + ' · ' : '') + 'Rahmenflachmast ' + S.p + ' · ' + fm(S.h) + ' m';
+  $('sumTxt').textContent = `${S.p} · ${fm(S.h)} m`; mnrB();
   $('sub').textContent = `${m.bl.startsWith('04.01.06') ? '1' : ['04.01.02', '04.01.05'].includes(m.bl) ? '2' : '1'} Ebs ${m.bl} – ${BLN[m.bl]}`;
   const T = (k, v) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`;
   $('info').innerHTML = '<table>' + [
@@ -55005,9 +55056,12 @@ $('h').onchange = e => { S.h = +e.target.value; rebuild(); upd(); };
 $('sonder').onchange = e => { S.sonder = e.target.checked; fillSel(); rebuild(); upd(); };
 $('mnr').onchange = e => { S.mnr = e.target.value.trim(); rebuild(); upd(); };
 $('vA').onclick = ansicht; $('vF').onclick = fuss; $('vK').onclick = kopf;
-function upd() { const sp = new URLSearchParams({ p: S.p, h: S.h }); if (S.sonder) sp.set('s', 1); if (S.mnr) sp.set('m', S.mnr); try { history.replaceState(null, '', '?' + sp); } catch (e) {} }
-$('lay').innerHTML = LAYERS.map(([k, n, c]) => `<label class="chk"><input type="checkbox" data-l="${k}" checked><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${n}</label>`).join('');
-$('lay').onchange = e => { const k = e.target.dataset.l; if (k) groups[k].g.visible = e.target.checked; };
+function upd() { const sp = new URLSearchParams({ p: S.p, h: S.h }); if (S.sonder) sp.set('s', 1); if (S.mnr) sp.set('m', S.mnr); if (qs.get('b')) { sp.set('b', qs.get('b')); if (AKT) sp.set('a', AKT); } try { history.replaceState(null, '', '?' + sp); } catch (e) {} }
+$('lay').innerHTML = LAYERS.map(([k, n, c]) => `<label class="chk"><input type="checkbox" data-l="${k}"${groups[k].g.visible ? ' checked' : ''}><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${n}</label>`).join('');
+$('lay').onchange = e => { const k = e.target.dataset.l; if (k) groups[k].g.visible = e.target.checked; if (k === 'sperr') spTxt(); };
+// Mastnummer oben links im 3D-Bild (wie Winkelmast)
+function mnrB() { let el = $('mnrB'); if (!S.mnr) { el?.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'mnrB'; view.appendChild(el); } el.textContent = 'Mast ' + S.mnr; document.title = 'Mast ' + S.mnr + ' – Rahmenflachmast'; }
+if (matchMedia('(max-width: 820px)').matches && BF.length) $('more').open = false;
 $('stl').onclick = () => { const ex = new STLExporter(), g = new THREE.Group(); for (const k of ['stiel', 'blech', 'fuss']) g.add(groups[k].g.clone());
   const blob = new Blob([ex.parse(g, { binary: true })], { type: 'application/octet-stream' }), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `rahmenflachmast_${S.p}_${String(S.h).replace('.', '_')}m.stl`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
