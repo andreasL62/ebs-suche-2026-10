@@ -36,7 +36,7 @@ label.chk[hidden]{display:none}
 .bfr{border:1px solid var(--line);border-left:4px solid #1a7f37;border-radius:8px;padding:6px 8px;margin:6px 0}.bfr.bad{border-left-color:#c0392b}.bfr.akt{box-shadow:0 0 0 2px var(--accent) inset}
 .bfh{display:flex;align-items:center;gap:6px;justify-content:space-between}.bfl{border:0;background:none;padding:2px 0;font-weight:600;text-align:left}
 .bfz{display:flex;gap:4px;align-items:center}.bfz input{width:78px;font:inherit;font-size:15px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right}.bfz button{padding:4px 8px}
-.bfs{font-size:12.5px;margin-top:3px}.bfd{color:var(--muted)}.bfb{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.bfdop{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}.bfs{font-size:12.5px;margin-top:3px}.bfd{color:var(--muted)}.bfb{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
 .anb{border:2px solid;font-weight:600;background:transparent}.anb.up{border-color:#e67e22;color:#e67e22}.anb.dn{border-color:#2f80ed;color:#2f80ed}
 button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:none}
 #hud{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);pointer-events:none}
@@ -62,7 +62,7 @@ button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:non
     <div class="btns"><button id="vA">Ansicht</button><button id="vF">Mastfuß</button><button id="vK">Mastkopf</button></div>
     <div id="befBox" hidden><h2>Befestigungen</h2><div id="befSt" class="st"></div><div id="bef"></div>
       <div class="btns"><button id="allFix" class="fix">Alle Kollisionen auf die nächste freie Höhe</button></div>
-      <p class="note">Höhe = Schraubenachse der Klauen über MF. Klaue 3 Ebs 04.54.07: U100/U120 Teil 2 für Schraube M16, U140/U160 Teil 1 für M20/M22 (beide 50 breit); Schraube 9 mm (M16) bzw. 10 mm (M20) neben dem Flansch, die Nase fasst über die Flanschspitze; dort sind Binde-, Kopf- und Fuß-Bindebleche angeschweißt – Achse mindestens 25 mm vom Blech (3 Ebs 04.54.01, Am Flachmast).</p></div>
+      <p class="note">Höhe = Schraubenachse der Klauen über MF. Klaue 3 Ebs 04.54.07: U100/U120 Teil 2 für Schraube M16, U140/U160 Teil 1 für M20/M22 (beide 50 breit); Schraube 9 mm (M16) bzw. 10 mm (M20) neben dem Flansch, die Nase fasst über die Flanschspitze; dort sind Binde-, Kopf- und Fuß-Bindebleche angeschweißt – Achse mindestens 25 mm vom Blech (3 Ebs 04.54.01, Am Flachmast). Doppelausleger (3 Ebs 04.54.35 h/h1): Träger 04.54.36/a (U120 1400 lg., Bl. 6x140x500), 4 Klauen 04.54.07 Teil 1 mit M20x180 in zwei Reihen 50 übereinander – Einbauhöhe mindestens 50 mm vom Blech.</p></div>
     <h2>Aufbau</h2>
     <div id="info"></div>
     <h2>Ebenen</h2>
@@ -54926,36 +54926,45 @@ function klaueMesh(N, o, u, v, mat) { const w = new THREE.Vector3().crossVectors
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(N.i, 1)); g.computeVertexNormals();
   groups.bef.g.add(new THREE.Mesh(g, mat)); }
 const qs0 = new URLSearchParams(location.search);
-const BF = (qs0.get('b') || '').split(',').filter(Boolean).map(t => { const [l, v, k] = t.split('~'); let lb = l; try { lb = decodeURIComponent(l); } catch (e) {}
-  const z = Math.round(parseFloat(v) * 1000); return { l: lb, k: k || lb, z, z0: z }; }).filter(f => isFinite(f.z));
+// b-Eintrag: Bezeichnung~Höhe~Schlüssel~Art (d = Doppelausleger 3 Ebs 04.54.35 h/h1 mit Träger 04.54.36/a: 2 Klauenreihen 50 übereinander)
+const BF = (qs0.get('b') || '').split(',').filter(Boolean).map(t => { const [l, v, k, sd] = t.split('~'); let lb = l; try { lb = decodeURIComponent(l); } catch (e) {}
+  const z = Math.round(parseFloat(v) * 1000); return { l: lb, k: k || lb, z, z0: z, dop: sd === 'd', r: sd === 'd' ? 2 * KL_B : KL_B }; }).filter(f => isFinite(f.z));
 let AKT = qs0.get('a') || '';
-const blkd = z => M.BLK.find(([a, b]) => z - (a - KL_B) > TOL && (b + KL_B) - z > TOL) || null;
-function frei(z, d) { let y = z; for (let i = 0; i < 60; i++) { const b = blkd(y); if (!b) return y >= 0 && y <= M.H - 200 ? y : null;
-    y = d > 0 ? Math.ceil((b[1] + KL_B) / 10) * 10 : Math.floor((b[0] - KL_B) / 10) * 10; } return null; }
+const blkd = (z, r = KL_B) => M.BLK.find(([a, b]) => z - (a - r) > TOL && (b + r) - z > TOL) || null;
+const blkF = f => blkd(f.z, f.r);
+function frei(z, d, r = KL_B) { let y = z; for (let i = 0; i < 60; i++) { const b = blkd(y, r); if (!b) return y >= 0 && y <= M.H - 200 ? y : null;
+    y = d > 0 ? Math.ceil((b[1] + r) / 10) * 10 : Math.floor((b[0] - r) / 10) * 10; } return null; }
 const MAT_BAD = new THREE.MeshStandardMaterial({ color: 0xd0342c, metalness: .3, roughness: .5 }), MAT_KLAUE = new THREE.MeshStandardMaterial({ color: 0xa9b0b8, metalness: .45, roughness: .45 });
-function drawBef() { clear('bef'); if (!BF.length || !M) return; const X = M.U.h / 2;
-  for (const f of BF) { const z = f.z, bad = !!blkd(z), yO = -M.w(z) / 2, yT = yO + M.U.b, mk = bad ? MAT_BAD : null;
-    quader('bef', -90, 90, yO - 16, yO, z - 55, z + 55);                              // Grundplatte Befestigung (z. B. Gelenkbock 05.98.50: 180 x 110)
-    const K = KLT[klTyp(M.p)], y0 = yT - K.ke(M.U.t), yB = y0 + K.kz;                  // Zahnspitze / Rücken der Klaue (Schraube parallel zum Flansch)
-    for (const sx of [-1, 1]) { const xb = sx * (X + K.e), hk = K.mh - 3;
-      klaueMesh(K.N, V3(xb, y0, z), V3(-sx, 0, 0), V3(0, 1, 0), mk || MAT_KLAUE);
-      cyl('bef', K.d / 2, V3(xb, yO - 16 - hk, z), V3(xb, yB + K.mh + 6, z), 16, MAT_INOX); hex('bef', K.sw, V3(xb, yO - 16 - hk, z), V3(xb, yO - 16, z), MAT_INOX);
-      hex('bef', K.sw, V3(xb, yB, z), V3(xb, yB + K.mh, z), MAT_INOX); } } }
+// Klaue mit Schraube: Achse in Höhe zk neben dem Flansch (sx), Kopf an yH (außen), Klaue hinter der Flanschspitze yT
+function klaueS(K, sx, zk, yH, yT, mat) { const X = M.U.h / 2, xb = sx * (X + K.e), hk = K.mh - 3, y0 = yT - K.ke(M.U.t), yB = y0 + K.kz;
+  klaueMesh(K.N, V3(xb, y0, zk), V3(-sx, 0, 0), V3(0, 1, 0), mat);
+  cyl('bef', K.d / 2, V3(xb, yH - hk, zk), V3(xb, yB + K.mh + 6, zk), 16, MAT_INOX); hex('bef', K.sw, V3(xb, yH - hk, zk), V3(xb, yH, zk), MAT_INOX);
+  hex('bef', K.sw, V3(xb, yB, zk), V3(xb, yB + K.mh, zk), MAT_INOX); }
+function drawBef() { clear('bef'); if (!BF.length || !M) return;
+  for (const f of BF) { const z = f.z, bad = !!blkF(f), yO = -M.w(z) / 2, yT = yO + M.U.b, mk = bad ? MAT_BAD : MAT_KLAUE;
+    if (f.dop) {   // Träger 04.54.36/a: Bl. 6x140x500 am Steg, U120 1400 lg. (Steg am Blech, Flansche zum Gleis), Gelenkböcke 05.98.50 bei ±600, 4 Klauen M20 (Teil 1) in 2 Reihen ±25
+      quader('bef', -250, 250, yO - 6, yO, z - 70, z + 70); const yw = yO - 6;
+      quader('bef', -700, 700, yw - 7, yw, z - 60, z + 60); quader('bef', -700, 700, yw - 55, yw - 7, z + 51, z + 60); quader('bef', -700, 700, yw - 55, yw - 7, z - 60, z - 51);
+      for (const gx of [-600, 600]) quader('bef', gx - 90, gx + 90, yw - 55 - 16, yw - 55, z - 55, z + 55);
+      for (const dz of [-KL_B, KL_B]) for (const sx of [-1, 1]) klaueS(KLT.m20, sx, z + dz, yw - 7, yT, mk);
+    } else {       // Einzelausleger: Gelenkbock-Grundplatte 180 x 110 am Steg, 2 Klauen in Höhe der Einbauhöhe
+      quader('bef', -90, 90, yO - 16, yO, z - 55, z + 55);
+      for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, yO - 16, yT, mk); } } }
 const fmz = z => (z / 1000).toFixed(z % 10 ? 3 : 2).replace('.', ',');
 function renderBef() { const box = $('befBox'); box.hidden = !BF.length; if (!BF.length) return;
-  $('bef').innerHTML = BF.map((f, i) => { const b = blkd(f.z), up = b && frei(f.z, 1), dn = b && frei(f.z, -1), d = f.z - f.z0;
-    return `<div class="bfr${b ? ' bad' : ''}${f.k === AKT ? ' akt' : ''}" data-i="${i}"><div class="bfh"><button class="bfl" data-go="${i}">${f.l}</button>
+  $('bef').innerHTML = BF.map((f, i) => { const b = blkF(f), up = b && frei(f.z, 1, f.r), dn = b && frei(f.z, -1, f.r), d = f.z - f.z0;
+    return `<div class="bfr${b ? ' bad' : ''}${f.k === AKT ? ' akt' : ''}" data-i="${i}"><div class="bfh"><button class="bfl" data-go="${i}">${f.l}${f.dop ? '<small class="bfdop">Doppelausleger 04.54.36/a, 4 Klauen M20</small>' : ''}</button>
       <span class="bfz"><button data-dz="-10" data-i="${i}">▼</button><input data-zi="${i}" value="${fmz(f.z)}" inputmode="decimal"><button data-dz="10" data-i="${i}">▲</button></span></div>
       <div class="bfs">${b ? `<b class="bad">${b[2]} im Weg</b> (${fmz(b[0])}–${fmz(b[1])} m)` : '<b class="ok">frei</b>'}${d ? ` <span class="bfd">${d > 0 ? '↑' : '↓'}${Math.abs(d / 10).toFixed(d % 10 ? 1 : 0).replace('.', ',')} cm · Bestückliste ${fmz(f.z0)}</span>` : ''}</div>
       ${b ? `<div class="bfb">${up != null ? `<button class="anb up" data-set="${up}" data-i="${i}">↑ höher ${fmz(up)} m</button>` : ''}${dn != null ? `<button class="anb dn" data-set="${dn}" data-i="${i}">↓ tiefer ${fmz(dn)} m</button>` : ''}</div>` : ''}</div>`; }).join('');
-  const nb = BF.filter(f => blkd(f.z)).length; $('befSt').innerHTML = nb ? `<b class="bad">${nb} Kollision${nb > 1 ? 'en' : ''}</b> – Klaue trifft ein Blech` : '<b class="ok">alle Befestigungen frei</b>';
+  const nb = BF.filter(f => blkF(f)).length; $('befSt').innerHTML = nb ? `<b class="bad">${nb} Kollision${nb > 1 ? 'en' : ''}</b> – Klaue trifft ein Blech` : '<b class="ok">alle Befestigungen frei</b>';
   $('allFix').hidden = !nb; }
 function setZ(i, z) { BF[i].z = Math.round(z); AKT = BF[i].k; drawBef(); renderBef(); }
 function zeige(i) { const f = BF[i]; AKT = f.k; const y = -M.w(f.z) / 2; controls.target.set(M.U.h / 2, y + M.U.b, f.z); camera.position.set(M.U.h / 2 + 700, y - 420, f.z + 280); controls.update(); renderBef(); }
 document.getElementById('bef').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; const i = +t.dataset.i;
   if (t.dataset.go != null) zeige(+t.dataset.go); else if (t.dataset.set) { setZ(i, +t.dataset.set); zeige(i); } else if (t.dataset.dz) setZ(i, BF[i].z + +t.dataset.dz); });
 document.getElementById('bef').addEventListener('change', e => { const t = e.target.closest('[data-zi]'); if (!t) return; const v = parseFloat(t.value.replace(',', '.')); if (isFinite(v)) setZ(+t.dataset.zi, v * 1000); else renderBef(); });
-document.getElementById('allFix').onclick = () => { BF.forEach((f, i) => { if (!blkd(f.z)) return; const up = frei(f.z, 1), dn = frei(f.z, -1);
+document.getElementById('allFix').onclick = () => { BF.forEach((f, i) => { if (!blkF(f)) return; const up = frei(f.z, 1, f.r), dn = frei(f.z, -1, f.r);
   const w = up == null ? dn : dn == null ? up : (up - f.z <= f.z - dn ? up : dn); if (w != null) f.z = w; }); drawBef(); renderBef(); };
 // für die EBS-App: geänderte Höhen { Schlüssel: Höhe MF in m }
 const werte = () => Object.fromEntries(BF.filter(f => f.z !== f.z0).map(f => [f.k, f.z / 1000]));
@@ -55008,7 +55017,7 @@ const dark = matchMedia('(prefers-color-scheme: dark)');
 const bg = () => scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#eef0f3');
 dark.addEventListener('change', bg); bg();
 fillSel(); rebuild(); upd();
-window.__fm = { camera, controls, S, M: () => M, rebuild, bau, werte, BF, blkd, frei };
+window.__fm = { camera, controls, S, M: () => M, rebuild, bau, werte, BF, blkd, blkF, frei };
 
 </script>
 </body>

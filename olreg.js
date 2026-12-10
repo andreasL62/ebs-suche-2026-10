@@ -433,8 +433,8 @@ function klSperr(sp, h, ew) { const r = KLSP[sp + '|' + h + '|' + ew]; if (!r) r
 const KLL = { b: 'Ausleger (U120)', d: 'Doppelausleger (04.54.35 i)', r: 'Radspanner übereinander (08.09.65/66)', w: 'Radspanner nebeneinander (08.02.21)', f: 'FA-/FP-Anker-Winkel (07.42.01, je Winkel mit Zugstange)', m: 'MGA L ≤ 8 m (04.54.18)', n: 'MGA L > 8 m (04.54.25)' };
 // Doppelausleger 3 Ebs 04.54.35 Bauart i/i1 (mit 04.54.36 c, 4 Schrauben und Klauen je Befestigung): Vermerk in der Bemerkung oder
 // Winkelmast mit mindestens 2 Auslegern lt. Lageplan/Querprofil (Nutzer 2026-12-09); Maste mit MGA ausgenommen (Ausleger hängen am MGA),
-// außer sie stehen im .olreg-Feld doppelAusleger (Passow N90-3)
-const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') || B?.doppelAusleger?.includes(m?.id) || ((m?.stp || []).length >= 2 && /^\d+x\d+/.test(m?.profil || '')
+// außer sie stehen im .olreg-Feld doppelAusleger (Passow N90-3). Rahmenflachmaste ebenso (Nutzer 2026-12-10, N90-6): 3 Ebs 04.54.35 h/h1 mit 04.54.36/a
+const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') || B?.doppelAusleger?.includes(m?.id) || ((m?.stp || []).length >= 2 && (/^\d+x\d+/.test(m?.profil || '') || fmProf(m))
   && !/MGA/i.test(m?.bem || '') && B?.bestueckung?.[m?.id]?.mga == null) ? 'd' : 'b';
 // Radspanner: in der Bestückliste ein Maß = 2 Radspanner nebeneinander (08.02.21, Befestigung 2 Ebs 08.09.25),
 // zwei Maße = übereinander (je Radspanner 2 Winkel 08.09.65/66)
@@ -471,13 +471,14 @@ const FMB = {}; function fmBl(m) { const p = +fmProf(m), H = Math.round(m.ml * 1
   if (!n && H >= 900) o.push([550 - bh / 2, 550 + bh / 2, 'Bindeblech']);
   if (p === 160) o.push([0, 300, 'Fuß-Bindeblech']); else if (H >= 900) o.push([300 - bh / 2, 300 + bh / 2, 'Fuß-Bindeblech'], [0, 80, 'Fuß-Winkel']);
   return FMB[k] = o; }
-const fmBad = (m, v) => { if (v == null || !fmProf(m) || !m.ml || klMast(m)) return null; const z = v * 1000; return fmBl(m).find(([a, b]) => z - (a - 25) > 0.5 && b + 25 - z > 0.5) || null; };
-const fmKoll = m => mastHs(m).some(x => fmBad(m, x[1]));
-function fmFrei(m, v, d) { let y = Math.round(v * 1000); for (let i = 0; i < 60; i++) { const z = y / 1000, b = fmBad(m, z); if (!b) return y >= 0 && y <= m.ml * 1000 - 200 ? z : null;
-  y = d > 0 ? Math.ceil((b[1] + 25) / 10) * 10 : Math.floor((b[0] - 25) / 10) * 10; } return null; }
+// Doppelausleger (04.54.35 h/h1, Träger 04.54.36/a): 2 Klauenreihen 50 übereinander → Abstand Einbauhöhe–Blech ≥ 25 + 25 = 50 mm
+const fmBad = (m, v, sd) => { if (v == null || !fmProf(m) || !m.ml || klMast(m)) return null; const z = v * 1000, r = sd === 'd' ? 50 : 25; return fmBl(m).find(([a, b]) => z - (a - r) > 0.5 && b + r - z > 0.5) || null; };
+const fmKoll = m => mastHs(m).some(x => fmBad(m, x[1], x[2]));
+function fmFrei(m, v, d, sd) { let y = Math.round(v * 1000), r = sd === 'd' ? 50 : 25; for (let i = 0; i < 60; i++) { const z = y / 1000, b = fmBad(m, z, sd); if (!b) return y >= 0 && y <= m.ml * 1000 - 200 ? z : null;
+  y = d > 0 ? Math.ceil((b[1] + r) / 10) * 10 : Math.floor((b[0] - r) / 10) * 10; } return null; }
 function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
-  const b = hs.map(([l, v, , k]) => [encodeURIComponent(l), v, k].join('~')).join(',');
-  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1]))?.[3] || '')}` : '');
+  const b = hs.map(([l, v, sd, k]) => [encodeURIComponent(l), v, k, sd].join('~')).join(',');
+  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="Rahmenflachmast 3D"></iframe>` + (b ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>` : `<button type="button" class="rkl3dx" title="Schließen">✕</button>`);
   d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();
@@ -516,11 +517,11 @@ function befKoll(m) { const hs = mastHs(m).filter(x => x[1] != null && KBT[x[2]]
     if (pr.split(' ').some(x => { const [p, k] = x.split('-').map(Number), a = KBZ[ta][p], b = KBZ[tb][k]; return Math.min(za + a[1], zb + b[1]) - Math.max(za + a[0], zb + b[0]) > 1; })) {
       for (const [X, Y] of [[A, B2], [B2, A]]) { if (!o.has(X[3])) o.set(X[3], []); o.get(X[3]).push(Y[0]); } } }
   return o; }
-const klBadK = (m, c, v, sd, key) => klBad(c, v, sd) || (!!c && !!key && befKoll(m).has(key)) || (!c && !!fmBad(m, v));
+const klBadK = (m, c, v, sd, key) => klBad(c, v, sd) || (!!c && !!key && befKoll(m).has(key)) || (!c && !!fmBad(m, v, sd));
 // Antipp-Ziel: Winkelmast = Klauenprüfung (data-kl), Rahmenflachmast = 3D-Flachmast mit allen Befestigungen
 const klAt = (m, v, sd, key) => !klMast(m) && fmProf(m) ? `data-fm3d="${h(m.id)}" data-fmk="${h(key)}"` : `data-kl="${h(m.id)}|${v}|${sd}|${key}"`;
 const bkTxt = (m, key) => { const l = klMast(m) && befKoll(m).get(key); return l ? ` <span class="rklno">berührt ${h(l.join(', '))}</span>` : ''; };
-const klVal = (m, c, v, sd, key = '') => v == null ? '' : klBadK(m, c, v, sd, key) ? `<button type="button" class="rklb" ${klAt(m, v, sd, key)} title="Klaue 04.54.07 trifft ${c ? 'eine Diagonale' : 'ein ' + (fmBad(m, v)?.[2] || 'Blech')} – antippen">${mtF(v)}</button>` : mtF(v);
+const klVal = (m, c, v, sd, key = '') => v == null ? '' : klBadK(m, c, v, sd, key) ? `<button type="button" class="rklb" ${klAt(m, v, sd, key)} title="Klaue 04.54.07 trifft ${c ? 'eine Diagonale' : 'ein ' + (fmBad(m, v, sd)?.[2] || 'Blech')} – antippen">${mtF(v)}</button>` : mtF(v);
 /* Klauen-Korrekturen (aus der 3D-Prüfung oder „Alle korrigieren“): S.kl[Mast][Schlüssel] = neue Höhe MF in m, Abgleich wie Messwerte
    Schlüssel: ab0/ab1 = Ausleger oben/unten, rsp0/rsp1, fa0t/fa0f (FA-Winkel Tragseil/Fahrdraht, Höhe = Klauen/Zugstange), mga; Ausl. SO wird um dieselbe Differenz verschoben */
 // FA (07.42.01): Bestückliste = Mitte, Tragseil-Winkel +219, Fahrdraht-Winkel −219 mm; jeder Winkel mit Klauen und Zugstange in seiner Höhe
