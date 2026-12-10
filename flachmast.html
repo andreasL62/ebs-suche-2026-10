@@ -55690,18 +55690,22 @@ function drawBef() { clear('bef'); clear('klaue'); if (!BF.length || !M) return;
 // ---- Ausleger nach dem Ausleger-Berechnungstool (Rechenkern Ausleger.berechne, Ebs 30.01.01 / 30.05.01) ----
 // aus = „BF~FH~SH~Art~MVK~Kettenwerk~Bauart“ je Ausleger (Art b = befahren, hz = hochgezogen); Gelenke in Höhe der Befestigung ab1 (unten) / ab0 (oben).
 // Rechenkern-Koordinaten: x waagrecht von Gleismitte zum Mast, y über SO; hier y = Gleis (−y) + x, z = SO + y. Mastneigung aus der Verjüngung des Flachmasts.
-const AUSL = (qs0.get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
-  return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '' }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
+const AUSL = (qs0.get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba, sd] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
+  return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '', sd: Math.sign(n(sd)) || 0 }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
 let AUSLR = [];
 function drawAusl() { clear('ausl'); clear('draht'); AUSLR = []; if (!AUSL.length || !M || !window.Ausleger) return;
   const fo = BF.find(f => f.k === 'ab0'), fu = BF.find(f => f.k === 'ab1'); if (!fo || !fu) return;
   const so = SOZ ?? 630, wS = M.w(Math.max(0, so)), MN = (wS - M.w(fu.z)) / 2 / ((fu.z - so) / 1000), dop = fo.dop || fu.dop;
-  AUSL.forEach((a, i) => { const xs = dop ? (i ? 600 : -600) : 0, yg = -(wS / 2 + a.MVK * 1000);
+  // Lage längs Gleis: Doppelausleger an den Gelenkböcken ±600, die Spitzen (Auslegerrohr-Ende) je 750 von Mastmitte (zusammen 1,50 m) – der Ausleger
+  // schwenkt dafür in der Draufsicht um die senkrechte Gelenkachse; Einzelausleger mittig zum Mast, senkrecht zum Gleis (Nutzer 2026-12-10)
+  AUSL.forEach((a, i) => { const sd = dop ? (a.sd || (i ? 1 : -1)) : 0, xs = sd * 600, yg = -(wS / 2 + a.MVK * 1000);
     const e = { system: 're100', kw: a.kw, MVK: a.MVK, MN, USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
       BF: a.BF, BT: null, R: 0, UEH: 0, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.BF < 0 ? 'an' : 'um', artVorgabe: 'auto',
       V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: 'F', aH: 'auto' };
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
-    AUSLR.push({ a, r, e }); const g = r.geo, P = q => q && V3(xs, yg + q[0] * 1000, so + q[1] * 1000), T = (q0, q1, d, mat) => q0 && q1 && cyl('ausl', d / 2, P(q0), P(q1), 14, mat);
+    const g = r.geo, dH = (g.Hu[0] - g.E[0]) * 1000, phi = sd && dH > 200 ? sd * Math.asin(Math.min(1, 150 / dH)) : 0, yH = yg + g.Hu[0] * 1000;
+    AUSLR.push({ a, r, e, phi, sd });
+    const P = q => { if (!q) return q; const t = (g.Hu[0] - q[0]) * 1000; return V3(xs + t * Math.sin(phi), yH - t * Math.cos(phi), so + q[1] * 1000); }, T = (q0, q1, d, mat) => q0 && q1 && cyl('ausl', d / 2, P(q0), P(q1), 14, mat);
     // Gelenke am Gelenkbock (Steg des Trägers bzw. Grundplatte) und senkrechte Drehachsen
     const yB = dop ? -M.w(fu.z) / 2 - 77 : -M.w(fu.z) / 2 - 16;
     for (const [q, zz] of [[g.Hu, fu.z], [g.Ho, fo.z]]) { const p = P(q); cyl('ausl', 22, V3(xs, p.y, p.z - 45), V3(xs, p.y, p.z + 45), 16, MAT_INOX); cyl('ausl', 14, V3(xs, -M.w(zz) / 2 - (dop ? 77 : 16), zz), p, 12, MAT_INOX); }
@@ -55714,8 +55718,8 @@ function drawAusl() { clear('ausl'); clear('draht'); AUSLR = []; if (!AUSL.lengt
     // Fahrdraht und Tragseil längs des Gleises (±8 m)
     for (const [q, d] of [[g.FD, 12], [g.TS, 11]]) { const p = P(q); cyl('draht', d / 2, V3(-8000, p.y, p.z), V3(8000, p.y, p.z), 10); } }); }
 function auslInfo() { const el = $('auslInfo'); if (!el) return; if (!AUSLR.length) { el.hidden = true; return; } el.hidden = false; const f = (v, n = 3) => v == null ? '–' : v.toFixed(n).replace('.', ',');
-  el.innerHTML = '<b>Ausleger nach Ausleger-Berechnung</b> (Testanzeige, SH-Neigung 14,77 %, Stützrohr 40 mm/m, Gerade)<table>' + AUSLR.map(({ a, r }, i) => {
-    const R = k => r.rohre.find(x => x.key === k); return `<tr><td colspan="2"><b>${i + 1}. ${r.zeichnung}</b> · ${({ an: 'angelenkt', um: 'umgelenkt', hz: 'hochgezogen' })[r.art]} · b ${f(a.BF, 2)} · FH ${f(r.FHh ?? a.FH, 2)} · SH ${f(r.SH_ist, 2)}</td></tr>` +
+  el.innerHTML = '<b>Ausleger nach Ausleger-Berechnung</b> (Testanzeige, SH-Neigung 14,77 %, Stützrohr 40 mm/m, Gerade)<table>' + AUSLR.map(({ a, r, phi, sd }, i) => {
+    const R = k => r.rohre.find(x => x.key === k); return `<tr><td colspan="2"><b>${i + 1}. ${r.zeichnung}</b> · ${({ an: 'angelenkt', um: 'umgelenkt', hz: 'hochgezogen' })[r.art]} · b ${f(a.BF, 2)} · FH ${f(r.FHh ?? a.FH, 2)} · SH ${f(r.SH_ist, 2)}${sd ? ` · Gelenkbock ${sd > 0 ? '+' : '−'}600, Spitze 750 von Mastmitte (geschwenkt ${f(Math.abs(phi) * 180 / Math.PI, 1)}°)` : ' · mittig zum Mast'}</td></tr>` +
       ['ALR', 'SPR', 'STR', 'SH', 'WH', 'RH'].map(R).filter(Boolean).map(x => `<tr><td>${x.name}${x.d ? ' Ø' + x.d : ''}</td><td class="n">${f(x.schnitt)} m${x.akp != null ? ' · AKP ' + f(x.akp) : ''}</td></tr>`).join(''); }).join('') + '</table>' +
     AUSLR.flatMap(({ r }) => r.msg.filter(m => m[0] !== 'info')).map(m => `<p class="note">⚠ ${m[1]}</p>`).join(''); }
 const fmz = z => (z / 1000).toFixed(z % 10 ? 3 : 2).replace('.', ',');
