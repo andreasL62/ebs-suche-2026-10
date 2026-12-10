@@ -434,7 +434,16 @@ const KLL = { b: 'Ausleger (U120)', d: 'Doppelausleger (04.54.35 i)', r: 'Radspa
 // Doppelausleger 3 Ebs 04.54.35 Bauart i/i1 (mit 04.54.36 c, 4 Schrauben und Klauen je Befestigung): Vermerk in der Bemerkung oder
 // Winkelmast mit mindestens 2 Auslegern lt. Lageplan/Querprofil (Nutzer 2026-12-09); Maste mit MGA ausgenommen (Ausleger hängen am MGA),
 // außer sie stehen im .olreg-Feld doppelAusleger (Passow N90-3). Rahmenflachmaste ebenso (Nutzer 2026-12-10, N90-6): 3 Ebs 04.54.35 h/h1 mit 04.54.36/a
-const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') || B?.doppelAusleger?.includes(m?.id) || ((m?.stp || []).length >= 2 && (/^\d+x\d+/.test(m?.profil || '') || fmProf(m))
+// Flachmast zwischen zwei Gleisen (Querprofil: MVK zu beiden Gleisen, Ausleger zu verschiedenen Gleisen): je Seite eigene Befestigung,
+// Doppelausleger nur auf einer Seite mit 2 Auslegern zum selben Gleis (Nutzer 2026-12-10, N89-28: Gl. 1 und Gl. 5 je ein Ausleger)
+const auslGl = m => (m?.stp || []).map(s => (/Gl\.\s*(\d+)/.exec(s.ausleger || '') || [])[1]).filter(Boolean);
+const fmSeiten = m => { if (!fmProf(m) || (m?.mvk || []).length < 2) return null; const g = auslGl(m), n = [...new Set(g)];
+  return n.length >= 2 ? n.map(x => g.filter(y => y === x).length).sort((a, b) => b - a) : null; };
+// Gleise für die 3D-Ansicht: „Nr~MVK“, vorn das Gleis mit den meisten Auslegern, bei Mast zwischen zwei Gleisen das zweite dahinter (MVK je Gleis in Reihenfolge des Lageplans)
+const fmGleise = m => { const g = auslGl(m), n = [...new Set(g)], mv = m?.mvk || [];
+  const L = n.map((x, i) => ({ x, c: g.filter(y => y === x).length, d: mv[i] ?? mv[0] })).sort((a, b) => b.c - a.c);
+  return (fmSeiten(m) ? L.slice(0, 2) : L.slice(0, 1)).map(o => o.x + '~' + (o.d ?? '')).join(','); };
+const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') || B?.doppelAusleger?.includes(m?.id) || ((m?.stp || []).length >= 2 && (/^\d+x\d+/.test(m?.profil || '') || (fmProf(m) && (fmSeiten(m)?.[0] ?? 2) >= 2))
   && !/MGA/i.test(m?.bem || '') && B?.bestueckung?.[m?.id]?.mga == null) ? 'd' : 'b';
 // Radspanner: in der Bestückliste ein Maß = 2 Radspanner nebeneinander (08.02.21, Befestigung 2 Ebs 08.09.25),
 // zwei Maße = übereinander (je Radspanner 2 Winkel 08.09.65/66)
@@ -477,8 +486,8 @@ const fmKoll = m => mastHs(m).some(x => fmBad(m, x[1], x[2]));
 function fmFrei(m, v, d, sd) { let y = Math.round(v * 1000), r = sd === 'd' ? 50 : 25; for (let i = 0; i < 60; i++) { const z = y / 1000, b = fmBad(m, z, sd); if (!b) return y >= 0 && y <= m.ml * 1000 - 200 ? z : null;
   y = d > 0 ? Math.ceil((b[1] + r) / 10) * 10 : Math.floor((b[0] - r) / 10) * 10; } return null; }
 function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
-  const b = hs.map(([l, v, sd, k]) => [encodeURIComponent(l), v, k, sd].join('~')).join(',');
-  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
+  const zs = fmSeiten(m), b = hs.map(([l, v, sd, k]) => [encodeURIComponent(l), v, k, sd + (zs && /^ab/.test(k) ? 'z' : '')].join('~')).join(',');
+  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (fmGleise(m) ? '&g=' + encodeURIComponent(fmGleise(m)) : '') + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="Rahmenflachmast 3D"></iframe>` + (b ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>` : `<button type="button" class="rkl3dx" title="Schließen">✕</button>`);
   d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();

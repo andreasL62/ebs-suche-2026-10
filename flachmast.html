@@ -54856,6 +54856,14 @@ function schildTex(t) { const W = 320, H = 800, cv = document.createElement('can
   if (z.length > 1) { fit(z[0], H * 0.32); c.fillRect(W * 0.2, H / 2 - 4, W * 0.6, 8); fit(z[1], H * 0.68); } else fit(z[0], H / 2);
   const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4; if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace; return tx; }
 
+/* ---------- Gleisschild: schwebende Bezeichnung über dem Gleis (immer zur Kamera gedreht) ---------- */
+const GLEISE = (new URLSearchParams(location.search).get('g') || '').split(',').filter(Boolean).map(t => { const [n, d] = t.split('~'); return { n: (n || '').trim(), d: parseFloat((d || '').replace(',', '.')) || 0 }; });
+function gleisSchild(t, p) { const W = 512, H = 160, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = '#222'; c.lineWidth = 8; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, 40); c.fill(); c.stroke();
+  c.fillStyle = '#000'; c.font = 'bold 96px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, W / 2, H / 2 + 4);
+  const tx = new THREE.CanvasTexture(cv); if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthWrite: false })); sp.scale.set(1600, 500, 1); sp.position.copy(p); groups.gleis.g.add(sp); }
+
 /* ---------- Mast ---------- */
 let M = null;
 function bau(p, hm, sonder, mnr) {
@@ -54930,8 +54938,12 @@ function bau(p, hm, sonder, mnr) {
     hex('anker', A.s, P(zb + 5), P(zb + 5 + A.m)); quader('anker', q.x - A.aA / 2, q.x + A.aA / 2, q.y - A.aA / 2, q.y + A.aA / 2, zb + 5 + A.m, zb + 21 + A.m); }
   grid.position.z = zG;
   // --- Gleis (Lage): Mast mit der Schmalseite zum Gleis, Gleisseite −y; Abstand Gleismitte schematisch 3,0 m
-  { const yg = -3000, sp = 1435 / 2 + 36; for (const sy of [-1, 1]) quader('gleis', -3000, 3000, yg + sy * sp - 34, yg + sy * sp + 34, zG + 160, zG + 330);
-    for (let xx = -2700; xx <= 2700; xx += 600) quader('gleis', xx - 130, xx + 130, yg - 1300, yg + 1300, zG, zG + 160, MAT_MOERTEL); }
+  // Gleise lt. EBS-App (g = „Nr~MVK“, vorn −y, ggf. zweites Gleis hinter dem Mast +y); Abstand Stegaußenfläche am Fuß bis Gleismitte = MVK, sonst schematisch 3,0 m
+  const GL = GLEISE.length ? GLEISE : [{ n: '', d: 0 }];
+  GL.forEach((gl, i) => { const sg = i ? 1 : -1, yg = sg * (w(0) / 2 + (gl.d > 0 ? gl.d * 1000 : 2800)), sp = 1435 / 2 + 36;
+    for (const sy of [-1, 1]) quader('gleis', -3000, 3000, yg + sy * sp - 34, yg + sy * sp + 34, zG + 160, zG + 330);
+    for (let xx = -2700; xx <= 2700; xx += 600) quader('gleis', xx - 130, xx + 130, yg - 1300, yg + 1300, zG, zG + 160, MAT_MOERTEL);
+    if (gl.n) gleisSchild('Gleis ' + gl.n, V3(0, yg, zG + 2200)); });
   // --- Mastnummernschild 3 Ebs 14.03.40/a auf dem Steg zum Gleis, Mitte ca. 2,0 m über MU (4 Bohrungen Ø5,5 im Abstand 180)
   if (mnr && H > 900) { const g = new THREE.PlaneGeometry(80, 200), P = z => V3(0, yS(-1, z) - 2, z), wv = P(zc + 100).sub(P(zc - 100)).normalize();
     g.applyMatrix4(new THREE.Matrix4().makeBasis(V3(1, 0, 0), wv, new THREE.Vector3().crossVectors(V3(1, 0, 0), wv)).setPosition(P(zc)));
@@ -54965,9 +54977,9 @@ function klaueMesh(N, o, u, v, mat) { const w = new THREE.Vector3().crossVectors
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(N.i, 1)); g.computeVertexNormals();
   groups.klaue.g.add(new THREE.Mesh(g, mat)); }
 const qs0 = new URLSearchParams(location.search);
-// b-Eintrag: Bezeichnung~Höhe~Schlüssel~Art (d = Doppelausleger 3 Ebs 04.54.35 h/h1 mit Träger 04.54.36/a: 2 Klauenreihen 50 übereinander)
+// b-Eintrag: Bezeichnung~Höhe~Schlüssel~Art (Endung z = Mast zwischen zwei Gleisen, auf der Gegenseite ein Einzelausleger; d = Doppelausleger 3 Ebs 04.54.35 h/h1 mit Träger 04.54.36/a: 2 Klauenreihen 50 übereinander)
 const BF = (qs0.get('b') || '').split(',').filter(Boolean).map(t => { const [l, v, k, sd] = t.split('~'); let lb = l; try { lb = decodeURIComponent(l); } catch (e) {}
-  const z = Math.round(parseFloat(v) * 1000); return { l: lb, k: k || lb, z, z0: z, dop: sd === 'd', r: sd === 'd' ? 2 * KL_B : KL_B }; }).filter(f => isFinite(f.z));
+  const z = Math.round(parseFloat(v) * 1000), dop = /^d/.test(sd || ''); return { l: lb, k: k || lb, z, z0: z, dop, zw: /z$/.test(sd || ''), r: dop ? 2 * KL_B : KL_B }; }).filter(f => isFinite(f.z));
 let AKT = qs0.get('a') || '';
 const blkd = (z, r = KL_B) => M.BLK.find(([a, b]) => z - (a - r) > TOL && (b + r) - z > TOL) || null;
 const blkF = f => blkd(f.z, f.r);
@@ -54975,10 +54987,11 @@ function frei(z, d, r = KL_B) { let y = z; for (let i = 0; i < 60; i++) { const 
     y = d > 0 ? Math.ceil((b[1] + r) / 10) * 10 : Math.floor((b[0] - r) / 10) * 10; } return null; }
 const MAT_BAD = new THREE.MeshStandardMaterial({ color: 0xd0342c, metalness: .3, roughness: .5 }), MAT_KLAUE = groups.klaue.mat;
 // Klaue mit Schraube: Achse in Höhe zk neben dem Flansch (sx), Kopf an yH (außen), Klaue hinter der Flanschspitze yT
-function klaueS(K, sx, zk, yH, yT, mat) { const X = M.U.h / 2, xb = sx * (X + K.e), hk = K.mh - 3, y0 = yT - K.ke(M.U.t), yB = y0 + K.kz;
-  klaueMesh(K.N, V3(xb, y0, zk), V3(-sx, 0, 0), V3(0, 1, 0), mat);
-  cyl('bef', K.d / 2, V3(xb, yH - hk, zk), V3(xb, yB + K.mh + 6, zk), 16, MAT_INOX); hex('bef', K.sw, V3(xb, yH - hk, zk), V3(xb, yH, zk), MAT_INOX);
-  hex('bef', K.sw, V3(xb, yB, zk), V3(xb, yB + K.mh, zk), MAT_INOX); }
+// sy = +1: Befestigung auf der Gleisseite (−y), Klaue zeigt nach +y; sy = −1: Gegenseite (+y), gespiegelt
+function klaueS(K, sx, zk, yH, yT, mat, sy = 1) { const X = M.U.h / 2, xb = sx * (X + K.e), hk = K.mh - 3, y0 = yT - sy * K.ke(M.U.t), yB = y0 + sy * K.kz;
+  klaueMesh(K.N, V3(xb, y0, zk), V3(-sx, 0, 0), V3(0, sy, 0), mat);
+  cyl('bef', K.d / 2, V3(xb, yH - sy * hk, zk), V3(xb, yB + sy * (K.mh + 6), zk), 16, MAT_INOX); hex('bef', K.sw, V3(xb, yH - sy * hk, zk), V3(xb, yH, zk), MAT_INOX);
+  hex('bef', K.sw, V3(xb, yB, zk), V3(xb, yB + sy * K.mh, zk), MAT_INOX); }
 function drawBef() { clear('bef'); clear('klaue'); if (!BF.length || !M) return;
   for (const f of BF) { const z = f.z, bad = !!blkF(f), yO = -M.w(z) / 2, yT = yO + M.U.b, mk = bad ? MAT_BAD : MAT_KLAUE;
     if (f.dop) {   // Träger 04.54.36/a: Bl. 6x140x500 am Steg, U120 1400 lg. (Flansche zum Mast auf dem Blech, Steg außen), Gelenkböcke 05.98.50 bei ±600, 4 Klauen M20 (Teil 1) in 2 Reihen ±25
@@ -54989,25 +55002,29 @@ function drawBef() { clear('bef'); clear('klaue'); if (!BF.length || !M) return;
       for (const dz of [-KL_B, KL_B]) for (const sx of [-1, 1]) klaueS(KLT.m20, sx, z + dz, yw, yT, mk);
     } else {       // Einzelausleger: Gelenkbock-Grundplatte 180 x 110 am Steg, 2 Klauen in Höhe der Einbauhöhe
       quader('bef', -90, 90, yO - 16, yO, z - 55, z + 55);
-      for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, yO - 16, yT, mk); } } }
+      for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, yO - 16, yT, mk); }
+    if (f.zw) { const y2 = M.w(z) / 2, yT2 = y2 - M.U.b;                                 // Gegenseite: Einzelausleger zum anderen Gleis (Gelenkbock 180 x 110)
+      quader('bef', -90, 90, y2, y2 + 16, z - 55, z + 55);
+      for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, y2 + 16, yT2, mk, -1); } } }
 const fmz = z => (z / 1000).toFixed(z % 10 ? 3 : 2).replace('.', ',');
 // Bedienung wie die Klauen-Prüfung am Winkelmast: aktive Befestigung oben (Höhe, ±, Status, höher/tiefer anbauen, nächste freie Höhe, Sperrbereiche)
 let ACT = Math.max(0, BF.findIndex(f => f.k === AKT));
 const anbB = (i, zn, cls, z, rec) => zn == null ? '' : `<button type="button" class="anb ${cls}${rec ? ' rec' : ''}" data-i="${i}" data-set="${zn}" title="auf ${fmz(zn)} m setzen${rec ? ' (kürzere Verschiebung)' : ''}">${cls === 'up' ? '↑ höher' : '↓ tiefer'} anbauen ${fmz(zn)} m <small>(${cls === 'up' ? '+' : '−'}${Math.round(Math.abs(zn - z) / 10)} cm)</small></button>`;
 const orgT = f => { const d = f.z - f.z0; return !d ? '' : ` <span class="orig ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'}${Math.round(Math.abs(d) / 10)} cm · Original ${fmz(f.z0)} m</span>`; };
 function statT(f, i) { const b = blkF(f);
-  if (!b) return `<b class="ok">frei</b> – ${f.dop ? 'alle 4 Klauen' : 'beide Klauen'} mindestens ${f.r} mm von Binde-, Kopf- und Fußblechen`;
+  if (!b) return `<b class="ok">frei</b> – ${f.dop ? 'alle 4 Klauen' : 'beide Klauen'}${f.zw ? ' (und 2 auf der Gegenseite)' : ''} mindestens ${f.r} mm von Binde-, Kopf- und Fußblechen`;
   const up = frei(f.z, 1, f.r), dn = frei(f.z, -1, f.r), hoch = up != null && (dn == null || up - f.z <= f.z - dn);
   return `<b class="bad">Kollision</b> – ${b[2]} im Weg (${fmz(b[0])}–${fmz(b[1])} m)` + (up == null && dn == null ? ' – keine freie Einbauhöhe auf diesem Mast' : '<br>' + anbB(i, up, 'up', f.z, hoch) + anbB(i, dn, 'dn', f.z, !hoch)); }
 function drawSperr() { clear('sperr'); if (!BF.length || !M) return; const f = BF[ACT], X = M.U.h / 2;
   for (const [a, b] of M.BLK) { const lo = Math.max(0, a - f.r), hi = Math.min(M.H, b + f.r), zm = (lo + hi) / 2, yT = -M.w(zm) / 2 + M.U.b;
-    for (const sx of [-1, 1]) quader('sperr', sx * X - 30, sx * X + 30, yT - 45, yT + 25, lo, hi); } }
+    for (const sx of [-1, 1]) quader('sperr', sx * X - 30, sx * X + 30, yT - 45, yT + 25, lo, hi);
+    if (f.zw) { const yT2 = M.w(zm) / 2 - M.U.b; for (const sx of [-1, 1]) quader('sperr', sx * X - 30, sx * X + 30, yT2 - 25, yT2 + 45, lo, hi); } } }
 function renderBef() { $('bar').hidden = $('befNote').hidden = !BF.length; if (!BF.length) return; if (ACT >= BF.length) ACT = 0; const f = BF[ACT]; AKT = f.k;
   $('st').innerHTML = BF.map((g, i) => BF.length < 2 ? (orgT(g) ? `<div class="set">${orgT(g)}</div>` : '') + statT(g, i)
     : i !== ACT ? `<div class="set kurz"><b>${g.l} ${fmz(g.z)} m:</b>${orgT(g)} ${blkF(g) ? '<b class="bad">Kollision</b>' : '<b class="ok">frei</b>'}</div>`
     : `<div class="set akt"><b>${g.l} ${fmz(g.z)} m:</b>${orgT(g)} ${statT(g, i)}</div>`).join('');
   $('z').value = fmz(f.z);
-  $('bw').innerHTML = `Breite am Mast: <b>${Math.round(M.w(f.z))}</b> mm · ${f.dop ? 'Doppelausleger 04.54.36/a, 4 Klauen M20' : 'Klaue 04.54.07 ' + KLT[klTyp(S.p)].txt}`;
+  $('bw').innerHTML = `Breite am Mast: <b>${Math.round(M.w(f.z))}</b> mm · ${f.dop ? 'Doppelausleger 04.54.36/a, 4 Klauen M20' : 'Klaue 04.54.07 ' + KLT[klTyp(S.p)].txt}${f.zw ? ' · Gegenseite: Einzelausleger zum anderen Gleis' : ''}`;
   $('setSel').hidden = BF.length < 2;
   $('setSel').innerHTML = BF.map((g, i) => `<button type="button" data-j="${i}" class="${i === ACT ? 'on' : ''}${blkF(g) ? ' bad' : ''}">${g.l} ${fmz(g.z)}</button>`).join('');
   const nb = BF.filter(blkF).length; $('fixRow').hidden = !nb; $('fixAll').textContent = nb > 1 ? 'Alle korrigieren (nächste freie Höhe)' : 'Korrigieren (nächste freie Höhe)';
@@ -55063,7 +55080,7 @@ $('h').onchange = e => { S.h = +e.target.value; rebuild(); upd(); };
 $('sonder').onchange = e => { S.sonder = e.target.checked; fillSel(); rebuild(); upd(); };
 $('mnr').onchange = e => { S.mnr = e.target.value.trim(); rebuild(); upd(); };
 $('vA').onclick = ansicht; $('vF').onclick = fuss; $('vK').onclick = kopf;
-function upd() { const sp = new URLSearchParams({ p: S.p, h: S.h }); if (S.sonder) sp.set('s', 1); if (S.mnr) sp.set('m', S.mnr); if (qs.get('b')) { sp.set('b', qs.get('b')); if (AKT) sp.set('a', AKT); } try { history.replaceState(null, '', '?' + sp); } catch (e) {} }
+function upd() { const sp = new URLSearchParams({ p: S.p, h: S.h }); if (S.sonder) sp.set('s', 1); if (S.mnr) sp.set('m', S.mnr); if (qs.get('g')) sp.set('g', qs.get('g')); if (qs.get('b')) { sp.set('b', qs.get('b')); if (AKT) sp.set('a', AKT); } try { history.replaceState(null, '', '?' + sp); } catch (e) {} }
 $('lay').innerHTML = LAYERS.map(([k, n, c]) => `<label class="chk"><input type="checkbox" data-l="${k}"${groups[k].g.visible ? ' checked' : ''}><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${n}</label>`).join('');
 $('lay').onchange = e => { const k = e.target.dataset.l; if (k) groups[k].g.visible = e.target.checked; if (k === 'sperr') spTxt(); };
 // Mastnummer oben links im 3D-Bild (wie Winkelmast)
