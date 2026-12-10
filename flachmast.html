@@ -54942,11 +54942,12 @@ function klaueS(K, sx, zk, yH, yT, mat) { const X = M.U.h / 2, xb = sx * (X + K.
   hex('bef', K.sw, V3(xb, yB, zk), V3(xb, yB + K.mh, zk), MAT_INOX); }
 function drawBef() { clear('bef'); if (!BF.length || !M) return;
   for (const f of BF) { const z = f.z, bad = !!blkF(f), yO = -M.w(z) / 2, yT = yO + M.U.b, mk = bad ? MAT_BAD : MAT_KLAUE;
-    if (f.dop) {   // Träger 04.54.36/a: Bl. 6x140x500 am Steg, U120 1400 lg. (Steg am Blech, Flansche zum Gleis), Gelenkböcke 05.98.50 bei ±600, 4 Klauen M20 (Teil 1) in 2 Reihen ±25
-      quader('bef', -250, 250, yO - 6, yO, z - 70, z + 70); const yw = yO - 6;
-      quader('bef', -700, 700, yw - 7, yw, z - 60, z + 60); quader('bef', -700, 700, yw - 55, yw - 7, z + 51, z + 60); quader('bef', -700, 700, yw - 55, yw - 7, z - 60, z - 51);
-      for (const gx of [-600, 600]) quader('bef', gx - 90, gx + 90, yw - 55 - 16, yw - 55, z - 55, z + 55);
-      for (const dz of [-KL_B, KL_B]) for (const sx of [-1, 1]) klaueS(KLT.m20, sx, z + dz, yw - 7, yT, mk);
+    if (f.dop) {   // Träger 04.54.36/a: Bl. 6x140x500 am Steg, U120 1400 lg. (Flansche zum Mast auf dem Blech, Steg außen), Gelenkböcke 05.98.50 bei ±600, 4 Klauen M20 (Teil 1) in 2 Reihen ±25
+      // Schnitt 04.54.36/a: Bl. 4 am Mast, U-Flansche zum Mast auf das Blech geschweißt (Naht 5), Steg außen mit Ø18 für die Gelenkböcke
+      quader('bef', -250, 250, yO - 6, yO, z - 70, z + 70); const yf = yO - 6, yw = yf - 55;
+      quader('bef', -700, 700, yw, yw + 7, z - 60, z + 60); quader('bef', -700, 700, yw + 7, yf, z + 51, z + 60); quader('bef', -700, 700, yw + 7, yf, z - 60, z - 51);
+      for (const gx of [-600, 600]) quader('bef', gx - 90, gx + 90, yw - 16, yw, z - 55, z + 55);
+      for (const dz of [-KL_B, KL_B]) for (const sx of [-1, 1]) klaueS(KLT.m20, sx, z + dz, yw, yT, mk);
     } else {       // Einzelausleger: Gelenkbock-Grundplatte 180 x 110 am Steg, 2 Klauen in Höhe der Einbauhöhe
       quader('bef', -90, 90, yO - 16, yO, z - 55, z + 55);
       for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, yO - 16, yT, mk); } } }
