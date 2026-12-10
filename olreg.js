@@ -433,7 +433,7 @@ const mgaSd = m => (mgaL(m) || 0) > 8 ? 'n' : 'm';
 function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = Math.round(zm * 1000);   // ganze mm (8,06 · 1000 = 8060,000000000001 lag sonst im Sperrbereich ab 8060) if (Z < 0 || Z > c.h * 1000 - 330) return null;
   const v = c.kl[sd].find(([lo, hi]) => Z > lo - 5 && Z < hi + 5); if (!v) return { ok: 1 };   // Raster 5 mm: lo−5 und hi+5 sind frei
   const up = Math.ceil((v[1] + 5 - Z) / 10) / 100, dn = Math.ceil((Z - v[0] + 5) / 10) / 100, dnOk = v[0] - 5 >= 300, upOk = v[1] + 5 <= c.h * 1000 - 410;
-  return { up, dn, hoch: upOk && (!dnOk || up <= dn), tief: dnOk && (!upOk || dn < up) }; }
+  return { up, dn, upOk, dnOk, hoch: upOk && (!dnOk || up <= dn), tief: dnOk && (!upOk || dn < up) }; }
 const klTxt = (c, v, sd) => { const k = c.kl && klChk(c, v, sd); return !k ? '' : k.ok ? '<span class="rklok">frei</span>'
   : `<span class="rklno">${k.hoch ? '↑ ' + cmK(k.up) : k.tief ? '↓ ' + cmK(k.dn) : 'keine freie Höhe'}</span>${k.hoch || k.tief ? '<br>→ ' + mtF(Math.round((v + (k.hoch ? k.up : -k.dn)) * 100) / 100) : ''}`; };
 const cmK = v => Math.round(v * 100) + ' cm';
@@ -531,7 +531,10 @@ function mbRes() { const c = mbCalc(num(MB.z)); if (!c) return '<p class="rhint"
   const kz = sd => { const k = klChk(c, zz, sd), L = `Klaue ${KLL[sd]}: `; if (!k) return '';
     return k.ok ? `<p class="rklz">${L}<span class="rklok">frei</span></p>`
       : !k.hoch && !k.tief ? `<p class="rklz">${L}<span class="rklno">Diagonale im Weg – keine freie Einbauhöhe am Mast</span></p>`
-      : `<p class="rklz">${L}<span class="rklno">Diagonale im Weg</span><br>${cmK(k.up)} höher (${mtF(zz + k.up)} m) oder ${cmK(k.dn)} tiefer (${mtF(zz - k.dn)} m) → <b class="${k.hoch ? 'rhoch' : 'rtief'}">${k.hoch ? '↑ höher' : k.tief ? '↓ tiefer' : '?'} anbauen</b></p>`; };
+      : `<p class="rklz">${L}<span class="rklno">Diagonale im Weg</span><br>${anbK(zz, k, 1)}${anbK(zz, k, -1)}</p>`; };
+  // Knöpfe „höher / tiefer anbauen“: übernehmen die Höhe direkt (kürzere Verschiebung gefüllt)
+  const anbK = (z, k, d) => { const ok = d > 0 ? k.upOk : k.dnOk; if (!ok) return ''; const w = Math.round((z + (d > 0 ? k.up : -k.dn)) * 100) / 100, rec = d > 0 ? k.hoch : k.tief;
+    return `<button type="button" class="ranb ${d > 0 ? 'up' : 'dn'}${rec ? ' rec' : ''}" data-anb="${w}" title="auf ${mtF(w)} m setzen">${d > 0 ? '↑ höher' : '↓ tiefer'} anbauen ${mtF(w)} m <small>(${d > 0 ? '+' : '−'}${cmK(d > 0 ? k.up : k.dn)})</small></button>`; };
   if (r && !r.x && !r.kopf && c.kl) o += MB.sd ? kz(MB.sd) : Object.keys(KLL).map(kz).join('');
   else if (r && !r.x && !r.kopf && !c.kl) o += '<p class="rhint">Klauenprüfung nur für Kombinationen aus Spreizung, Mastlänge und Eckwinkel nach Tab. 2.</p>';
   const m = MB.m && mast(MB.m), A = m && B.bestueckung?.[m.id];
@@ -971,6 +974,7 @@ REG.addEventListener('click', e => { const lpb = e.target.closest('[data-lp]'); 
   const mf = e.target.closest('[data-mbfree]'); if (mf) { e.preventDefault(); Object.assign(MB, { from: '', open: true, sd: '', key: '' }); q('#rMbB').innerHTML = mbBody(); const d = q('#rMb'); d.hidden = false; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const k3 = e.target.closest('[data-k3d]:not([data-kl])'); if (k3) { e.preventDefault(); kl3d(...k3.dataset.k3d.split('|')); return; }
   const kla = e.target.closest('[data-klall]'); if (kla) { const m = mast(kla.dataset.klall); if (m && korAll(m)) { save(); korDone(m); } return; }
+  const an = e.target.closest('[data-anb]'); if (an) { const v = +an.dataset.anb, m = MB.m && mast(MB.m); if (m && MB.key && setKor(m, MB.key, v)) { save(); korDone(m); } else { MB.z = mtF(v); q('#rMbR').innerHTML = mbRes(); } return; }
   const so = e.target.closest('[data-so]'); if (so) { const m = mast(so.dataset.so); if (m) soEdit(m); return; }
   const sor = e.target.closest('[data-sor]'); if (sor) { const m = mast(sor.dataset.sor); if (m) soSet(m, null); return; }
   const klr = e.target.closest('[data-klr]'); if (klr) { const [id, key] = klr.dataset.klr.split('|'), m = mast(id); if (m && setKor(m, key, null)) { save(); korDone(m); } return; }

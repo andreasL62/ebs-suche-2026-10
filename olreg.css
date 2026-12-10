@@ -309,3 +309,9 @@ body.regopen { overflow: hidden; }
 #reg b.rtief { background: #2f80ed; }
 #reg button.rsob { padding: 2px 4px; border: 1px dashed var(--border, #888); border-radius: 5px; background: transparent; color: var(--text); font: inherit; white-space: nowrap; }
 #reg button.rsob.rkorv { border-style: solid; border-color: #2e9d57; color: #2e9d57; font-weight: 600; }
+#reg button.ranb { display: inline-block; margin: 6px 6px 0 0; padding: 5px 10px; border-radius: 7px; border: 2px solid; background: transparent; font: inherit; font-weight: 600; }
+#reg button.ranb small { font-weight: 400; }
+#reg button.ranb.up { border-color: #e67e22; color: #e67e22; }
+#reg button.ranb.dn { border-color: #2f80ed; color: #2f80ed; }
+#reg button.ranb.rec.up { background: #e67e22; color: #fff; }
+#reg button.ranb.rec.dn { background: #2f80ed; color: #fff; }

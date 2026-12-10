@@ -30,7 +30,9 @@ select,input{font:inherit;font-size:15px;width:100%;padding:6px 8px;border:1px s
 .zrow input{width:110px;flex:0 0 auto}
 input[type=range]{width:100%;padding:0;margin:10px 0 4px}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.pf{font-size:1.9em;line-height:.8;color:#ffb300;vertical-align:-.12em;margin-right:2px}   /* Pfeile „nächste freie Höhe“ groß und farbig */
+.pf{font-size:1.9em;line-height:.8;color:#ffb300;vertical-align:-.12em;margin-right:2px}#up .pf{color:#e67e22}#dn .pf{color:#2f80ed}
+.anb{display:inline-block;margin:6px 6px 0 0;padding:5px 10px;border-radius:7px;border:2px solid;background:transparent;font:inherit;font-weight:600;cursor:pointer}.anb small{font-weight:400}.anb.up{border-color:#e67e22;color:#e67e22}.anb.dn{border-color:#2f80ed;color:#2f80ed}.anb.rec.up{background:#e67e22;color:#fff}.anb.rec.dn{background:#2f80ed;color:#fff}
+.orig{font-weight:600;font-size:.92em}.orig.up{color:#e67e22}.orig.dn{color:#2f80ed}   /* Pfeile „nächste freie Höhe“ groß und farbig */
 button{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
 button:hover{border-color:var(--accent)}
 #st{margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
@@ -55520,6 +55522,7 @@ const MULTI = (qs.get('b') || '').split(',').filter(Boolean).flatMap((e, n) => {
   if (t === 'faT' || t === 'faF') return [{ typ: t, key: 'm' + n, ext: k, lbl: LBL[k] || (t === 'faT' ? 'FA Tragseil' : 'FA Fahrdraht'), z: zz }];
   return [{ typ: t, key: 'm' + n, ext: k, lbl: LBL[k] || TN(t), z: zz }]; });
 MULTI.forEach(c => S[c.key] = c.z); S.multi = MULTI.length > 0;
+const ORIG = { z: S.z, z2: S.z2 }; MULTI.forEach(c => ORIG[c.key] = c.z);
 if (S.multi) { S.typ = baseT(MULTI[0].typ); S.act = Math.max(0, MULTI.findIndex(c => c.ext === qs.get('a'))); }
 function fillSel() {
   $('sp').innerHTML = Object.keys(SPR).map(v => `<option${v === S.sp ? ' selected' : ''}>${v}</option>`).join('');
@@ -55561,6 +55564,11 @@ function kollBef(j, z) { const sets = SETS(), A = befBoxes(sets[j].typ, z);
 const blockedAt = (j, z) => spFor(SETS()[j].typ).some(([lo, hi]) => z >= lo && z <= hi) || kollBef(j, z).length > 0;
 function nextFree(j, z, dir) { for (let zz = z; zz >= 300 && zz <= M.ZH - 80; zz += dir * 5) if (!blockedAt(j, zz)) return zz; return null; }
 const AK = () => (SETS()[S.act] || SETS()[0]).key;
+// Knöpfe „höher / tiefer anbauen“ (direkt übernehmen); die kürzere Verschiebung ist gefüllt
+const anbB = (j, zn, cls, z, rec) => !zn ? '' : `<button type="button" class="anb ${cls}${rec ? ' rec' : ''}" data-gj="${j}" data-gz="${zn}" title="auf ${fm(zn / 1000)} m setzen${rec ? ' (kürzere Verschiebung)' : ''}">${cls === 'up' ? '↑ höher' : '↓ tiefer'} anbauen ${fm(zn / 1000)} m <small>(${cls === 'up' ? '+' : '−'}${Math.round(Math.abs(zn - z) / 10)} cm)</small></button>`;
+// Originalmaß (beim Öffnen) neben dem geänderten: ↑ orange / ↓ blau
+const orgT = j => { const c = SETS()[j], o = ORIG[c.key], z = zOf(j); if (o == null) return ''; const d = Math.round((z - o * 1000) / 10);
+  return !d ? '' : ` <span class="orig ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'}${Math.abs(d)} cm · Original ${fm(o)} m</span>`; };
 function setStatus(j, typ, z, all, ks) { const SPx = spFor(typ);
   const bad = all.map((x, i) => x && !ks[i].opt), nOpt = ks.filter(k => k.opt).length, nOff = ks.filter((k, i) => k.opt && OMIT.has(j * 100 + i)).length;
   const optBad = all.filter((x, i) => x && ks[i].opt && !OMIT.has(j * 100 + i)).length;
@@ -55574,7 +55582,7 @@ function setStatus(j, typ, z, all, ks) { const SPx = spFor(typ);
     const hoch = upOk && (!dnOk || up <= dn), keine = !upOk && !dnOk;
     if (!keine) fix = hoch ? Math.ceil((z + up) / 10) * 10 : Math.floor((z - dn) / 10) * 10;   // auf ganze cm, vom Sperrbereich weg
     t = (kb.length && !bad.some(Boolean) && !rod && !st ? `<b class="bad">Winkel</b> – berührt ${kb.join(', ')}<br>` : rod && !bad.some(Boolean) ? `<b class="bad">Zugstange</b> – die Zugstange durch den Mast berührt eine Diagonale<br>` : st && !bad.some(Boolean) ? `<b class="bad">Schraubstoß</b> – innerhalb ±0,45 m um den Stoß keine Anbauteile<br>` : `<b class="bad">Kollision</b> – ${bad.length === 2 ? 'Klaue ' + (bad[0] && bad[1] ? 'links und rechts' : bad[0] ? 'links' : 'rechts') : nb + ' von ' + (bad.length - nOpt) + (nOpt ? ' Pflicht-Klauen' : ' Klauen')} ${nb > 1 ? 'treffen' : 'trifft'} eine Diagonale<br>`) +
-      (keine ? 'keine freie Einbauhöhe auf diesem Mast' : iv2 ? `${Math.round(up / 10)} cm höher (${fm((z + up) / 1000)} m) oder ${Math.round(dn / 10)} cm tiefer (${fm((z - dn) / 1000)} m) → <b style="display:inline-block;padding:1px 7px;border-radius:5px;color:#fff;background:${hoch ? '#e67e22' : '#2f80ed'}">${hoch ? '↑ höher' : '↓ tiefer'} anbauen</b>` : ''); }
+      (keine ? 'keine freie Einbauhöhe auf diesem Mast' : iv2 ? '<br>' + anbB(j, upOk && Math.ceil((z + up) / 10) * 10, 'up', z, hoch) + anbB(j, dnOk && Math.floor((z - dn) / 10) * 10, 'dn', z, !hoch) : ''); }
   if (kb.length && (bad.some(Boolean) || rod || st)) t = t.replace('<br>', ` · <b class="bad">Winkel berührt ${kb.join(', ')}</b><br>`);
   const optHit = all.some((x, i) => x && ks[i].opt && !OMIT.has(j * 100 + i));
   return { t: t + optTxt, any, fix, optHit }; }
@@ -55582,8 +55590,8 @@ function update(cam) {
   const sets = SETS(); if (S.act >= sets.length) S.act = 0;
   const R = sets.map((c, j) => { const z = zOf(j), all = hits(c.typ, z), ks = klauenAt(c.typ, z); drawBef(c.typ, z, all, j); return setStatus(j, c.typ, z, all, ks); });
   // ganzer Mast: nur der aktive Satz ausführlich, die anderen als Kurzzeile
-  const txt = sets.map((c, j) => sets.length < 2 ? R[j].t : S.multi && j !== S.act ? `<div class="set kurz"><b>${c.lbl} ${fm(zOf(j) / 1000)} m:</b> ${R[j].any ? '<b class="bad">Kollision</b>' : '<b class="ok">frei</b>'}</div>`
-    : `<div class="set${j === S.act ? ' akt' : ''}"><b>${c.lbl} ${fm(zOf(j) / 1000)} m:</b> ${R[j].t}</div>`);
+  const txt = sets.map((c, j) => sets.length < 2 ? (orgT(j) ? `<div class="set">${orgT(j)}</div>` : '') + R[j].t : S.multi && j !== S.act ? `<div class="set kurz"><b>${c.lbl} ${fm(zOf(j) / 1000)} m:</b>${orgT(j)} ${R[j].any ? '<b class="bad">Kollision</b>' : '<b class="ok">frei</b>'}</div>`
+    : `<div class="set${j === S.act ? ' akt' : ''}"><b>${c.lbl} ${fm(zOf(j) / 1000)} m:</b>${orgT(j)} ${R[j].t}</div>`);
   // Befestigungen untereinander (Winkel/U/Stangen) prüft setStatus je Satz (kollBef)
   showSp(sets[S.act].typ);
   $('fixRow').hidden = !R.some(r => r.fix != null || r.optHit); $('fixAll').textContent = R.filter(r => r.fix != null).length > 1 ? 'Alle korrigieren (nächste freie Höhe)' : 'Korrigieren (nächste freie Höhe)';
@@ -55625,9 +55633,10 @@ $('ew').onchange = e => { S.ew = e.target.value; rebuild(); };
 $('typ').onchange = e => { S.typ = e.target.value; S.multi = false; OMIT.clear(); S.act = 0; if (S.typ === 'rsp') S.z2 = S.z + 0.7; if (S.typ === 'fa') { S.z2 = S.z + 0.219; S.z -= 0.219; } rebuild(); };
 // Befestigung über die Knöpfe gewählt: Kamera auf die erste Klaue mit Kollision, sonst auf die ganze Befestigung (Nutzer 2026-12-09)
 function focusAct() { const c = SETS()[S.act], z = zOf(S.act), ks = klauenAt(c.typ, z), i = hits(c.typ, z).indexOf(true);
-  if (i >= 0) { const k = ks[i], p = k.edge.clone(), out = k.u.clone().negate(); controls.target.copy(p); camera.position.copy(p.clone().addScaledVector(out, 420).addScaledVector(k.v, 260).add(V3(0, 0, 160))); }
+  if (i >= 0) { const k = ks[i], p = k.edge.clone(), out = k.u.clone().negate(), f = innerWidth < innerHeight || innerWidth <= 820 ? 3 : 2.3;   // etwas weiter weg: Winkel, Klaue und Diagonalen im Überblick (Nutzer 2026-12-10)
+    controls.target.copy(p); camera.position.copy(p.clone().addScaledVector(out, 420 * f).addScaledVector(k.v, 260 * f).add(V3(0, 0, 160 * f))); }
   else { const p = ks.reduce((m, k) => m.add(k.edge), V3(0, 0, 0)).multiplyScalar(1 / ks.length), o = (Math.abs(ks[0].v.y) > .5 ? V3(900, -1700, 600) : V3(1700, -900, 600))
-      .multiplyScalar(Math.max(1, (M.aM + M.bM) / 1400) * (innerWidth < innerHeight || innerWidth <= 820 ? 1.4 : .7));
+      .multiplyScalar(Math.max(1, (M.aM + M.bM) / 1400) * (innerWidth < innerHeight || innerWidth <= 820 ? 2 : 1.1));
     controls.target.copy(p); camera.position.copy(p.clone().add(o)); }
   controls.update(); }
 $('setSel').onclick = e => { const b = e.target.closest('[data-j]'); if (b) { S.act = +b.dataset.j; update(false); focusAct(); } };
@@ -55669,6 +55678,7 @@ const jump = (dir, j = S.act) => { const c = SETS()[j], z = zOf(j); let n;
   if (blockedAt(j, z)) n = nextFree(j, z, dir); else n = Math.round((z + dir * 10) / 10) * 10;
   if (n == null) return; S[c.key] = n / 1000; update(false); };
 $('up').onclick = () => jump(1); $('dn').onclick = () => jump(-1);
+$('st').addEventListener('click', e => { const b = e.target.closest('[data-gz]'); if (!b) return; const j = +b.dataset.gj, c = SETS()[j]; if (!c) return; S[c.key] = +b.dataset.gz / 1000; S.act = j; update(false); });
 $('zp').onclick = () => { S[AK()] += 0.005; update(false); }; $('zm').onclick = () => { S[AK()] -= 0.005; update(false); };
 $('foc').onclick = () => { FOC = 0; focus(); }; $('fl').onclick = () => { FOC = 1; focus(); }; $('fr').onclick = () => { FOC = 2; focus(); };
 const layersEl = $('layers');
