@@ -492,7 +492,8 @@ const fmKoll = m => mastHs(m).some(x => fmBad(m, x[1], x[2]));
 function fmFrei(m, v, d, sd) { let y = Math.round(v * 1000), r = sd === 'd' ? 50 : 25; for (let i = 0; i < 60; i++) { const z = y / 1000, b = fmBad(m, z, sd); if (!b) return y >= 0 && y <= m.ml * 1000 - 200 ? z : null;
   y = d > 0 ? Math.ceil((b[1] + r) / 10) * 10 : Math.floor((b[0] - r) / 10) * 10; } return null; }
 // Ausleger nach dem Ausleger-Berechnungstool (Rechenkern) in der 3D-Ansicht anbauen – Test an N90-6 (Nutzer 2026-12-10)
-// je Stützpunkt „BF~FH~SH~Art~MVK~Kettenwerk~Bauart~Seite (−1/+1 = Gelenkbock am Doppelträger in Szenen-x, 0 = mittig)“ (FH beim hochgezogenen Ausleger = FH vor dem Anhub 0,5 m); so = SO über MF [m]
+// je Stützpunkt „BF~FH~SH~Art~MVK~Kettenwerk~Bauart~Seite (−1/+1 = Gelenkbock am Doppelträger in Szenen-x, 0 = mittig)~Rsp (Szenen-x zum Radspanner, 0 = FP/unbekannt)“
+// Rsp: vom FP des Kettenwerks weg (kwFP, ohne FP = FA-Ende); am FP-Mast egal (Nutzer 2026-12-11, Windsicherung-Öse Richtung Radspanner) (FH beim hochgezogenen Ausleger = FH vor dem Anhub 0,5 m); so = SO über MF [m]
 // Doppelausleger: der unbefahrene Ausleger sitzt auf der Seite zum Radspanner (rsp: +1 = Richtung steigende km), der befahrene gegenüber (Nutzer 2026-12-10: N90-6 → Rsp N0-1)
 const AUSL3D = new Map([['N90-6', { rsp: 1 }]]);
 const auslPar = m => { const cf = AUSL3D.get(m?.id); if (!cf) return ''; // Szene: Gleis −y, Mast +y → km-Richtung +x bei Mast links, −x bei Mast rechts
@@ -500,7 +501,8 @@ const auslPar = m => { const cf = AUSL3D.get(m?.id); if (!cf) return ''; // Szen
   const sys = /Re\s*100/i.test(kw?.bauart || '') ? 're100' : 're200_100';
   const st = (m.stp || []).filter(t => t.fhsh?.[0] && t.sl?.[0] != null), zwei = st.length >= 2;
   const L = st.map(t => { const hz = /30\.05\.01/.test(t.ausleger || ''), sd = !zwei ? 0 : (hz ? 1 : -1) * (cf.rsp || 1) * kmX;
-    return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', m.mvk?.[0] ?? 3, sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd].join('~'); });
+    const kt = kwBy(t.kw), fp = kt && kwFP(kt), ka = lageKm(m.id), kf = fp && lageKm(fp), rx = ka == null || kf == null || ka === kf ? 0 : (ka > kf ? 1 : -1) * kmX;
+    return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', m.mvk?.[0] ?? 3, sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx].join('~'); });
   const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null ? '&so=' + so : '') : ''; };
 function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
   const zs = fmSeiten(m), b = hs.map(([l, v, sd, k]) => [encodeURIComponent(l), v, k, sd + (zs && /^ab/.test(k) ? 'z' : '')].join('~')).join(',');
