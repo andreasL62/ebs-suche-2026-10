@@ -55907,7 +55907,7 @@ function auslTeile(g, r, P, art) { if (typeof TEILE === 'undefined') return fals
 // Die Stützrohrachse (Sp, us) kommt aus dem Rechenkern, das Rohrende ergibt sich aus der Kette (r.STR3D.dS1 = Abweichung zum Rechenkern-S1).
 // Klemmdeckel des Hakenklobens oben (Annahme). Re 100 (30.01.01): Abzughalter 05.98.62 + Bügel 04.61.54/a,b (Pos. 29/30) mit der Mitte an
 // clampSH, Auge zum Fahrdraht; Seitenhalter 05.96.28-2 (L 650/875/1050 = r.LSH): der Gelenkhaken hängt mit seinem mastseitigen Bogen im Auge
-// des Abzughalters (auf Zug am Augenrand), Richtung zum Fahrdraht g.FD (r.SH3D.dL = Hakenbogen→FD im 3D minus Seitenhalter-Sollmaß).
+// des Abzughalters (auf Zug am Augenrand), Richtung zum Fahrdraht g.FD; der Abzughalter wird auf dem Stützrohr so verschoben, dass der FD genau in der Klemme sitzt (r.SH3D.sAbz, + = zum FD).
 // Hochgezogen (30.05.01): Klemmenhalter 05.96.60/a (Pos. 39) am Stützrohr über dem Fahrdraht, Seitenhalterklemme um den Drehbolzen
 // 90° gedreht (Fahrdraht längs Gleis).
 function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = null; if (!g.S1 || !g.us || !g.E) return;
@@ -55927,23 +55927,33 @@ function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = null; if
     const FDw = P(g.FD), Sx = ax(g.FD), XD = 22.5;
     r.FDup = nsW.clone();
     if (teil('kh60a', basis(usW, nsW.clone().cross(usW), nsW), [XD, 0, 0], Sx))
-      r.KH3D = { p: Sx, dFD: Sx.clone().addScaledVector(nsW, -76.1).sub(FDw).dot(nsW) };
+      r.KH3D = { p: Sx, dFD: Sx.clone().addScaledVector(nsW, -76.1).sub(FDw).dot(nsW), FD: Sx.clone().addScaledVector(nsW, -76.1) };
+    // hochgezogener FD hängt da, wo die Klemme ihn hält (Nutzer 2026-12-11 „FD genau eingeklemmt“): FD-Achse 76,1 unter der Rohrachse
+    // (Einzelmodell 05.96.60/a), die Rechnung nimmt 70,2 -> FD im 3D ~6 mm tiefer gezeichnet, nur hier, nicht am befahrenen FD
     return; }
   if (!g.clampSH || !g.FD) return;
   // Länge 05.96.28-2 nach Nutzerregel 2026-12-11 (OLA-Skill §7.5), nicht aus r.LSH: ohne Y-Seil b = ±40 cm -> 875, |b| < 40 cm -> 1050,
   // Stützrohr im Y-Seil aufgehängt -> 650. Die Auslegerdaten (aus=…) haben kein Merkmal Y-Seil -> hier immer „ohne Y-Seil“.
   const L = Math.abs(r.bf ?? 0.4) < 0.395 ? 1050 : 875;
-  const C = ax(g.clampSH), FDw = P(g.FD), sFD = Math.sign(usW.dot(FDw.clone().sub(C))) || 1, Xa = usW.clone().multiplyScalar(-sFD);
-  const abz = teil(dS === 55 ? 'abz55' : 'abz42', basis(Xa, nsW.clone().cross(Xa), nsW), [0, 0, dS === 55 ? 11.39 : 2.2], C);
+  const C0 = ax(g.clampSH), FDw = P(g.FD), sFD = Math.sign(usW.dot(FDw.clone().sub(C0))) || 1, Xa = usW.clone().multiplyScalar(-sFD);
+  const Ra = basis(Xa, nsW.clone().cross(Xa), nsW), pa = [0, 0, dS === 55 ? 11.39 : 2.2];
+  const qx = L - 0.186 + 12.5, qz = 11.274, ql = Math.hypot(qx, qz), c = qx / ql, sn = qz / ql;   // Hakenauge-Anlage -> FD-Achse in der Klemme
+  // Seitenhalter auf den Fahrdraht (Nutzer 2026-12-11: „FD genau eingeklemmt“): der Seitenhalter dreht frei um den Haken im Abzughalter-Auge,
+  // also muss |A − FD| = ql sein. Der Abzughalter rutscht dafür samt Bügel auf dem Stützrohr (A = A0 + s·us): |A0 + s·us − FD|² = ql² ->
+  // quadratisch in s, die Lösung nächst der Rechnung (AKP Seitenhalter clampSH) gilt. Rechenkern unverändert.
+  const A0 = V3(-25, 0, -134.29).applyMatrix4(Ra).add(C0.clone().sub(V3(...pa).applyMatrix4(Ra)));
+  const w0 = A0.clone().sub(FDw), bq = w0.dot(usW), disk = bq * bq - (w0.lengthSq() - ql * ql);
+  const sAbz = disk >= 0 ? [-bq - Math.sqrt(disk), -bq + Math.sqrt(disk)].reduce((x, y) => Math.abs(y) < Math.abs(x) ? y : x) : -bq;
+  const C = C0.clone().addScaledVector(usW, sAbz);
+  const abz = teil(dS === 55 ? 'abz55' : 'abz42', Ra, pa, C);
   if (!abz) return;
   const A = abz([-25, 0, -134.29]), Dv = FDw.clone().sub(A), dl = Dv.length(), d = Dv.clone().normalize();
   const m = yW.clone().cross(d).normalize(); if (m.z < 0) m.negate();
   // Zug (30.01.01 Bl. 1: „Seitenhalter stets auf Zug einbauen“): der mastseitige Hakenbogen (X −12,5 … 0, Augenmitte X 12,5 / Z −90) liegt mit
   // seiner Fahrdrahtseite (X 0) am Augenrand des Abzughalters an (Bohrung Ø25) -> Modellpunkt (−12,5 | −90) auf der Augenmitte A.
-  const qx = L - 0.186 + 12.5, qz = 11.274, ql = Math.hypot(qx, qz), c = qx / ql, sn = qz / ql;
   const X = d.clone().multiplyScalar(c).addScaledVector(m, -sn), Z = d.clone().multiplyScalar(sn).addScaledVector(m, c);
   r.FDup = X.clone().multiplyScalar(-Math.sin(8 * Math.PI / 180)).addScaledVector(Z, Math.cos(8 * Math.PI / 180));   // Klemme (Steg 98°)
-  if (teil('sh' + L, basis(X, Z.clone().cross(X), Z), [-12.5, 0, -90], A)) r.SH3D = { L, dL: dl - ql, A, FD: FDw, LR: Math.round((r.LSH || 0) * 1000) }; }
+  if (teil('sh' + L, basis(X, Z.clone().cross(X), Z), [-12.5, 0, -90], A)) r.SH3D = { L, dL: dl - ql, A, FD: FDw, LR: Math.round((r.LSH || 0) * 1000), sAbz: sAbz * Math.sign(usW.dot(FDw.clone().sub(C0))) || sAbz, ok: disk >= 0 }; }
 // ---- Ausleger nach dem Ausleger-Berechnungstool (Rechenkern Ausleger.berechne, Ebs 30.01.01 / 30.05.01) ----
 // aus = „BF~FH~SH~Art~MVK~Kettenwerk~Bauart“ je Ausleger (Art b = befahren, hz = hochgezogen); Gelenke in Höhe der Befestigung ab1 (unten) / ab0 (oben).
 // Rechenkern-Koordinaten: x waagrecht von Gleismitte zum Mast, y über SO; hier y = Gleis (−y) + x, z = SO + y. Mastneigung aus der Verjüngung des Flachmasts.
@@ -55978,7 +55988,7 @@ function drawAusl() { clear('ausl'); clear('draht'); AUSLR = []; if (!AUSL.lengt
     if (g.RHb && g.RHt && !r.RH3D) T(g.RHb, g.RHt, 10, MAT_INOX);                   // Rohrhänger (vereinfacht, wenn kein 3D-Hänger)
     // Fahrdraht und Tragseil längs des Gleises (±8 m)
     { const p = P(g.TS); cyl('draht', 11 / 2, V3(-8000, p.y, p.z), V3(8000, p.y, p.z), 10); }
-    fdProfil(P(g.FD), r.FDup); }); }
+    fdProfil(r.KH3D?.FD || P(g.FD), r.FDup); }); }
 // Fahrdraht AC-100 als Rillenprofil (3 Ebs 20.01.03 S. 4276, Re 100 / Re 200: d 12,0, c 4,0; Rillenform aus Bild 1 abgegriffen, wie
 // gelenkteile.fd_profil_pkte), ±8 m längs Gleis (x). up = Kopf-/Rillenseite, nach der Klemme ausgerichtet (sonst senkrecht).
 var FD_GEO;
@@ -55995,8 +56005,8 @@ function auslInfo() { const el = $('auslInfo'); if (!el) return; if (!AUSLR.leng
     const R = k => r.rohre.find(x => x.key === k); return `<tr><td colspan="2"><b>${i + 1}. ${r.zeichnung}</b> · ${({ an: 'angelenkt', um: 'umgelenkt', hz: 'hochgezogen' })[r.art]} · b ${f(a.BF, 2)} · FH ${f(r.FHh ?? a.FH, 2)} · SH ${f(r.SH_ist, 2)}${sd ? ` · Gelenkbock ${sd > 0 ? '+' : '−'}600, Spitze 750 von Mastmitte (geschwenkt ${f(Math.abs(phi) * 180 / Math.PI, 1)}°)` : ' · mittig zum Mast'}</td></tr>` +
       ['ALR', 'SPR', 'STR', 'SH', 'WH', 'RH'].map(R).filter(Boolean).map(x => `<tr><td>${x.name}${x.d ? ' Ø' + x.d : ''}</td><td class="n">${f(x.schnitt)} m${x.akp != null ? ' · AKP ' + f(x.akp) : ''}</td></tr>`).join('') +
       (r.STR3D ? `<tr><td>Stützrohr im 3D (Rohranschlag Hakenkloben, Kette zur Ösenschelle)</td><td class="n">${f(r.STR3D.L / 1000)} m${R('STR') ? ` · ${(r.STR3D.L / 1000 - R('STR').schnitt) >= 0 ? '+' : '−'}${Math.abs(r.STR3D.L - R('STR').schnitt * 1000).toFixed(0)} mm zum Schnitt` : ''}</td></tr>` : '') +
-      (r.SH3D ? `<tr><td>Seitenhalter 05.96.28-2 L ${r.SH3D.L} (Regel b, ohne Y-Seil${r.SH3D.LR !== r.SH3D.L ? ` – Rechnung ${r.SH3D.LR}` : ''}) im 3D: Haken im Abzughalter → FD</td><td class="n">${r.SH3D.dL >= 0 ? 'fehlen ' : 'zu lang '}${Math.abs(r.SH3D.dL).toFixed(0)} mm bis Fahrdraht (Abzughalterlage aus der Rechnung, abgeglichen mit 05.95.23)</td></tr>` : '') +
-      (r.KH3D ? `<tr><td>Klemmenhalter 05.96.60/a im 3D</td><td class="n">Fahrdraht ${r.KH3D.dFD >= 0 ? '+' : '−'}${Math.abs(r.KH3D.dFD).toFixed(0)} mm zur Rechnung</td></tr>` : '') +
+      (r.SH3D ? `<tr><td>Seitenhalter 05.96.28-2 L ${r.SH3D.L} (Regel b, ohne Y-Seil${r.SH3D.LR !== r.SH3D.L ? ` – Rechnung ${r.SH3D.LR}` : ''}) im 3D auf dem Fahrdraht: Abzughalter gegenüber Rechnung (AKP Seitenhalter, abgeglichen mit 05.95.23)</td><td class="n">${r.SH3D.ok ? `${Math.abs(r.SH3D.sAbz) < 0.5 ? '±0' : (r.SH3D.sAbz > 0 ? '+' : '−') + Math.abs(r.SH3D.sAbz).toFixed(0)} mm ${Math.abs(r.SH3D.sAbz) < 0.5 ? '' : r.SH3D.sAbz > 0 ? 'zum Fahrdraht' : 'zum Mast'} auf dem Stützrohr` : `nicht erreichbar, fehlen ${Math.abs(r.SH3D.dL).toFixed(0)} mm`}</td></tr>` : '') +
+      (r.KH3D ? `<tr><td>Klemmenhalter 05.96.60/a im 3D: Fahrdraht in der Klemme</td><td class="n">FD-Höhe ${r.KH3D.dFD >= 0 ? '+' : '−'}${Math.abs(r.KH3D.dFD).toFixed(0)} mm zur Rechnung (Klemme 76 statt 70 unter Rohrachse)</td></tr>` : '') +
       (r.RH3D ? `<tr><td>Hänger 07.42.55 f im 3D (Kausche innen, Haken Drehklemme → Hakenschelle Ø${r.RH3D.dS})</td><td class="n">${f(r.RH3D.L / 1000)} m · Hakenmaul ${f(r.RH3D.D / 1000)}</td></tr>` : ''); }).join('') + '</table>' +
     AUSLR.flatMap(({ r }) => r.msg.filter(m => m[0] !== 'info')).map(m => `<p class="note">⚠ ${m[1]}</p>`).join(''); }
 const fmz = z => (z / 1000).toFixed(z % 10 ? 3 : 2).replace('.', ',');
