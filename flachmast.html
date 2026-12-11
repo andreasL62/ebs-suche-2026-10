@@ -55784,7 +55784,7 @@ function drawBef() { clear('bef'); clear('klaue'); laserSpaeter(); if (!BF.lengt
       // Schnitt 04.54.36/a: Bl. 4 am Mast, U-Flansche zum Mast auf das Blech geschweißt (Naht 5), Steg außen mit Ø18 für die Gelenkböcke
       quader('bef', -250, 250, yO - 6, yO, z - 70, z + 70); const yf = yO - 6, yw = yf - 55;
       quader('bef', -700, 700, yw, yw + 7, z - 60, z + 60); quader('bef', -700, 700, yw + 7, yf, z + 51, z + 60); quader('bef', -700, 700, yw + 7, yf, z - 60, z - 51);
-      for (const gx of [-600, 600]) gbock(gx, yw, z, 1);
+      for (const gx of [-600, 600]) gbock(gx, yw, z, 1, 7);
       for (const dz of [-KL_B, KL_B]) for (const sx of [-1, 1]) klaueS(KLT.m20, sx, z + dz, yw, yT, mk);
     } else {       // Einzelausleger: Gelenkbock-Grundplatte 180 x 110 am Steg, 2 Klauen in Höhe der Einbauhöhe
       gbock(0, yO, z, 1);
@@ -55813,14 +55813,21 @@ function teil(key, R, pm, pw, versatz = {}, grp = 'ausl') { const parts = teilGe
   return map; }
 // Gelenkbock 3 Ebs 05.98.50-4 (Modell: X = 0 Rückseite, Bolzen bei X 44, Achse Z): Rückseite auf yBack, sgn = +1 Platte nach −y (Gleisseite), −1 nach +y.
 // Ohne Teildaten der alte Quader 180 x 110 x 16.
-function gbock(xc, yBack, z, sgn) { if (teil('gb50', basis(V3(0, -sgn, 0), V3(sgn, 0, 0), V3(0, 0, 1)), [0, 0, 0], V3(xc, yBack, z), {}, 'bef')) return;
+// steg > 0: am Steg (Dicke steg) des Trägers mit 2 Schrauben M20x50 durch die Langlöcher (Y ±60), Scheibe unter dem Kopf, Mutter hinter dem Steg (Nutzer 2026-12-11).
+function gbock(xc, yBack, z, sgn, steg = 0) { const map = teil('gb50', basis(V3(0, -sgn, 0), V3(sgn, 0, 0), V3(0, 0, 1)), [0, 0, 0], V3(xc, yBack, z), {}, 'bef');
+  if (map && steg > 0) for (const y of [-60, 60]) { const Q = x => map([x, y, 0]), mat = MAT_INOX;
+    cyl('bef', 18.5, Q(16), Q(19), 32, mat); cyl('bef', 17.32, Q(19), Q(31.5), 6, mat);                // Scheibe 21 + Kopf SW30
+    cyl('bef', 10, Q(31.5), Q(19 - 50), 20, mat); cyl('bef', 17.32, Q(-steg), Q(-steg - 16), 6, mat); }   // Schaft M20x50 + Mutter M20
+  if (map) return;
   quader('bef', xc - 90, xc + 90, sgn > 0 ? yBack - 16 : yBack, sgn > 0 ? yBack : yBack + 16, z - 55, z + 55); }
 // Drehgelenk 4 Ebs 05.98.36-1 auf dem Gelenkbolzen B (senkrecht, Ø20), Arm waagrecht zum Gelenk p des Rechenkerns, Gabelbohrung 42 vor B (Bolzen waagrecht).
 // Liegt p weiter weg als 42 (Gelenkabstand aH des Rechenkerns > 44 + 42), wird der Rest als Stab gezeichnet.
 function gelenk(B, p) { if (!teilGeo('dg36')) return false;
   const h = V3(p.x - B.x, p.y - B.y, 0); if (h.length() < 1) return false; h.normalize();
   const up = V3(0, 0, 1), Y = up.clone().cross(h), map = teil('dg36', basis(h, Y, up), [0, 0, 0], B);
-  cyl('ausl', 10, V3(B.x, B.y, B.z - 62), V3(B.x, B.y, B.z + 62), 16, MAT_INOX);                    // Gelenkbolzen Ø20
+  // Gelenkbolzen: Bolzen 19x100 mit Beta-Splint 4 Ebs 20.20.09 (d2 30, k 11,5, l1 93), Kopf oben auf der Lasche (Z 41,5), Splint aus dem Gelenkstück-Modell
+  cyl('ausl', 15, V3(B.x, B.y, B.z + 41.5), V3(B.x, B.y, B.z + 53), 24, MAT_INOX); cyl('ausl', 9.5, V3(B.x, B.y, B.z + 41.5), V3(B.x, B.y, B.z - 58.5), 20, MAT_INOX);
+  teil('gs75', basis(h, up, h.clone().cross(up)), [50, -23.5, 3.5], V3(B.x, B.y, B.z + 41.5 - 93), { 0: false, 1: false, 2: false, 3: false, 4: false });
   const f = map([42, 0, 0]);
   // Bolzen Gabel: Bolzen 19x52 mit Beta-Splint Ebs 20.20.09 (Körper 4/5 aus dem Gelenkstück-Modell 05.96.75, Achse Y bei X 50 / Z 3,5) – Nutzer 2026-12-11
   if (!teil('gs75', basis(h, Y, up), [50, 0, 3.5], f, { 0: false, 1: false, 2: false, 3: false }))
