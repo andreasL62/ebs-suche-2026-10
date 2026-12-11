@@ -55070,7 +55070,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const DB601 = 0x46704f, MASTL = new Set(['eck', 'diag', 'kopf', 'fuss', 'stoss']);
 const LAYERS = [['eck', 'Eckstiele', DB601], ['diag', 'Diagonalen', DB601], ['kopf', 'Mastkopf 04.55.07', DB601], ['fuss', 'Mastfuß 04.55.06', DB601], ['stoss', 'Maststoß 04.10.12', DB601],
   ['anker', 'Ankerbolzen 03.20.01', 0x4a5058], ['fund', 'Fundament', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58],
-  ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft Diagonale)', 0xd0342c], ['person', 'Vorarbeiter (Maßstab 1,80 m)', 0xff6a13]];
+  ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft Diagonale)', 0xd0342c], ['person', 'Vorarbeiter (Maßstab 1,80 m)', 0xff6a13], ['person2', 'Vorarbeiter mit Lasermessgerät', 0xffc20e]];
 const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g);
   groups[k] = { g, mat: new THREE.MeshStandardMaterial({ color: c, metalness: MASTL.has(k) ? .25 : .35, roughness: MASTL.has(k) ? .7 : .55, side: THREE.DoubleSide,
@@ -55082,9 +55082,8 @@ const PM = (c, r = .6) => new THREE.MeshStandardMaterial({ color: c, roughness: 
 const PMAT = { haut: PM(0xe8b394, .55), bart: new THREE.MeshStandardMaterial({ color: 0xb3aca3, roughness: 1, transparent: true, opacity: .8 }), helm: PM(0xf7f7f5, .3), weste: PM(0xff6a13, .55),
   reflex: new THREE.MeshStandardMaterial({ color: 0xdfe4e8, roughness: .2, metalness: .65 }), hemd: PM(0x263958, .7), hose: PM(0x2c323c, .75), tasche: PM(0x353c47, .8), schuh: PM(0x1c1c1e, .5), sohle: PM(0x3b3b3d, .8),
   augW: PM(0xfbfbf8, .25), iris: PM(0x4f86b5, .3), pupille: PM(0x111111, .2), braue: PM(0x7f7a73, .9), mund: PM(0xb8706a, .6) };
-function vorarbeiter(yMin, zG) { const G = groups.person.g; while (G.children.length) G.children.pop().traverse(o => o.geometry?.dispose());
-  const px = 2600, py = Math.max(-2600, yMin);                                           // Rasterecke vorn rechts (Raster 6 x 6 m), nicht im Gleis
-  const g = new THREE.Group(); g.position.set(px, py, zG); g.rotation.z = Math.atan2(px, -py); G.add(g);   // lokal: Blick +y → zum Mast
+// Körper der Figur (Beine, Rumpf mit Warnweste, Kopf); neig = Kopf nach oben geneigt (rad). Gibt die Hilfsfunktionen für die Arme zurück.
+function figurKoerper(g, neig) {
   const P = (x, y, z) => V3(x, y, z), add = (geo, m, p, s, par = g) => { const ms = new THREE.Mesh(geo, m); ms.position.copy(p); if (s) ms.scale.set(...s); par.add(ms); return ms; };
   const glied = (a, b, r, m, par) => { const d = b.clone().sub(a), L = d.length(), c = new THREE.CapsuleGeometry(r, Math.max(1, L - 2 * r), 8, 16);
     c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); add(c, m, a.clone().add(b).multiplyScalar(.5), null, par); };
@@ -55107,7 +55106,7 @@ function vorarbeiter(yMin, zG) { const G = groups.person.g; while (G.children.le
   glied(P(-55, 45, 1462), P(55, 45, 1462), 26, PMAT.hemd);                                                                     // Hemdkragen im Ausschnitt
   // Kopf (Gruppe am Hals, nach oben geneigt → Blick zum Mast): Glatze, Ohren, Nase, blaue Augen, Brauen, kurzer grauer Bart, Helm
   glied(P(0, 0, 1430), P(0, 8, 1500), 58, PMAT.haut);
-  const H = new THREE.Group(); H.position.set(0, 0, 1490); H.rotation.x = .42; g.add(H); const Q = (x, y, z) => V3(x, y, z - 1490);
+  const H = new THREE.Group(); H.position.set(0, 0, 1490); H.rotation.x = neig; g.add(H); const Q = (x, y, z) => V3(x, y, z - 1490);
   const K = Q(0, 10, 1615); kugel(122, PMAT.haut, K, [.93, 1, 1.08], H, 40);
   for (const sx of [-1, 1]) { kugel(34, PMAT.haut, Q(sx * 112, 0, 1615), [.45, .8, 1.15], H);
     kugel(26, PMAT.augW, Q(sx * 42, 110, 1640), [1, .6, 1.12], H); kugel(15, PMAT.iris, Q(sx * 42, 124, 1643), null, H); kugel(7.5, PMAT.pupille, Q(sx * 42, 136, 1646), null, H);
@@ -55119,10 +55118,50 @@ function vorarbeiter(yMin, zG) { const G = groups.person.g; while (G.children.le
   add(new THREE.TorusGeometry(132, 9, 10, 48), PMAT.helm, Q(0, 10, 1688), [.98, 1.1, 1], H);
   add(new THREE.CylinderGeometry(92, 92, 10, 28, 1, false, -Math.PI / 2, Math.PI), PMAT.helm, Q(0, 132, 1684), [1, 1, .7], H).rotation.x = Math.PI / 2;
   glied(Q(0, -120, 1700), Q(0, 110, 1810), 12, PMAT.helm, H);
-  // Arme: links zeigt schräg nach oben zum Mast, rechts hängt locker
   const hand = (p, d) => { kugel(46, PMAT.haut, p, [1, .9, 1.1]); kugel(18, PMAT.haut, p.clone().add(d)); };
+  return { P, add, glied, kugel, hand }; }
+function vorarbeiter(yMin, zG) { const G = groups.person.g; while (G.children.length) G.children.pop().traverse(o => o.geometry?.dispose());
+  const px = 2600, py = Math.max(-2600, yMin);                                           // Rasterecke vorn rechts (Raster 6 x 6 m), nicht im Gleis
+  const g = new THREE.Group(); g.position.set(px, py, zG); g.rotation.z = Math.atan2(px, -py); G.add(g);   // lokal: Blick +y → zum Mast
+  const { P, glied, hand } = figurKoerper(g, .42);
+  // Arme: links zeigt schräg nach oben zum Mast, rechts hängt locker
   const sL = P(-225, 0, 1405), eL = P(-265, 150, 1640), hL = P(-290, 300, 1900); glied(sL, eL, 54, PMAT.hemd); glied(eL, hL, 47, PMAT.hemd); hand(hL, V3(15, 40, 30));
-  const sR = P(225, 0, 1405), eR = P(262, 20, 1135), hR = P(270, 45, 880); glied(sR, eR, 54, PMAT.hemd); glied(eR, hR, 47, PMAT.hemd); hand(hR, V3(-25, 25, 10)); }
+  const sR = P(225, 0, 1405), eR = P(262, 20, 1135), hR = P(270, 45, 880); glied(sR, eR, 54, PMAT.hemd); glied(eR, hR, 47, PMAT.hemd); hand(hR, V3(-25, 25, 10));
+  VA2 = { px: -1000, py: Math.max(-1400, yMin), zG }; laserMann(); }   // vorn links: nicht im Blick der Kamera (Mastfuß, Befestigung kommen von vorn rechts)
+// ---- Zweite Version (Nutzer 2026-12-11): Vorarbeiter dichter am Mast (gut 1,5 m), hält ein Lasermessgerät mit beiden Händen und lasert zum
+// unteren Winkel am Mast (unterste Befestigung; ohne Befestigung auf die Mastfront in ca. 5 m). Folgt der Befestigung, wenn sie verschoben wird.
+let VA2 = null, laserT = 0;
+const LMAT = { geraet: PM(0xffc20e, .45), front: PM(0x1d1f22, .4), linse: PM(0x8a1010, .2), strahl: new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: .85 }) };
+function laserSpaeter() { if (!laserT) laserT = requestAnimationFrame(() => { laserT = 0; laserMann(); }); }
+function laserZiel(von) { const b = new THREE.Box3(); let best = null;
+  groups.bef.g.updateMatrixWorld(true);
+  groups.bef.g.traverse(o => { if (!o.isMesh) return; b.setFromObject(o); if (b.isEmpty()) return; const d = b.getSize(V3());
+    if (Math.max(d.x, d.y, d.z) < 100) return;                                            // Schrauben/Muttern überspringen, Winkel/Blech anpeilen
+    if (!best || b.min.z < best.min.z - 1) best = b.clone(); });
+  if (best) return best.clampPoint(von, V3());
+  b.setFromObject((groups.stiel || groups.eck).g); if (b.isEmpty()) return null;
+  return V3(0, b.min.y, Math.min(b.max.z - 500, b.min.z + 5000)); }
+function laserMann() { const G = groups.person2.g; while (G.children.length) G.children.pop().traverse(o => o.geometry?.dispose()); if (!VA2) return;
+  const { px, py, zG } = VA2, z0 = 1440, vorn = 330;                                       // Gerät vor dem Gesicht, 1,44 m über Gelände
+  let T = laserZiel(V3(px, py, zG + z0)) || V3(0, 0, zG + 5000);
+  const dx = T.x - px, dy = T.y - py, hz = Math.hypot(dx, dy) || 1;
+  const g = new THREE.Group(); g.position.set(px, py, zG); g.rotation.z = Math.atan2(-dx, dy); G.add(g);   // lokal +y → Blick zum Ziel
+  const phi = Math.atan2(T.z - zG - z0, Math.max(200, hz - vorn));                           // Neigung des Geräts
+  const { P, add, glied, kugel, hand } = figurKoerper(g, Math.max(-.1, Math.min(.6, phi * .8)));
+  const c = Math.cos(phi), s = Math.sin(phi), R = (x, y, z) => P(x, vorn + y * c - z * s, z0 + y * s + z * c);   // Gerätekoordinaten → Figur
+  // Lasermessgerät (Handgerät ca. 55 x 125 x 30 mm, gelb, Front schwarz mit Linse)
+  const dev = add(new THREE.BoxGeometry(56, 125, 30), LMAT.geraet, R(0, 0, 0)); dev.rotation.x = phi;
+  const fr = add(new THREE.BoxGeometry(50, 6, 26), LMAT.front, R(0, 64, 0)); fr.rotation.x = phi;
+  const li = add(new THREE.CylinderGeometry(7, 7, 4, 16), LMAT.linse, R(12, 68, 0)); li.rotation.x = phi;
+  const dsp = add(new THREE.BoxGeometry(40, 45, 3), LMAT.front, R(0, -20, 16)); dsp.rotation.x = phi;
+  // beide Hände am Gerät, Ellbogen nach unten außen
+  for (const sx of [-1, 1]) { const sh = P(sx * 225, 0, 1405), hd = R(sx * 52, -15, -8), el = P(sx * 250, (vorn - 40) * .45, Math.min(sh.z, hd.z) - 170);
+    glied(sh, el, 54, PMAT.hemd); glied(el, hd, 47, PMAT.hemd); kugel(44, PMAT.haut, hd, [1, .95, 1.05]); kugel(18, PMAT.haut, R(sx * 22, -5, 18)); }
+  // Laserstrahl von der Linse bis zum Ziel, roter Punkt am Ziel (Weltkoordinaten)
+  const a = R(12, 70, 0).applyMatrix4(g.matrixWorld.copy(new THREE.Matrix4().compose(g.position, g.quaternion, g.scale))), d = T.clone().sub(a), L = d.length();
+  if (L > 50) { const st = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, L, 8), LMAT.strahl); st.position.copy(a.clone().add(T).multiplyScalar(.5));
+    st.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); G.add(st);
+    const pk = new THREE.Mesh(new THREE.SphereGeometry(14, 16, 12), LMAT.strahl); pk.position.copy(T); G.add(pk); } }
 const KLM_ = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, metalness: .35, roughness: .5, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1 });
 const MAT_KL_OK = groups.klaue.mat, MAT_KL_BAD = KLM_(0xd0342c), MAT_KL_OPT = KLM_(0xe08a1e), MAT_KL_OPTOK = KLM_(0x2f7fc4), MAT_KL_OFF = KLM_(0x9aa4ae, .22);
 // Schrauben, Muttern und Gewindestangen in Edelstahl-Optik (Nutzer 2026-12-09)
@@ -55507,6 +55546,7 @@ function boltInfo(typ, k) { const ea = M.ewAt(k.edge.z).a, c9 = t => ({ hd: ea +
   if (typ === 'mga18' || typ === 'mga25') return k.opt ? { hd: 'nut' } : { hd: ea + (typ === 'mga18' ? 12 : 16) };
   return { hd: ea + 12 }; }
 function drawBef(typ, z, bad, set = 0, rot = false) {
+  laserSpaeter();
   if (!set && !rot) { clear('bef'); clear('klaue'); }
   const nb0 = groups.bef.g.children.length, nk0 = groups.klaue.g.children.length, kt = typ;
   befParts(typ, z);
