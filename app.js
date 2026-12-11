@@ -204,7 +204,9 @@ function search(q) {
     if (p.altc && inc.some(t => !t.num) && inc.every(t => t.num || p.altc.includes(t.c))) score += 40;
     for (const t of exc) if (p.c.includes(t.c) || (t.num && p.nr.startsWith(t.num))) continue outer;
     const inNr = !pre || p.nr.startsWith(pre);
-    if (!passesFilter(p)) { if (inNr) S.hidden++; continue; }
+    // vollständige Ebs-Nr. eingetippt: dieses Blatt immer zeigen, Filter gelten dann nicht
+    // (viele Blätter haben kein erkanntes „Verwendbar für“ und fielen sonst beim Filter „ohne Angabe“ raus)
+    if (!(inNr && pre.length === 8) && !passesFilter(p)) { if (inNr) S.hidden++; continue; }
     pool.push(p);                                          // für die Ziffernauswahl: alle Seiten zum Suchtext
     if (inNr) out.push({ p, score });
   }
