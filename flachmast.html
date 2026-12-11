@@ -55802,27 +55802,50 @@ function teilGeo(key) { if (TGEO[key]) return TGEO[key]; if (typeof TEILE === 'u
     for (let i = 0; i < f.length; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = p[f[i] * 3 + k] * 0.05;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals(); return { col, g }; }); }
 const basis = (X, Y, Z) => new THREE.Matrix4().makeBasis(X, Y, Z);
-// Teil einsetzen: Drehung R (Modell -> Welt), Modellpunkt pm landet auf Weltpunkt pw; versatz[i] = Verschiebung des i-ten Körpers im Modell (mm).
+// Teil einsetzen: Drehung R (Modell -> Welt), Modellpunkt pm landet auf Weltpunkt pw; versatz[i] = Verschiebung [x,y,z] (mm) oder Matrix4 des i-ten
+// Körpers im Modell, false = Körper weglassen.
 // Rückgabe: Abbildung Modellpunkt -> Weltpunkt (oder null, wenn das Teil fehlt)
 function teil(key, R, pm, pw, versatz = {}) { const parts = teilGeo(key); if (!parts) return null;
   const t = pw.clone().sub(V3(...pm).applyMatrix4(R)), map = q => V3(...q).applyMatrix4(R).add(t);
   parts.forEach(({ col, g }, i) => { const m = new THREE.Mesh(g, TMAT[col] ||= new THREE.MeshStandardMaterial({ color: col, metalness: .45, roughness: .45, side: THREE.DoubleSide }));
-    m.matrixAutoUpdate = false; m.matrix.copy(R).setPosition(versatz[i] ? map(versatz[i]) : t); groups.ausl.g.add(m); });
+    const v = versatz[i]; if (v === false) return; m.matrixAutoUpdate = false; m.matrix.copy(R).setPosition(t);
+    if (v?.isMatrix4) m.matrix.multiply(v); else if (v) m.matrix.multiply(new THREE.Matrix4().makeTranslation(...v)); groups.ausl.g.add(m); });
   return map; }
 // Ausleger aus den echten Teilen. g/r = Rechenkern-Ergebnis, P = Rechenkern-Punkt (m) -> Welt (mm).
 // Unten: Isolator 13.07.31-4 (Lasche am Gelenk Hu, Rohrkappe nimmt das Auslegerrohr Ø70), Tragseildrehklemme 05.96.69 so gesetzt, dass ihre
-// Tragseilrille auf dem berechneten Tragseilpunkt liegt (die 05.96.69 sitzt auf dem Rohr – Auslegerrohr läuft 65 mm über die Klemmenmitte hinaus).
+// Tragseilrille auf dem berechneten Tragseilpunkt liegt (die 05.96.69 sitzt auf dem Rohr). Nutzer 2026-12-11: Schrauben M16 von unten (Kopf unten,
+// Mutter oben), Haken am Klemmendeckel mit der Öffnung nach vorn (zur Auslegerspitze), Rohrüberstand 100 mm hinter der Klemme mit Verschlusskappe
+// 4 Ebs 20.20.08 Teil 5 (Ø70: d 69, h ~37), TS bei umgelenkt in der Rille zur Auslegerspitze (angelenkt zum Mast) mit Seil-Schutzhülse
+// 4 Ebs 20.01.04 Nr. 21 (l 120, d 19,5, Cupal).
 // Oben: Gelenkstück mit Gabel am Gabelanschluss der Drehklemme, Spitzenrohr, U-Klemmstück, Isolator 13.07.14-4 (Lochabstand 840) bis Gelenk Ho.
-function auslTeile(g, r, P) { if (typeof TEILE === 'undefined') return false;
+function auslTeile(g, r, P, art) { if (typeof TEILE === 'undefined') return false;
   const o = P(g.Hu), dirW = d => P([g.Hu[0] + d[0], g.Hu[1] + d[1]]).sub(o).normalize(), uW = dirW(g.u), nW = dirW(g.n), yW = nW.clone().cross(uW);
   const iso31 = teil('iso31', basis(uW, nW, uW.clone().cross(nW)), [28, 0, 0], o);
   const c35 = Math.cos(35 * Math.PI / 180), s35 = Math.sin(35 * Math.PI / 180);
   const Rt = basis(uW, yW, nW).multiply(basis(V3(c35, 0, s35), V3(0, 1, 0), V3(-s35, 0, c35)).transpose());
-  // Ø70: Rohrachse 10,6 weiter von der Klemme (A 83 / B 89) – Klemmendeckel samt Schrauben um 2 · 10,6 nach außen
-  const tdk = teil('tdk69', Rt, [52, 0, 57], P(g.TS), { 1: [21.2 * s35, 0, -21.2 * c35], 4: [21.2 * s35, 0, -21.2 * c35] });
+  // Rohrkoordinaten der Klemme (s längs Rohr zur Spitze, w = Seilrichtung, h quer zum Rohr zur Klemme hin) um die Ø55-Achse P55 (129 / −24)
+  const Nt = V3(-s35, 0, c35), rk = (sv, w, h) => [129 + sv * c35 - h * s35, w, -24 + sv * s35 + h * c35];
+  // Ø70: Rohrachse 10,6 weiter von der Klemme (A 83 / B 89) – Klemmendeckel um 2 · 10,6 nach außen und 180° um die Schraubenrichtung gedreht (Haken nach vorn)
+  const P55 = V3(129, 0, -24), dk = new THREE.Matrix4().makeTranslation(...Nt.clone().multiplyScalar(-21.2).toArray())
+    .multiply(new THREE.Matrix4().makeTranslation(...P55.toArray())).multiply(new THREE.Matrix4().makeRotationAxis(Nt, Math.PI))
+    .multiply(new THREE.Matrix4().makeTranslation(...P55.clone().negate().toArray()));
+  const rille = art === 'an' ? -18 : 18;                                           // Rillen 36 auseinander um die Klemmkörperachse
+  const tdk = teil('tdk69', Rt, [52 + rille, 0, 57], P(g.TS), { 1: dk, 4: false });
   if (!iso31 || !tdk) return false;
-  const alrEnde = tdk([135.1 + 65 * c35, 0, -32.7 + 65 * s35]);
-  cyl('ausl', 35, iso31([633 - 85, 0, 0]), alrEnde, 28); cyl('ausl', 37, alrEnde, alrEnde.clone().addScaledVector(uW, 12), 28, MAT_INOX);   // Auslegerrohr Ø70 + Verschlusskappe
+  const MAT_M16 = TMAT['#8c9199'] ||= new THREE.MeshStandardMaterial({ color: '#8c9199', metalness: .45, roughness: .45, side: THREE.DoubleSide });
+  const T6 = (a, b, rr, n, mat) => cyl('ausl', rr, tdk(rk(0, a[0], a[1])), tdk(rk(0, b[0], b[1])), n, mat);
+  for (const w of [-46, 46]) {                                                     // 2× M16x95: Kopf unter dem Deckel, Scheibe + Mutter oben
+    const hd = -23.7 - 21.2, ho = 23.69;                                           // Unterseite Deckelauge (Ø70) / Oberseite Klemmenkörperauge
+    T6([w, hd - 3], [w, ho + 3 + 13 + 3], 8, 24, MAT_M16);
+    T6([w, hd], [w, hd - 3], 15, 32, MAT_M16); T6([w, hd - 3], [w, hd - 13], 13.86, 6, MAT_M16);
+    T6([w, ho], [w, ho + 3], 15, 32, MAT_M16); T6([w, ho + 3], [w, ho + 16], 13.86, 6, MAT_M16); }
+  const ax = sv => tdk([135.1 + sv * c35, 0, -32.7 + sv * s35]);   // Ø70-Achse (s ab P70)
+  const alrEnde = ax(40 + 100);                                                    // Klemme ±40 um P70, Überstand 100
+  cyl('ausl', 35, iso31([633 - 85, 0, 0]), alrEnde, 28);                           // Auslegerrohr Ø70
+  const MAT_KAPPE = TMAT.kappe ||= new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: .7, metalness: 0 });
+  cyl('ausl', 37, ax(140 - 34), ax(140 + 3), 32, MAT_KAPPE);                      // Verschlusskappe 20.20.08 T. 5 (über das Rohr, Boden 3)
+  const MAT_CUPAL = TMAT.cupal ||= new THREE.MeshStandardMaterial({ color: 0xc27a45, metalness: .5, roughness: .4 });
+  const ts = P(g.TS); cyl('ausl', 9.75 + 1, ts.clone().addScaledVector(yW, -60), ts.clone().addScaledVector(yW, 60), 24, MAT_CUPAL);   // Schutzhülse 20.01.04 Nr. 21
   const d = r.dSpr || 42, k = { 26: ['uk70', 'gs75', 3.5, 2.9, -2], 42: ['uk72', 'gs76', 2.0, -1.1, -2.25], 55: ['uk73', 'gs79', 2.0, 8.4, -2] }[d] || ['uk72', 'gs76', 2.0, -1.1, -2.25];
   const hole = tdk([0, 0, 0]), Ho = P(g.Ho), sW = Ho.clone().sub(hole).normalize();
   let zS = yW.clone().cross(sW).normalize(); if (zS.z < 0) zS.negate();
@@ -55853,7 +55876,7 @@ function drawAusl() { clear('ausl'); clear('draht'); AUSLR = []; if (!AUSL.lengt
     // Gelenke am Gelenkbock (Steg des Trägers bzw. Grundplatte) und senkrechte Drehachsen
     const yB = dop ? -M.w(fu.z) / 2 - 77 : -M.w(fu.z) / 2 - 16;
     for (const [q, zz] of [[g.Hu, fu.z], [g.Ho, fo.z]]) { const p = P(q); cyl('ausl', 22, V3(xs, p.y, p.z - 45), V3(xs, p.y, p.z + 45), 16, MAT_INOX); cyl('ausl', 14, V3(xs, -M.w(zz) / 2 - (dop ? 77 : 16), zz), p, 12, MAT_INOX); }
-    if (!auslTeile(g, r, P)) {                                                      // echte Teile, sonst vereinfacht:
+    if (!auslTeile(g, r, P, r.art === 'hz' ? e.artManuell : r.art)) {                                                      // echte Teile, sonst vereinfacht:
       T(g.Hu, g.Lo, 90, MAT_ISO); T(g.Lo, g.E, 70);                                 // Isolator + Auslegerrohr Ø70
       T(g.Ho, g.SPR1, 75, MAT_ISO); T(g.SPR1, g.SPR0, r.dSpr || 42); T(g.SPR0, g.hole, 26, MAT_INOX);   // Isolator + Spitzenrohr + Gelenkstück
       T(g.E, g.TS, 40, MAT_INOX); }                                                 // Tragseil-Drehklemme
