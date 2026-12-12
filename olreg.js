@@ -467,7 +467,7 @@ const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: '
 // Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
 // sd = 'M': ganzer Mast (z = Liste typ~Höhe~Schlüssel, z2 = aktiver Schlüssel) – alle Befestigungen gleichzeitig, Korrekturen übernehmbar
 function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
-  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid)
+  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid) + (mid ? auslPar(mast(mid), { alle: true, ohneSo: true }) : '')
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="3D-Klauenprüfung"></iframe>` + (M3 ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>`
@@ -496,14 +496,19 @@ function fmFrei(m, v, d, sd) { let y = Math.round(v * 1000), r = sd === 'd' ? 50
 // Rsp: vom FP des Kettenwerks weg (kwFP, ohne FP = FA-Ende); am FP-Mast egal (Nutzer 2026-12-11, Windsicherung-Öse Richtung Radspanner) (FH beim hochgezogenen Ausleger = FH vor dem Anhub 0,5 m); so = SO über MF [m]
 // Doppelausleger: der unbefahrene Ausleger sitzt auf der Seite zum Radspanner (rsp: +1 = Richtung steigende km), der befahrene gegenüber (Nutzer 2026-12-10: N90-6 → Rsp N0-1)
 const AUSL3D = new Map([['N90-6', { rsp: 1 }]]);
-const auslPar = m => { const cf = AUSL3D.get(m?.id); if (!cf) return ''; // Szene: Gleis −y, Mast +y → km-Richtung +x bei Mast links, −x bei Mast rechts
+// opt.alle: für jeden Mast mit Stützpunkten (Winkelmast-3D klauen.html, Nutzer 2026-12-12), sonst nur die Testmaste in AUSL3D (Flachmast-3D);
+// opt.ohneSo: SO nicht anhängen (klauen.html bekommt so/so0 schon über soQ). Doppelausleger ohne AUSL3D-Eintrag: unbefahrener Ausleger gegenüber
+// der Radspanner-Seite des befahrenen (Nutzer 2026-12-11: „der Radspanner ist nicht in die Richtung des unbefahrenen Auslegers“), sonst Richtung steigende km.
+const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && m ? {} : null); if (!cf) return ''; // Szene: Gleis −y, Mast +y → km-Richtung +x bei Mast links, −x bei Mast rechts
   const kmX = mastLinks(m.id) ? 1 : -1, kw = (B.kettenwerke || []).find(k => (m.stp || []).some(t => t.kw === k.nr));
   const sys = /Re\s*100/i.test(kw?.bauart || '') ? 're100' : 're200_100';
   const st = (m.stp || []).filter(t => t.fhsh?.[0] && t.sl?.[0] != null), zwei = st.length >= 2;
-  const L = st.map(t => { const hz = /30\.05\.01/.test(t.ausleger || ''), sd = !zwei ? 0 : (hz ? 1 : -1) * (cf.rsp || 1) * kmX;
-    const kt = kwBy(t.kw), fp = kt && kwFP(kt), ka = lageKm(m.id), kf = fp && lageKm(fp), rx = ka == null || kf == null || ka === kf ? 0 : (ka > kf ? 1 : -1) * kmX;
+  const rxOf = t => { const kt = kwBy(t.kw), fp = kt && kwFP(kt), ka = lageKm(m.id), kf = fp && lageKm(fp); return ka == null || kf == null || ka === kf ? 0 : (ka > kf ? 1 : -1) * kmX; };
+  const isHz = t => /30\.05\.01/.test(t.ausleger || ''), tB = st.find(t => !isHz(t)), rxB = tB ? rxOf(tB) : 0, mitHz = st.some(isHz);
+  const L = st.map((t, i) => { const hz = isHz(t), rsp = cf.rsp ? cf.rsp * kmX : -rxB || kmX, sd = !zwei ? 0 : !mitHz ? (i ? 1 : -1) : (hz ? 1 : -1) * rsp;
+    const rx = rxOf(t);
     return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', m.mvk?.[0] ?? 3, sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx].join('~'); });
-  const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null ? '&so=' + so : '') : ''; };
+  const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null && !opt.ohneSo ? '&so=' + so : '') : ''; };
 function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
   const zs = fmSeiten(m), b = hs.map(([l, v, sd, k]) => [encodeURIComponent(l), v, k, sd + (zs && /^ab/.test(k) ? 'z' : '')].join('~')).join(',');
   const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (fmGleise(m) ? '&g=' + encodeURIComponent(fmGleise(m)) : '') + auslPar(m) + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
