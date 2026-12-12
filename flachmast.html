@@ -55522,7 +55522,9 @@ const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g); const stahl = ['stiel', 'blech', 'fuss'].includes(k);
   groups[k] = { g, mat: new THREE.MeshStandardMaterial({ color: c, metalness: stahl ? .25 : .35, roughness: stahl ? .7 : .55, side: THREE.DoubleSide,
     transparent: k === 'sperr' || k === 'fund', opacity: k === 'sperr' ? .16 : k === 'fund' ? .55 : 1, depthWrite: k !== 'sperr' && k !== 'fund' }) }; }
-groups.sperr.g.visible = false;
+// Voreinstellung aus (Nutzer 2026-12-12): berechnete Ausleger mit Fahrdraht/Tragseil und Maßen sowie beide Vorarbeiter – über die Ebenen einschaltbar
+const AUS_START = new Set(['sperr', 'ausl', 'draht', 'mass', 'person', 'person2']);
+for (const k of AUS_START) if (groups[k]) groups[k].g.visible = false;
 const MAT_MOERTEL = new THREE.MeshStandardMaterial({ color: 0x8d877c, roughness: .9, metalness: 0 });
 const MAT_LOCH = new THREE.MeshBasicMaterial({ color: 0x111417, side: THREE.DoubleSide });
 const MAT_SCHOTTER = new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 1, metalness: 0 });
@@ -56143,7 +56145,7 @@ function auslInfo() { const el = document.getElementById('auslInfo'); if (!el) r
     AUSLR.flatMap(({ r }) => r.msg.filter(m => m[0] !== 'info')).map(m => `<p class="note">⚠ ${m[1]}</p>`).join(''); }
 // Schalter „Maße“ im Bild (mit der Ebene „Maße Ausleger“ in der Ebenenliste gekoppelt: #lay input[data-l=mass] bzw. #ly_mass)
 function massKnopf() { const mb = document.createElement('button'); mb.type = 'button'; mb.id = 'massBtn'; view.appendChild(mb);
-  const sync = () => { const on = groups.mass.g.visible; mb.textContent = on ? '📏 Maße aus' : '📏 Maße ein'; mb.classList.toggle('on', on); mb.hidden = !AUSLR.length;
+  const sync = () => { const on = groups.mass.g.visible; mb.textContent = on ? '📏 Maße aus' : '📏 Maße ein'; mb.classList.toggle('on', on); mb.hidden = !AUSLR.length || !groups.ausl.g.visible;
     const cb = document.querySelector('#lay input[data-l="mass"], #ly_mass'); if (cb) cb.checked = on; };
   mb.onclick = () => { groups.mass.g.visible = !groups.mass.g.visible; sync(); }; document.addEventListener('change', e => { if (e.target.matches?.('#lay input, #layers input')) sync(); });
   setInterval(() => { if (mb.hidden !== !AUSLR.length) sync(); }, 1000); sync(); }

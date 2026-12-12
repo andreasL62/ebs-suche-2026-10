@@ -56263,7 +56263,7 @@ function auslInfo() { const el = document.getElementById('auslInfo'); if (!el) r
     AUSLR.flatMap(({ r }) => r.msg.filter(m => m[0] !== 'info')).map(m => `<p class="note">⚠ ${m[1]}</p>`).join(''); }
 // Schalter „Maße“ im Bild (mit der Ebene „Maße Ausleger“ in der Ebenenliste gekoppelt: #lay input[data-l=mass] bzw. #ly_mass)
 function massKnopf() { const mb = document.createElement('button'); mb.type = 'button'; mb.id = 'massBtn'; view.appendChild(mb);
-  const sync = () => { const on = groups.mass.g.visible; mb.textContent = on ? '📏 Maße aus' : '📏 Maße ein'; mb.classList.toggle('on', on); mb.hidden = !AUSLR.length;
+  const sync = () => { const on = groups.mass.g.visible; mb.textContent = on ? '📏 Maße aus' : '📏 Maße ein'; mb.classList.toggle('on', on); mb.hidden = !AUSLR.length || !groups.ausl.g.visible;
     const cb = document.querySelector('#lay input[data-l="mass"], #ly_mass'); if (cb) cb.checked = on; };
   mb.onclick = () => { groups.mass.g.visible = !groups.mass.g.visible; sync(); }; document.addEventListener('change', e => { if (e.target.matches?.('#lay input, #layers input')) sync(); });
   setInterval(() => { if (mb.hidden !== !AUSLR.length) sync(); }, 1000); sync(); }
@@ -56886,11 +56886,13 @@ soShow();
 $('st').addEventListener('click', e => { const b = e.target.closest('[data-gz]'); if (!b) return; const j = +b.dataset.gj, c = SETS()[j]; if (!c) return; S[c.key] = +b.dataset.gz / 1000; S.act = j; update(false); });
 $('zp').onclick = () => { S[AK()] += 0.005; update(false); }; $('zm').onclick = () => { S[AK()] -= 0.005; update(false); };
 $('foc').onclick = () => { FOC = 0; focus(); }; $('fl').onclick = () => { FOC = 1; focus(); }; $('fr').onclick = () => { FOC = 2; focus(); };
+// Voreinstellung aus (Nutzer 2026-12-12): berechnete Ausleger mit Fahrdraht/Tragseil und Maßen sowie beide Vorarbeiter – über die Ebenen einschaltbar
+const AUS_START = new Set(['sperr', 'ausl', 'draht', 'mass', 'person', 'person2']);
 const layersEl = $('layers');
-for (const [k, label, c] of LAYERS) { layersEl.insertAdjacentHTML('beforeend', `<label class="chk"><input type="checkbox" id="ly_${k}"${k === 'sperr' ? '' : ' checked'}><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${label}</label>`);
+for (const [k, label, c] of LAYERS) { layersEl.insertAdjacentHTML('beforeend', `<label class="chk"><input type="checkbox" id="ly_${k}"${AUS_START.has(k) ? '' : ' checked'}><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${label}</label>`);
   $('ly_' + k).onchange = e => { groups[k].g.visible = e.target.checked; if (k === 'sperr') spTxt(); }; }
 // rote Sperrbereiche standardmäßig aus, Schalter in der Leiste und bei den Ebenen
-groups.sperr.g.visible = false;
+for (const k of AUS_START) groups[k].g.visible = false;
 const SMALL = matchMedia('(max-width: 820px)').matches;
 if (SMALL) { $('up').innerHTML = '<b class="pf">↑</b> frei'; $('dn').innerHTML = '<b class="pf">↓</b> frei'; }
 const spTxt = () => $('spT').textContent = groups.sperr.g.visible ? (SMALL ? 'Sperrb. aus' : 'Sperrbereiche ausblenden') : (SMALL ? 'Sperrb. ein' : 'Sperrbereiche einblenden');
