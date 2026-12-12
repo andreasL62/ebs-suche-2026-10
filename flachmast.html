@@ -82,6 +82,16 @@ button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:non
 #ganz{position:absolute;right:10px;bottom:10px;z-index:4;background:rgba(30,34,40,.88);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
 #ganz:active{background:#2b3138}
 @media (max-width:820px){#ganz{min-height:36px;bottom:8px;right:8px}}
+/* Maße am Ausleger: schwebende Beschriftung (HTML über dem 3D-Bild) und Schalter */
+#massL{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+#massL .ml{position:absolute;left:0;top:0;white-space:nowrap;font:600 11.5px/1.25 system-ui,sans-serif;color:#fff;background:rgba(22,26,31,.78);border:1.5px solid;border-radius:5px;padding:1px 5px}
+#massL .ml small{font-weight:400;opacity:.8}
+#massL .ml.akp{border-style:dashed}
+#massL .ml.gross{font-size:13px}
+#massL .ml.kopf{font-size:12px;background:rgba(22,26,31,.92)}
+#massBtn{position:absolute;right:10px;top:10px;z-index:4;background:rgba(30,34,40,.88);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+#massBtn[hidden]{display:none}
+@media (max-width:820px){#massL .ml{font-size:10.5px;padding:0 4px}#massL .ml.gross{font-size:11.5px}#massBtn{min-height:36px;top:8px;right:8px}}
 </style>
 </head>
 <body>
@@ -55511,7 +55521,7 @@ const grid = new THREE.GridHelper(6000, 30, 0x8892a0, 0xb8c0ca); grid.rotation.x
 // Mast beschichtet in DB 601 Glimmergrün
 const DB601 = 0x46704f;
 const LAYERS = [['stiel', 'Stiele (U-Stahl)', DB601], ['blech', 'Binde-, Kopf- und Versteifungsbleche', DB601], ['fuss', 'Mastfuß (Fußplatten, Stegbleche, Fuß-Bindeblech/-Winkel)', DB601],
-  ['anker', 'Ankerbolzen', 0x4a5058], ['fund', 'Fundament (schematisch)', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58], ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft ein Blech)', 0xd0342c], ['ausl', 'Ausleger (Ausleger-Berechnung)', 0xaab2bb], ['draht', 'Fahrdraht / Tragseil', 0xb87333], ['person', 'Vorarbeiter (Maßstab 1,80 m)', 0xff6a13], ['person2', 'Vorarbeiter mit Lasermessgerät', 0xffc20e]];
+  ['anker', 'Ankerbolzen', 0x4a5058], ['fund', 'Fundament (schematisch)', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58], ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft ein Blech)', 0xd0342c], ['ausl', 'Ausleger (Ausleger-Berechnung)', 0xaab2bb], ['draht', 'Fahrdraht / Tragseil', 0xb87333], ['mass', 'Maße Ausleger (Rechnung)', 0xe0a800], ['person', 'Vorarbeiter (Maßstab 1,80 m)', 0xff6a13], ['person2', 'Vorarbeiter mit Lasermessgerät', 0xffc20e]];
 const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g); const stahl = ['stiel', 'blech', 'fuss'].includes(k);
   groups[k] = { g, mat: new THREE.MeshStandardMaterial({ color: c, metalness: stahl ? .25 : .35, roughness: stahl ? .7 : .55, side: THREE.DoubleSide,
@@ -56007,7 +56017,7 @@ function windTeile(g, r, shm, L, ax, usW, nsW, yW, dS) {
 const AUSL = (qs0.get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba, sd, rx] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
   return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '', sd: Math.sign(n(sd)) || 0, rx: Math.sign(n(rx)) || 0 }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
 let AUSLR = [], WS_OX = 0, WS_RX = 0;
-function drawAusl() { clear('ausl'); clear('draht'); AUSLR = []; if (!AUSL.length || !M || !window.Ausleger) return;
+function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length = 0; AUSLR = []; if (!AUSL.length || !M || !window.Ausleger) return;
   const fo = BF.find(f => f.k === 'ab0'), fu = BF.find(f => f.k === 'ab1'); if (!fo || !fu) return;
   const so = SOZ ?? 630, wS = M.w(Math.max(0, so)), MN = (wS - M.w(fu.z)) / 2 / ((fu.z - so) / 1000), dop = fo.dop || fu.dop;
   // Lage längs Gleis: Doppelausleger an den Gelenkböcken ±600, die Spitzen (Auslegerrohr-Ende) je 750 von Mastmitte (zusammen 1,50 m) – der Ausleger
@@ -56037,7 +56047,67 @@ function drawAusl() { clear('ausl'); clear('draht'); AUSLR = []; if (!AUSL.lengt
     if (g.RHb && g.RHt && !r.RH3D) T(g.RHb, g.RHt, 10, MAT_INOX);                   // Rohrhänger (vereinfacht, wenn kein 3D-Hänger)
     // Fahrdraht und Tragseil längs des Gleises (±8 m)
     { const p = P(g.TS); cyl('draht', 9 / 2, V3(-8000, p.y, p.z), V3(8000, p.y, p.z), 10); }   // Tragseil DIN 48201 50/7 BzII Ø9 (Re 100 / Re 200)
-    fdProfil(r.KH3D?.FD || P(g.FD), r.FDup); }); }
+    fdProfil(r.KH3D?.FD || P(g.FD), r.FDup);
+    try { massAusl(i, a, r, P); } catch (err) { console.warn('Maße', err); } }); massDom(); }
+// Maße am Ausleger schwebend im 3D (Nutzer 2026-12-12): Werte und Bezüge nur aus dem Rechenkern (r.rohre wie in der Tabelle, r.geo-Punkte),
+// Maßlinien in der Auslegerebene (Rechenkern-Koordinaten x zum Mast, y über SO, über P() ins 3D), Beschriftung als HTML über dem Bild (dreht nicht, immer lesbar).
+//  Rohre: Klammer über die Kontrolllänge (ALR ab Lo längs u, SPR ab SPR1 zum Gelenk, STR ab S1 längs −us), Text = Schnitt (wie Tabelle) und Kontrolle.
+//  AKP: Kugel genau am Anklemmpunkt; Seitenhalter/Hänger/Windsicherung ab S1 (Stützrohranfang) längs Stützrohr, Stützrohr am Auslegerrohr ab Lo − Zugabe (akp − akpK).
+//  b: Gleismitte → Fahrdraht waagrecht, SH: FD → TS senkrecht, FH: SO → FD, FD–Stützrohr (FD_STR), Mast–Gleismitte (MVK, Eingabe) auf SO.
+const MASSL = [], MASS_COL = ['#e0a800', '#00a3d9'];
+function massAusl(i, a, r, P) { const g = r.geo, col = MASS_COL[i % 2], C = new THREE.Color(col), f3 = v => v.toFixed(3).replace('.', ','), grp = groups.mass.g;
+  const M2 = (q, d, s) => [q[0] + d[0] * s, q[1] + d[1] * s], nrm = d => { const l = Math.hypot(d[0], d[1]); return [d[0] / l, d[1] / l]; }, sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
+  const LM = new THREE.LineBasicMaterial({ color: C, depthTest: false, transparent: true, opacity: .95 }), pts = [];
+  const seg = (p0, p1) => pts.push(P(p0), P(p1));
+  const lab = (q, t, cls = '') => MASSL.push({ p: P(q), t, col, cls });
+  const kugel = q => { const m = new THREE.Mesh(new THREE.SphereGeometry(9, 14, 10), new THREE.MeshBasicMaterial({ color: C, depthTest: false })); m.position.copy(P(q)); m.renderOrder = 999; grp.add(m); };
+  // Maßlinie q0→q1, um off (2D, m) versetzt, mit Hilfslinien und Schrägstrichen; Text in der Mitte
+  const dim = (q0, q1, off, t, cls) => { const a0 = M2(q0, off, 1), a1 = M2(q1, off, 1), o = nrm(off), d = nrm(sub(q1, q0)), k = 0.025;
+    seg(q0, M2(a0, o, 0.03)); seg(q1, M2(a1, o, 0.03)); seg(a0, a1);
+    for (const e of [a0, a1]) seg(M2(M2(e, d, -k), o, -k), M2(M2(e, d, k), o, k));
+    lab([(a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2], t, cls); };
+  const R = k => r.rohre.find(x => x.key === k), perp = d => [-d[1], d[0]];
+  const down = d => { const n = perp(nrm(d)); return n[1] > 0 ? [-n[0], -n[1]] : n; }, up = d => { const n = down(d); return [-n[0], -n[1]]; };
+  const nm = { an: 'angelenkt', um: 'umgelenkt', hz: 'hochgezogen' }[r.art] || '';
+  // Rohrlängen
+  const ALR = R('ALR'); if (ALR && g.Lo && g.u) dim(g.Lo, M2(g.Lo, g.u, ALR.kontroll), M2([0, 0], down(g.u), .16), `Auslegerrohr ${f3(ALR.schnitt)} <small>K ${f3(ALR.kontroll)}</small>`);
+  const SPR = R('SPR'); if (SPR && g.SPR1 && g.SPR0) { const d = nrm(sub(g.SPR0, g.SPR1)); dim(g.SPR1, M2(g.SPR1, d, SPR.kontroll), M2([0, 0], up(d), .16), `Spitzenrohr ${f3(SPR.schnitt)} <small>K ${f3(SPR.kontroll)}</small>`); }
+  const STR = R('STR'); if (STR && g.S1 && g.us) { dim(g.S1, M2(g.S1, g.us, -STR.kontroll), M2([0, 0], down(g.us), .16), `Stützrohr ${f3(STR.schnitt)} <small>K ${f3(STR.kontroll)}</small>`);
+    // AKP Stützrohr am Auslegerrohr: ab Lo − Zugabe längs u
+    if (STR.akp != null && g.Lo) { const z = STR.akp - (STR.akpK ?? STR.akp), r0 = M2(g.Lo, g.u, -z), pk = M2(r0, g.u, STR.akp); kugel(pk); dim(r0, pk, M2([0, 0], down(g.u), .34), `AKP Stützrohr ${f3(STR.akp)}`, 'akp'); } }
+  // AKP am Stützrohr ab S1 (längs −us): Seitenhalter, Hänger, Windsicherung – gestaffelt unter dem Stützrohr
+  let st = .34; for (const [k, n] of [['SH', 'Seitenhalter'], ['RH', 'Hänger'], ['WH', 'Windsich.']]) { const x = R(k); if (!x || x.akp == null || !g.S1) continue;
+    const pk = M2(g.S1, g.us, -x.akp); kugel(pk); dim(g.S1, pk, M2([0, 0], down(g.us), st), `AKP ${n} ${f3(x.akp)}`, 'akp'); st += .17; }
+  // Seitenhalter, Hänger, Windsicherung: Längen
+  const SH = R('SH'); if (SH && SH.schnitt && g.EF && g.w && r.art !== 'hz') dim(g.EF, M2(g.EF, g.w, SH.schnitt), M2([0, 0], up(g.w), .1), `Seitenhalter ${f3(SH.schnitt)}`);
+  const RH = R('RH'); if (RH && RH.schnitt && g.RHb && g.RHt) { const d = nrm(sub(g.RHt, g.RHb)); dim(g.RHb, g.RHt, M2([0, 0], [Math.abs(d[1]), -Math.abs(d[0]) * Math.sign(d[1] || 1)], .1), `Hänger ${f3(RH.schnitt)}`); }
+  const WH = R('WH'); if (WH && WH.schnitt && g.WHb && g.WHt && r.art !== 'hz') { const d = nrm(sub(g.WHt, g.WHb)); dim(g.WHb, g.WHt, M2([0, 0], up(d), .1), `Windsicherung ${f3(WH.schnitt)}`); }
+  // b, SH, FH, FD–Stützrohr, Mast–Gleismitte
+  if (g.FD) { const b = Math.round(a.BF * 100), y = g.FD[1];
+    dim([0, y], g.FD, [0, -.22], `b ${b > 0 ? '+' : b < 0 ? '−' : '±'}${Math.abs(b)} cm`, 'gross');
+    dim([g.FD[0], 0], g.FD, [-.25 * Math.sign(g.FD[0] || 1), 0], `FH ${f3(y)}`);
+    if (g.TS) dim([g.TS[0], y], g.TS, [.3, 0], `SH ${f3(r.SH_ist ?? g.TS[1] - y)}`, 'gross');
+    if (g.FD_STR != null && r.art !== 'hz') dim(g.FD, [g.FD[0], y + g.FD_STR], [-.12, 0], `FD–Stützrohr ${f3(g.FD_STR)}`); }
+  if (a.MVK) dim([0, 0], [a.MVK, 0], [0, -.12], `Mast–Gleismitte ${f3(a.MVK)}`);
+  lab(g.E ? M2(g.E, [0, 1], .25) : [0, 2], `${i + 1}. Ausleger ${nm}`, 'kopf');
+  const geo = new THREE.BufferGeometry().setFromPoints(pts), ls = new THREE.LineSegments(geo, LM); ls.renderOrder = 998; grp.add(ls); }
+// HTML-Beschriftungen: einmal anlegen, je Bild an die Bildschirmposition schieben
+let MASSD = null;
+function massDom() { if (!MASSD) { MASSD = document.createElement('div'); MASSD.id = 'massL'; view.appendChild(MASSD); }
+  MASSD.innerHTML = MASSL.map((l, k) => `<span class="ml ${l.cls}" style="border-color:${l.col}" data-k="${k}">${l.t}</span>`).join('');
+  MASSL.forEach((l, k) => l.el = MASSD.children[k]); }
+const _mv = new THREE.Vector3();
+// Überlappung: wichtige Schilder zuerst (Kopf, b/SH, AKP, dann Längen); was ein schon gesetztes Schild überdeckt, bleibt aus – beim Hineinzoomen erscheint es
+const MASS_PRIO = { kopf: 0, gross: 1, akp: 2, '': 3 };
+function massPos() { if (!MASSD) return; const on = groups.mass.g.visible && MASSL.length; MASSD.hidden = !on; if (!on) return;
+  const w = view.clientWidth, h = view.clientHeight, frei = [];
+  const ord = MASSL.map((l, k) => k).sort((x, y) => MASS_PRIO[MASSL[x].cls] - MASS_PRIO[MASSL[y].cls] || x - y);
+  for (const k of ord) { const l = MASSL[k]; _mv.copy(l.p).project(camera); let vis = _mv.z < 1 && Math.abs(_mv.x) < 1.1 && Math.abs(_mv.y) < 1.1;
+    if (vis) { if (!l.w) { l.el.style.display = ''; l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
+      const x = (_mv.x + 1) / 2 * w, y = (1 - _mv.y) / 2 * h, b = [x - l.w / 2 - 2, y - l.h / 2 - 1, x + l.w / 2 + 2, y + l.h / 2 + 1];
+      if (frei.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) vis = false;
+      else { frei.push(b); l.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; } }
+    l.el.style.display = vis ? '' : 'none'; } }
 // Fahrdraht AC-100 als Rillenprofil (3 Ebs 20.01.03 S. 4276, Re 100 / Re 200: d 12,0, c 4,0; Rillenform aus Bild 1 abgegriffen, wie
 // gelenkteile.fd_profil_pkte), ±8 m längs Gleis (x). up = Kopf-/Rillenseite, nach der Klemme ausgerichtet (sonst senkrecht).
 var FD_GEO;
@@ -56144,12 +56214,17 @@ $('stl').onclick = () => { const ex = new STLExporter(), g = new THREE.Group(); 
   a.href = URL.createObjectURL(blob); a.download = `rahmenflachmast_${S.p}_${String(S.h).replace('.', '_')}m.stl`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(view); resize();
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); massPos(); });
+// Schalter „Maße“ im Bild (wie Ebene „Maße Ausleger“ in der Liste)
+{ const mb = document.createElement('button'); mb.type = 'button'; mb.id = 'massBtn'; view.appendChild(mb);
+  const sync = () => { const on = groups.mass.g.visible; mb.textContent = on ? '📏 Maße aus' : '📏 Maße ein'; mb.classList.toggle('on', on); mb.hidden = !AUSLR.length;
+    const cb = document.querySelector('#lay input[data-l="mass"]'); if (cb) cb.checked = on; };
+  mb.onclick = () => { groups.mass.g.visible = !groups.mass.g.visible; sync(); }; $('lay').addEventListener('change', sync); setInterval(() => { if (mb.hidden !== !AUSLR.length) sync(); }, 1000); sync(); }
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const bg = () => scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#eef0f3');
 dark.addEventListener('change', bg); bg();
 fillSel(); rebuild(); upd();
-window.__fm = { ausl: () => AUSLR, camera, controls, groups, S, M: () => M, rebuild, bau, werte, BF, blkd, blkF, frei };
+window.__fm = { massL: () => MASSL, ausl: () => AUSLR, camera, controls, groups, S, M: () => M, rebuild, bau, werte, BF, blkd, blkF, frei };
 window.__THREE_BOX = { Box3: THREE.Box3, Vector3: THREE.Vector3 };
 
 </script>
