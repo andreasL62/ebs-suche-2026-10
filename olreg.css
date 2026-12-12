@@ -317,3 +317,6 @@ body.regopen { overflow: hidden; }
 #reg button.ranb.rec.dn { background: #2f80ed; color: #fff; }
 .rfm3d { margin-left: 6px; padding: 1px 7px; border-radius: 9px; border: 1px solid #46704f; background: transparent; color: #46704f; font: 600 11px/1.5 system-ui, sans-serif; cursor: pointer; vertical-align: middle; }
 @media (prefers-color-scheme: dark) { .rfm3d { color: #8fc19a; border-color: #8fc19a; } }
+
+/* Mast hat Ausleger in der 3D-Ansicht */
+#reg .raus3d, #reg table.rart td.rarm span.raus3d { display: inline-block; margin: 2px 0 0 0; color: #1b1d20; padding: 0 5px; border-radius: 6px; font-size: .72em; font-weight: 700; line-height: 1.5; background: #e8b931; color: #1b1d20; vertical-align: middle; white-space: nowrap; }
