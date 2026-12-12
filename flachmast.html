@@ -56074,6 +56074,7 @@ function massAusl(i, a, r, P) { const g = r.geo, col = MASS_COL[i % 2], C = new 
   const kugel = q => { const m = new THREE.Mesh(new THREE.SphereGeometry(9, 14, 10), new THREE.MeshBasicMaterial({ color: C, depthTest: false })); m.position.copy(P(q)); m.renderOrder = 999; grp.add(m); };
   // Maßlinie q0→q1, um off (2D, m) versetzt, mit Hilfslinien und Schrägstrichen; Text in der Mitte
   const dim = (q0, q1, off, t, cls) => { const a0 = M2(q0, off, 1), a1 = M2(q1, off, 1), o = nrm(off), d = nrm(sub(q1, q0)), k = 0.025;
+    if (Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) < 1e-4) { lab(a0, t, cls); return; }   // Länge 0 (z. B. b ±0): nur Schild, sonst NaN in der Linie
     seg(q0, M2(a0, o, 0.03)); seg(q1, M2(a1, o, 0.03)); seg(a0, a1);
     for (const e of [a0, a1]) seg(M2(M2(e, d, -k), o, -k), M2(M2(e, d, k), o, k));
     lab([(a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2], t, cls); };

@@ -496,7 +496,7 @@ function fmFrei(m, v, d, sd) { let y = Math.round(v * 1000), r = sd === 'd' ? 50
 // Rsp: vom FP des Kettenwerks weg (kwFP, ohne FP = FA-Ende); am FP-Mast egal (Nutzer 2026-12-11, Windsicherung-Öse Richtung Radspanner) (FH beim hochgezogenen Ausleger = FH vor dem Anhub 0,5 m); so = SO über MF [m]
 // Doppelausleger: der unbefahrene Ausleger sitzt auf der Seite zum Radspanner (rsp: +1 = Richtung steigende km), der befahrene gegenüber (Nutzer 2026-12-10: N90-6 → Rsp N0-1)
 const AUSL3D = new Map([['N90-6', { rsp: 1 }]]);
-// opt.alle: für jeden Mast mit Stützpunkten (Winkelmast-3D klauen.html, Nutzer 2026-12-12), sonst nur die Testmaste in AUSL3D (Flachmast-3D);
+// opt.alle: für jeden Mast mit Stützpunkten (Winkelmast-3D klauen.html und seit 2026-12-12 auch Flachmast-3D – Nutzer: „alle Flachmaste“), sonst nur die Testmaste in AUSL3D;
 // opt.ohneSo: SO nicht anhängen (klauen.html bekommt so/so0 schon über soQ). Doppelausleger ohne AUSL3D-Eintrag: unbefahrener Ausleger gegenüber
 // der Radspanner-Seite des befahrenen (Nutzer 2026-12-11: „der Radspanner ist nicht in die Richtung des unbefahrenen Auslegers“), sonst Richtung steigende km.
 const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && m ? {} : null); if (!cf) return ''; // Szene: Gleis −y, Mast +y → km-Richtung +x bei Mast links, −x bei Mast rechts
@@ -510,11 +510,11 @@ const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && 
     return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', m.mvk?.[0] ?? 3, sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx].join('~'); });
   const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null && !opt.ohneSo ? '&so=' + so : '') : ''; };
 // Kennzeichen in den Mastlisten: Mast hat in der 3D-Ansicht Ausleger (Winkelmast klauen.html: alle mit Stützpunktdaten, Flachmast: Testmaste AUSL3D) – Nutzer 2026-12-12
-const aus3d = m => { try { return !!(klMast(m) ? auslPar(m, { alle: 1 }) : fmProf(m) && m.ml && auslPar(m)); } catch { return false; } };
+const aus3d = m => { try { return !!(klMast(m) ? auslPar(m, { alle: 1 }) : fmProf(m) && m.ml && auslPar(m, { alle: 1 })); } catch { return false; } };
 const aus3dTag = m => aus3d(m) ? '<span class="raus3d" title="Ausleger in der 3D-Ansicht">Ausl. 3D</span>' : '';
 function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
   const zs = fmSeiten(m), b = hs.map(([l, v, sd, k]) => [encodeURIComponent(l), v, k, sd + (zs && /^ab/.test(k) ? 'z' : '')].join('~')).join(',');
-  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (fmGleise(m) ? '&g=' + encodeURIComponent(fmGleise(m)) : '') + auslPar(m) + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
+  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (fmGleise(m) ? '&g=' + encodeURIComponent(fmGleise(m)) : '') + auslPar(m, { alle: 1 }) + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="Rahmenflachmast 3D"></iframe>` + (b ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>` : `<button type="button" class="rkl3dx" title="Schließen">✕</button>`);
   d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();
