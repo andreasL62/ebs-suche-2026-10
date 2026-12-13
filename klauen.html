@@ -56240,8 +56240,10 @@ const neigP = p => NEIG.t || NEIG.p ? p.clone().applyMatrix4(NEIG_M) : p;
 // Mastanbindung je Seite (AUSL_MAST in der Seite): hoehen() → { zo, zu, dop } (Gelenkhöhen oben/unten, mm ü. MF), face(z) = y der Mastfläche zum Gleis,
 // so() = SO über MF [mm], MT = Masttyp für den Gelenkabstand im Rechenkern, gelenkB(z, xs, dop) = Gelenkbolzen, bock(z, xs, dop) = Gelenkbock zeichnen (optional)
 // Lage der Hängesäule und der Befestigungen 04.54.39/a (wie drawMGA / hsBef): yF = HS-Vorderseite, yP = Blechvorderseite, yW = U-Steg vorn, zs = U-Mitten [mm ü. MF]
+// HS-Achse ab Trägerende [mm]: &mhe [m] aus dem Querprofil (N90-3: 0,70, Nutzer 2026-12-13), sonst 500
+const MHE = (v => v > 0 ? Math.round(v * 1000) : 500)(+new URLSearchParams(location.search).get('mhe'));
 function hsGeo() { if (!MG?.hs || SO == null || !M) return null; const c = MULTI.findIndex(x => /^mga/.test(x.typ)); if (c < 0) return null;
-  const yS = -M.spanA(zOf(c)) / 2 - MG.L + 500, yF = yS - 70, yP = yF - 12; return { yS, yF, yP, yW: yP - 55, zs: MG.hs.map(v => Math.round((v + SO) * 1000)) }; }
+  const yS = -M.spanA(zOf(c)) / 2 - MG.L + MHE, yF = yS - 70, yP = yF - 12; return { yS, yF, yP, yW: yP - 55, zs: MG.hs.map(v => Math.round((v + SO) * 1000)) }; }
 function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length = 0; AUSLR = []; const AM = typeof AUSL_MAST !== 'undefined' ? AUSL_MAST : null;
   if (AM?.neig) for (const k of AM.neig) if (groups[k]) groups[k].g.rotation.copy(NEIG_E);
   if (!AUSL.length || !AM || !AM.ok() || !window.Ausleger) { massDom(); return; }
@@ -56986,7 +56988,7 @@ function update(cam) {
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TN(S.typ)}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (qs.get('g') ? '&g=' + encodeURIComponent(qs.get('g')) : '') + (GS ? '&gs=' + GS : '') + (qs.get('aus') ? '&aus=' + encodeURIComponent(qs.get('aus')) : '') + ['nt', 'np', 'mg'].map(k => qs.get(k) ? `&${k}=${qs.get(k)}` : '').join('') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (qs.get('g') ? '&g=' + encodeURIComponent(qs.get('g')) : '') + (GS ? '&gs=' + GS : '') + (qs.get('aus') ? '&aus=' + encodeURIComponent(qs.get('aus')) : '') + ['nt', 'np', 'mg', 'mhe'].map(k => qs.get(k) ? `&${k}=${qs.get(k)}` : '').join('') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
   drawAusl();
   if (POP.j >= 0) popShow();
   drawMGA();
@@ -57066,7 +57068,7 @@ function drawMGA() { clear('mga'); clear('mgas'); if (!MG || !M) return;
   // 4 SK-Schrauben M20x210 (18) A2-70 mit Scheiben + Muttern an den Rohrseiten vorbei; Rohr Hohlp. 140x140x5,6 (2) unter der Platte,
   // Länge L ab Plattenoberkante; 4 Steifen Fl 130x8 lg 300 (14) unter 45° längs zum Träger von den Plattenenden zum Rohr, je Seite 2
   // bündig mit den Rohrseiten; Bd 5x5 lg 30 (16) 10 über dem Rohrende
-  const H = HST[140], yS = yE + 500, zb = z - h - 10, zo = zb, zu = zo - H.pl[0], LH = MG.LH || 2950, zt2 = z + h;
+  const H = HST[140], yS = yE + MHE, zb = z - h - 10, zo = zb, zu = zo - H.pl[0], LH = MG.LH || 2950, zt2 = z + h;
   quader('mga', -H.pl[1] / 2, H.pl[1] / 2, yS - H.pl[2] / 2, yS + H.pl[2] / 2, zu, zo);
   for (const sy of [-1, 1]) {
     quader('mga', -H.c / 2, H.c / 2, yS + sy * 232 - 5, yS + sy * 232 + 5, zo, zo + 10);                                  // Vk 10

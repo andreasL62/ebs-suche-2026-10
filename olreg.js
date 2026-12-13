@@ -464,7 +464,9 @@ const mgaSd = m => (mgaL(m) || 0) > 8 ? 'n' : 'm';
 const mgaQ = m => { const L = mgaL(m); if (!L || L > 8) return ''; const b = m.bem || '', p = /MGA\s*TR\s*Q(\d+)/i.exec(b)?.[1] || '140', hs = /HS[^;]*?L\s*=\s*(\d+(?:[.,]\d+)?)/i.exec(b)?.[1];
   // Befestigung an der Hängesäule 04.54.39 a aus der Bemerkung „HS-Bef. 04.54.39 a 5,24/7,25 ü. SO“ (+ „04.54.35 g“ = mittlerer Ausleger)
   const hb = /HS-Bef[^;]*?(\d+[.,]\d+)\s*\/\s*(\d+[.,]\d+)/i.exec(b), n3 = hb && /HS-Bef[^;]*04\.54\.35\s*g/i.test(b) ? '~3' : '';
-  return `&mg=${L}~${hs ? hs.replace(',', '.') : ''}~${p}` + (hb ? `~${hb[1].replace(',', '.')}~${hb[2].replace(',', '.')}${n3}` : ''); };
+  return `&mg=${L}~${hs ? hs.replace(',', '.') : ''}~${p}` + (hb ? `~${hb[1].replace(',', '.')}~${hb[2].replace(',', '.')}${n3}` : '')
+    // HS-Achse ab Trägerende aus „HS … 0,70 v. Trägerende“ (Querprofil, Nutzer 2026-12-13 N90-3); fehlt die Angabe: 0,50
+    + ((he => he ? '&mhe=' + he[1].replace(',', '.') : '')(/HS[^;]*?(\d+[.,]\d+)\s*v\.\s*Trägerende/i.exec(b))); };
 function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = Math.round(zm * 1000);   // ganze mm (8,06 · 1000 = 8060,000000000001 lag sonst im Sperrbereich ab 8060) if (Z < 0 || Z > c.h * 1000 - 330) return null;
   const v = c.kl[sd].find(([lo, hi]) => Z > lo - 5 && Z < hi + 5); if (!v) return { ok: 1 };   // Raster 5 mm: lo−5 und hi+5 sind frei
   const up = Math.ceil((v[1] + 5 - Z) / 10) / 100, dn = Math.ceil((Z - v[0] + 5) / 10) / 100, dnOk = v[0] - 5 >= 300, upOk = v[1] + 5 <= c.h * 1000 - 410;
