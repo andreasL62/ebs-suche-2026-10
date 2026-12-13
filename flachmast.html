@@ -55516,7 +55516,7 @@ const grid = new THREE.GridHelper(6000, 30, 0x8892a0, 0xb8c0ca); grid.rotation.x
 // Mast beschichtet in DB 601 Glimmergrün
 const DB601 = 0x46704f;
 const LAYERS = [['stiel', 'Stiele (U-Stahl)', DB601], ['blech', 'Binde-, Kopf- und Versteifungsbleche', DB601], ['fuss', 'Mastfuß (Fußplatten, Stegbleche, Fuß-Bindeblech/-Winkel)', DB601],
-  ['anker', 'Ankerbolzen', 0x4a5058], ['fund', 'Fundament (schematisch)', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58], ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft ein Blech)', 0xd0342c], ['ausl', 'Ausleger (Ausleger-Berechnung)', 0xaab2bb], ['draht', 'Fahrdraht / Tragseil', 0xb87333], ['mass', 'Maße Ausleger (Rechnung)', 0xe0a800]];
+  ['anker', 'Ankerbolzen', 0x4a5058], ['fund', 'Fundament (schematisch)', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58], ['bef', 'Befestigung', DB601]   /* Anbauteile (Einfach-/Doppelwinkel, Träger) in DB 601 wie der Mast – Nutzer 2026-12-13 */, ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft ein Blech)', 0xd0342c], ['ausl', 'Ausleger (Ausleger-Berechnung)', 0xaab2bb], ['draht', 'Fahrdraht / Tragseil', 0xb87333], ['mass', 'Maße Ausleger (Rechnung)', 0xe0a800]];
 const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g); const stahl = ['stiel', 'blech', 'fuss'].includes(k);
   groups[k] = { g, mat: new THREE.MeshStandardMaterial({ color: c, metalness: stahl ? .25 : .35, roughness: stahl ? .7 : .55, side: THREE.DoubleSide,
@@ -56372,6 +56372,18 @@ document.getElementById('ganz')?.addEventListener('click', () => { const A = win
     d = Math.max(d, a + Math.abs(q.dot(rt)) / th, a + Math.abs(q.dot(up)) / tv); }   // jede Ecke der Hülle im Sichtkegel
   d *= 1.06; ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d);
   if (cam.far < d + 2 * r) { cam.far = d + 4 * r; cam.updateProjectionMatrix(); } ctl.update(); });
+// Startblick (Nutzer 2026-12-13): beim Öffnen von der Seite so weit zurück, dass alle Winkel/Befestigungen und Ausleger zu sehen sind –
+// zoomen macht der Nutzer selbst; Knöpfe der Befestigungen zoomen weiterhin auf die Höhe
+window.addEventListener('load', () => setTimeout(() => { const A = window.__fm || window.__kl; if (!A?.groups || !window.__THREE_BOX) return;
+  const { Box3, Vector3 } = window.__THREE_BOX, b = new Box3();
+  for (const k of ['bef', 'klaue', 'mga', 'ausl']) { const o = A.groups[k]; if (o?.g.visible && o.g.children.length) b.union(new Box3().setFromObject(o.g)); }
+  if (b.isEmpty() || !isFinite(b.min.x + b.max.x + b.min.z + b.max.z)) return;
+  const c = b.getCenter(new Vector3()), cam = A.camera, ctl = A.controls, dir = new Vector3(1, -0.3, 0.12).normalize();
+  const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect, rt = new Vector3().crossVectors(cam.up, dir).normalize(), up = new Vector3().crossVectors(dir, rt); let d = 0;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = new Vector3(x, y, z).sub(c), a = q.dot(dir);
+    d = Math.max(d, a + Math.abs(q.dot(rt)) / th, a + Math.abs(q.dot(up)) / tv); }
+  d *= 1.08; ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d);
+  if (cam.far < d * 3) { cam.far = d * 4; cam.updateProjectionMatrix(); } ctl.update(); }, 50));
 </script>
 </body>
 </html>

@@ -56693,7 +56693,7 @@ function rod(r, len, ax, cx, cy, cz, hit = false, nuts = [-1, 1]) {
   for (const s of nuts) { const a = ax === 'x' ? V3(s, 0, 0) : V3(0, s, 0), e = V3(cx, cy, cz).addScaledVector(a, len / 2 - 6 - 0.8 * 2 * r);
     groups.bef.g.add(new THREE.Mesh(hexG(e, a, 0.8 * 2 * r, r * 3), MAT_INOX)); }
   const g = new THREE.CylinderGeometry(r, r, len, 16); if (ax === 'x') g.rotateZ(Math.PI / 2); g.translate(cx, cy, cz);
-  groups.bef.g.add(new THREE.Mesh(g, hit ? MAT_KL_BAD : r === ROD_R ? groups.bef.mat : MAT_INOX)); if (hit) { const gh = new THREE.Mesh(g, MAT_KL_XBAD); gh.renderOrder = 10; groups.bef.g.add(gh); } }
+  groups.bef.g.add(new THREE.Mesh(g, hit ? MAT_KL_BAD : MAT_INOX)); if (hit) { const gh = new THREE.Mesh(g, MAT_KL_XBAD); gh.renderOrder = 10; groups.bef.g.add(gh); } }
 // Verbindungslasche 50x10 zwischen oberem und unterem Radspanner-Winkel: je Eckstiel (an der Schraube), außen am senkrechten Schenkel
 // (Dicke t), von 15 mm unter der Oberkante bis 15 mm über der Unterkante; h = Abstand Einbauhöhe → Außenkante Winkel
 // Neigung des Eckstiels an der Mastseite x = sx · b/2: w = entlang der Stielfläche nach oben, u = senkrecht dazu nach außen
@@ -57258,6 +57258,18 @@ document.getElementById('ganz')?.addEventListener('click', () => { const A = win
     d = Math.max(d, a + Math.abs(q.dot(rt)) / th, a + Math.abs(q.dot(up)) / tv); }   // jede Ecke der Hülle im Sichtkegel
   d *= 1.06; ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d);
   if (cam.far < d + 2 * r) { cam.far = d + 4 * r; cam.updateProjectionMatrix(); } ctl.update(); });
+// Startblick (Nutzer 2026-12-13): beim Öffnen von der Seite so weit zurück, dass alle Winkel/Befestigungen und Ausleger zu sehen sind –
+// zoomen macht der Nutzer selbst; Knöpfe der Befestigungen zoomen weiterhin auf die Höhe
+window.addEventListener('load', () => setTimeout(() => { const A = window.__fm || window.__kl; if (!A?.groups || !window.__THREE_BOX) return;
+  const { Box3, Vector3 } = window.__THREE_BOX, b = new Box3();
+  for (const k of ['bef', 'klaue', 'mga', 'ausl']) { const o = A.groups[k]; if (o?.g.visible && o.g.children.length) b.union(new Box3().setFromObject(o.g)); }
+  if (b.isEmpty() || !isFinite(b.min.x + b.max.x + b.min.z + b.max.z)) return;
+  const c = b.getCenter(new Vector3()), cam = A.camera, ctl = A.controls, dir = new Vector3(1, -0.3, 0.12).normalize();
+  const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect, rt = new Vector3().crossVectors(cam.up, dir).normalize(), up = new Vector3().crossVectors(dir, rt); let d = 0;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = new Vector3(x, y, z).sub(c), a = q.dot(dir);
+    d = Math.max(d, a + Math.abs(q.dot(rt)) / th, a + Math.abs(q.dot(up)) / tv); }
+  d *= 1.08; ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d);
+  if (cam.far < d * 3) { cam.far = d * 4; cam.updateProjectionMatrix(); } ctl.update(); }, 50));
 </script>
 </body>
 </html>
