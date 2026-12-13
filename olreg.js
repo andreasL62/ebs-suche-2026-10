@@ -518,8 +518,9 @@ const glKey = t => { const n = String(kwBy(t?.kw)?.name || ''); return /^Wvb/.te
 const gleisLage = (m, t) => { if (!B?.gleislage) return null; const gl = glKey(t), g = (gl && B.gleislage[m.id]?.[gl]) || {}, u = g.u || 0, r = g.r || 0,
     n = (m.stp || []).filter(x => /30\.0[125]\.0\d/.test(x.ausleger || '') && glKey(x) === gl).length, ger = !r || r > 4000;
   const sg = g.seite === 'innen' ? 1 : g.seite === 'aussen' ? -1 : 0;  // Rechenkern: UEH/R + = Mast bogeninnen
+  // t.tsFD = Tragseil über dem FD statt über Gleismitte (Nutzer 2026-12-13, N90-1 HS rechts Gl. 1: „TS über FD, nicht 0“)
   const v4 = /30\.04\.01/.test(t?.ausleger || '');   // 30.04.01: Tragseil immer über dem FD (Ebs 30.04.01 Bl. 1, Nutzer 2026-12-13)
-  return { gl, u, r, n, ger, seite: g.seite || '', v4, mitte: !v4 && n < 2 && !u && ger, UEH: sg * u, R: ger ? 0 : sg * r }; };
+  return { gl, u, r, n, ger, seite: g.seite || '', v4, mitte: !v4 && !t?.tsFD && n < 2 && !u && ger, UEH: sg * u, R: ger ? 0 : sg * r }; };
 const glTxt = (m, t) => { const g = gleisLage(m, t); if (!g) return ''; return `<div class="rhint">${g.gl ? (g.gl === 'Wvb' ? 'Weichenverbindung' : 'Gl. ' + h(g.gl)) + ' · ' : ''}${!g.r ? (g.u ? 'Bogen' : 'Gerade') : g.ger ? 'r = ' + g.r + ' m (wie Gerade)' : 'Bogen r = ' + g.r + ' m'} · u = ${g.u} mm${g.seite ? ' · Mast bogen' + (g.seite === 'innen' ? 'innen' : 'außen') : ''} → <b>TS ${g.mitte ? 'über Gleismitte (±0)' : 'über FD'}</b>${g.v4 ? ' (Ebs 30.04.01)' : !g.mitte && !g.u && g.ger ? ' (' + g.n + ' Ausleger)' : ''}</div>`; };
 // Mastneigung aus Ausrichten (Nutzer 2026-12-13): w = [vorne, hinten, links, rechts] = Soll-Abstand der Eckstiele zur Lotrechten in mm/m
 // (nach innen +), also Verjüngung ± Neigung. Winkelmast: quer = (vorne − hinten)/2 (+ nach hinten), längs = (links − rechts)/2
