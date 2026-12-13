@@ -407,8 +407,8 @@ button.fix{border-color:var(--accent);font-weight:600}button[hidden]{display:non
     var shMin = sys === 're100' ? 1.30 : 1.10;
     if (shIst < shMin - 1e-3 || shIst > (e.gebogen ? 2.30 : 1.80) + 0.06) msg.push(['warn', 'Systemhöhe ' + shIst.toFixed(3) + ' m außerhalb ' + shMin.toFixed(2).replace('.', ',') + '…1,80 m.']);
     if (sys === 're100') {
-      var sbaMin = MVK <= 3.80 ? 1.510 : 1.890, sbaMax = MVK <= 3.80 ? 2.010 : 2.390;
-      if (e.EH < sbaMin - 1e-6 || e.EH > sbaMax + 1e-6) msg.push(['warn', 'Befestigungsabstand Sba ' + e.EH.toFixed(3).replace('.', ',') + ' m außerhalb ' + sbaMin.toFixed(3).replace('.', ',') + '…' + sbaMax.toFixed(3).replace('.', ',') + ' m für MVK ' + (MVK <= 3.80 ? '≤' : '>') + ' 3,80 m (Ebs 30.01.01).']);
+      var MVKb = Math.max(MVK, Math.abs(+e.MVKbef || 0)), sbaMin = MVKb <= 3.80 ? 1.510 : 1.890, sbaMax = MVKb <= 3.80 ? 2.010 : 2.390;
+      if (e.EH < sbaMin - 1e-6 || e.EH > sbaMax + 1e-6) msg.push(['warn', 'Befestigungsabstand Sba ' + e.EH.toFixed(3).replace('.', ',') + ' m außerhalb ' + sbaMin.toFixed(3).replace('.', ',') + '…' + sbaMax.toFixed(3).replace('.', ',') + ' m für MVK ' + (MVKb <= 3.80 ? '≤' : '>') + ' 3,80 m (Ebs 30.01.01).']);
     }
     var anhub = sys === 're100' ? 0.25 : 0.225;
     if (e.gebogen) msg.push(['info', 'Ebs 30.01.02: gebogener Seitenhalter 1390 mm unter dem Stützrohr, ohne Windsicherung' + (art === 'um' ? ' (umgelenkt: Pos. 61/62 entfallen)' : '') + '. Systemhöhe bis 2,30 m bei Parallelfeldern/Weichen zulässig.']);
@@ -56088,7 +56088,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
   AUSL.forEach((a, i) => { const Sd = SEI[a.h ? 1 : 0], { AS, dop, wS, MN } = Sd, j = AS.indexOf(a), iU = dop ? AS.findIndex(b => b.hz) : -1;
     WS_OX = iU >= 0 ? -(AS[iU].sd || (iU ? 1 : -1)) : 0; WS_RX = a.rx;
     const sd = dop ? (a.sd || (j ? 1 : -1)) : 0, xs = sd * 600 + xN, yg = -(wS / 2 + a.MVK * 1000), mir = v => a.h && v ? V3(v.x, -v.y, v.z) : v;
-    const e = { system: 're100', kw: a.kw, MVK: a.MVK, MN, USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
+    const e = { system: 're100', kw: a.kw, MVK: a.MVK, MVKbef: Math.max(...AUSL.filter(b => !b.hs).map(b => b.MVK)), MN,   // Einbauhöhe: größte MVK am Mast (HG/Weiche), Geometrie je Gleis (Nutzer 2026-12-13) USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
       BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.ar || (a.BF < 0 ? 'an' : 'um'), artVorgabe: 'auto',
       V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto', ...(a.n ? { niedrig: true, versetzt: true, BH: 1.8 } : a.v ? { versetzt: true } : {}) };
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
