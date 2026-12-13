@@ -461,10 +461,16 @@ const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') || B?.doppelAusleger?.in
 const rspSd = m => (B?.bestueckung?.[m?.id]?.rsp || []).length === 1 ? 'w' : 'r';
 const mgaSd = m => (mgaL(m) || 0) > 8 ? 'n' : 'm';
 // MGA-Modell für die 3D-Ansicht (3 Ebs 04.58.01 + Hängesäule 04.58.04): mg=L~L_HS~Profil aus der Bemerkung „MGA TR Q140x5,6 L=7,50m; HS Q140x5,6 L=2,95m“
+// Befestigung an der Hängesäule (ü. SO) aus der Bemerkung „HS-Bef. 04.54.39 a 5,24/7,25 ü. SO“; Korrektur aus der 3D-Ansicht in S.kl[Mast].hsu/hso
+// (Nutzer 2026-12-13: Einbauhöhe an der HS einstellen)
+const hsB0 = m => { const x = /HS-Bef[^;]*?(\d+[.,]\d+)\s*\/\s*(\d+[.,]\d+)/i.exec(m?.bem || ''); return x ? [num(x[1]), num(x[2])] : null; };
+function hsPut(m, u, o) { const b0 = hsB0(m); if (!b0) return 0; let n = 0;
+  [['hsu', u, b0[0]], ['hso', o, b0[1]]].forEach(([k, w, a0]) => { const p = `kl|${m.id}|${k}`, v = w == null || Math.abs(w - a0) < 0.0005 ? null : r3(w);
+    if (valOf(p) !== v) { setVal(p, v, nowIso()); stamp(p); n++; } }); return n; }
 const mgaQ = m => { const L = mgaL(m); if (!L || L > 8) return ''; const b = m.bem || '', p = /MGA\s*TR\s*Q(\d+)/i.exec(b)?.[1] || '140', hs = /HS[^;]*?L\s*=\s*(\d+(?:[.,]\d+)?)/i.exec(b)?.[1];
   // Befestigung an der Hängesäule 04.54.39 a aus der Bemerkung „HS-Bef. 04.54.39 a 5,24/7,25 ü. SO“ (+ „04.54.35 g“ = mittlerer Ausleger)
-  const hb = /HS-Bef[^;]*?(\d+[.,]\d+)\s*\/\s*(\d+[.,]\d+)/i.exec(b), n3 = hb && /HS-Bef[^;]*04\.54\.35\s*g/i.test(b) ? '~3' : '';
-  return `&mg=${L}~${hs ? hs.replace(',', '.') : ''}~${p}` + (hb ? `~${hb[1].replace(',', '.')}~${hb[2].replace(',', '.')}${n3}` : '')
+  const hb = hsB0(m), hk = S.kl?.[m.id] || {}, n3 = hb && /HS-Bef[^;]*04\.54\.35\s*g/i.test(b) ? '~3' : '';
+  return `&mg=${L}~${hs ? hs.replace(',', '.') : ''}~${p}` + (hb ? `~${hk.hsu ?? hb[0]}~${hk.hso ?? hb[1]}${n3}` + (hk.hsu != null || hk.hso != null ? `&mhs0=${hb[0]}~${hb[1]}` : '') : '')
     // HS-Achse ab Trägerende aus „HS … 0,70 v. Trägerende“ (Querprofil, Nutzer 2026-12-13 N90-3); fehlt die Angabe: 0,50
     + ((he => he ? '&mhe=' + he[1].replace(',', '.') : '')(/HS[^;]*?(\d+[.,]\d+)\s*v\.\s*Trägerende/i.exec(b))); };
 function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = Math.round(zm * 1000);   // ganze mm (8,06 · 1000 = 8060,000000000001 lag sonst im Sperrbereich ab 8060) if (Z < 0 || Z > c.h * 1000 - 330) return null;
@@ -486,7 +492,7 @@ function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 
     : `<button type="button" class="rkl3dx" title="Schließen">✕</button>`);
   d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();
   if (M3) d.querySelector('.rkl3dok').onclick = () => { let w = null; try { w = d.querySelector('iframe').contentWindow.__kl?.werte?.(); } catch {}
-    d.remove(); const m = mast(mid); if (!w || !m) return; let n = 0; if ('so' in w) { n += soPut(m, w.so); delete w.so; } for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
+    d.remove(); const m = mast(mid); if (!w || !m) return; let n = 0; if ('so' in w) { n += soPut(m, w.so); delete w.so; } if ('hsu' in w) { n += hsPut(m, w.hsu, w.hso); delete w.hsu; delete w.hso; } for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
   document.body.appendChild(d); }
 // Rahmenflachmast 04.01.01–06 (Profil U100…U160) als 3D-Modell (flachmast.html, Quelle winkelmast-3d/tools/flachmast-src.js)
 const fmProf = m => (/^U\s*(100|120|140|160)\b/.exec(m?.profil || '') || [])[1];

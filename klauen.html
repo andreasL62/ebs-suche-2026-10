@@ -119,6 +119,7 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
       <div class="zrow sorow" id="zsoRow" hidden><label for="zso" class="zl" title="Höhe über Schienenoberkante = Höhe ü. MF − SO zu MF">Höhe ü. SO [m]</label><input id="zso" inputmode="decimal"></div>
       <div class="bw" id="bw"></div>
       <div class="zrow sorow" id="soRow" hidden><label for="so" class="zl" title="am ausgerichteten Mast gemessen: Höhe v. MF − Höhe v. SO zum selben Punkt; + = SO über MF">SO zu MF [m]</label><input id="so" inputmode="text"><span class="soT" id="soT"></span></div>
+      <div class="zrow sorow" id="hsRow" hidden><label for="hsu" class="zl" title="Befestigung 04.54.39/a an der Hängesäule (MGA): unten / oben, Höhe ü. SO. Unten ändern oder ± = beide verschieben (Sba bleibt), oben ändern = nur obere">HS ü. SO [m]</label><input id="hsu" inputmode="decimal" style="width:5.2em"><input id="hso" inputmode="decimal" style="width:5.2em"><button id="hsm" title="beide 1 cm tiefer">−</button><button id="hsp" title="beide 1 cm höher">+</button><span class="soT" id="hsT"></span></div>
       <div class="btns two" id="setSel" hidden><button id="s0" title="Höhenfeld, ± und Sprung wirken auf den FD-Radspanner">FD unten</button><button id="s1" title="Höhenfeld, ± und Sprung wirken auf den TS-Radspanner">TS oben</button></div>
       <div id="st"></div>
       <div class="btns three"><button id="up"><b class="pf">↑</b> nächste freie Höhe</button><button id="dn"><b class="pf">↓</b> nächste freie Höhe</button><button id="spT">Sperrbereiche einblenden</button></div>
@@ -56246,7 +56247,7 @@ const neigP = p => NEIG.t || NEIG.p ? p.clone().applyMatrix4(NEIG_M) : p;
 // HS-Achse ab Trägerende [mm]: &mhe [m] aus dem Querprofil (N90-3: 0,70, Nutzer 2026-12-13), sonst 500
 const MHE = (v => v > 0 ? Math.round(v * 1000) : 500)(+new URLSearchParams(location.search).get('mhe'));
 function hsGeo() { if (!MG?.hs || SO == null || !M) return null; const c = MULTI.findIndex(x => /^mga/.test(x.typ)); if (c < 0) return null;
-  const yS = -M.spanA(zOf(c)) / 2 - MG.L + MHE, yF = yS - 70, yP = yF - 12; return { yS, yF, yP, yW: yP - 55, zs: MG.hs.map(v => Math.round((v + SO) * 1000)) }; }
+  const yS = -M.spanA(zOf(c)) / 2 - MG.L + MHE, yF = yS - 70, yW = yF - 55; return { yS, yF, yP: yW - 12, yW, zs: MG.hs.map(v => Math.round((v + SO) * 1000)) }; }
 function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length = 0; AUSLR = []; const AM = typeof AUSL_MAST !== 'undefined' ? AUSL_MAST : null;
   if (AM?.neig) for (const k of AM.neig) if (groups[k]) groups[k].g.rotation.copy(NEIG_E);
   if (!AUSL.length || !AM || !AM.ok() || !window.Ausleger) { massDom(); return; }
@@ -56991,7 +56992,7 @@ function update(cam) {
   // Mastbreite (Außenkante Eckwinkel) in der Einbauhöhe, wie in der EBS-App
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TN(S.typ)}`;
-  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (qs.get('g') ? '&g=' + encodeURIComponent(qs.get('g')) : '') + (GS ? '&gs=' + GS : '') + (qs.get('aus') ? '&aus=' + encodeURIComponent(qs.get('aus')) : '') + ['nt', 'np', 'mg', 'mhe'].map(k => qs.get(k) ? `&${k}=${qs.get(k)}` : '').join('') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
+  const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (qs.get('g') ? '&g=' + encodeURIComponent(qs.get('g')) : '') + (GS ? '&gs=' + GS : '') + (qs.get('aus') ? '&aus=' + encodeURIComponent(qs.get('aus')) : '') + ['nt', 'np', 'mg', 'mhe', 'mhs0'].map(k => qs.get(k) ? `&${k}=${qs.get(k)}` : '').join('') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
   drawAusl();
   if (POP.j >= 0) popShow();
   drawMGA();
@@ -57001,6 +57002,7 @@ function update(cam) {
 // Maße aus 04.58.01 Bl. 1–3 / 04.58.04 / 04.54.18; Annahmen (Scan nicht eindeutig) im README ebs-04-58-mga.
 // mg=…~hu~ho~3: Befestigungsteile an der Hängesäule 04.54.39 a (U120 1400, unten/oben, Höhe Mitte U über SO in m), 3 = mittlerer Ausleger 04.54.35 g/g1
 const MG = (() => { const [L, LH, P, HU, HO, N3] = (qs.get('mg') || '').split('~').map(Number); return L > 0 ? { L: L * 1000, LH: (LH || 0) * 1000, P: P || 140, hs: HU > 0 && HO > 0 ? [HU, HO] : null, mitte: N3 === 3 } : null; })();
+if (MG?.hs) MG.hs0 = (v => v.length === 2 && v.every(x => x > 0) ? v : [...MG.hs])((qs.get('mhs0') || '').split('~').map(Number));   // &mhs0 = Planwert, wenn in der App korrigiert   // Wert aus der Masttafel/Querprofil (Nutzer 2026-12-13: Einbauhöhe an der HS einstellbar)
 // Bauart-Tabellen: Rohr b x t, U (h, b, s, t) lg 426, Endblech, Gelenklasche; Hängesäule a/b/c + Kopfplatte + Winkel + Schrauben (04.58.04)
 const MGT = { 120: { t: 5.6, u: [140, 60, 7, 10], end: 114 }, 140: { t: 5.6, u: [160, 65, 7.5, 10.5], end: 134 }, 160: { t: 6.3, u: [180, 70, 8, 11], end: 154 }, 180: { t: 6.3, u: [200, 75, 8.5, 11.5], end: 174 } };
 const HST = { 140: { a: 500, b: 165, c: 140, t: 5.6, pl: [18, 220, 570], w: [100, 12, 220], sl: 210 } };   // b1 (HS 140 / MGA 140)
@@ -57020,20 +57022,20 @@ function strand(p0, p1) {
       groups.mgas.g.add(new THREE.Mesh(new THREE.TubeGeometry(c, n, rw, 5, false), mat)); } } }
 // ---------- Befestigungsteile an der Hängesäule 140 (Nutzer 2026-12-13, Passow N90-1 / N90-3) ----------
 // 3 Ebs 04.54.35 Bauart n/n1 (Doppelausleger an HS 140): je Höhe Bef.teil 04.54.39/a = U120 lg 1400 (Steg zum Gleis) mit Bl 12x200x230
-// (230 ∥ Gleis, Ø21 bei ±81 / ±70) auf den Flanschspitzen an der HS-Vorderseite, hinten 2 Gegenwinkel 04.54.39/c (L60x6 lg 210, Löcher 162,
+// (230 ∥ Gleis, Ø21 bei ±81 / ±70) VOR dem U (Gleisseite, Nutzer 2026-12-13: „Blech Nr. 6 ist vor dem U“), U-Flansche liegen an der HS an, hinten 2 Gegenwinkel 04.54.39/c (L60x6 lg 210, Löcher 162,
 // 35 vom Rücken), 4 SK-Schr. M20x240 + Scheibe + Mutter; an den U-Enden je ein Gelenkbock 05.98.50 (Löcher im U-Steg 30/170 vom Ende → Bock
 // 100 vom Ende, Lochabstand 140) mit M16x50. Mittlerer Ausleger (mitte): 04.54.35 g/g1 = Gelenkbock 05.98.35 direkt an der HS mit
 // Gegenwinkel 04.54.39/c + 2 SK-Schr. M20x200, je 170 über der U-Mitte (Annahme). zs = Höhen U-Mitte über MF [mm].
 function hsBef(yS, zs, mitte) { const X = V3(1, 0, 0), Y = V3(0, 1, 0), Z = V3(0, 0, 1), mY = V3(0, -1, 0), mZ = V3(0, 0, -1);
-  const yF = yS - 70, yB = yS + 70, yP = yF - 12, yW = yP - 55;   // HS vorn / hinten, Blech vorn, U-Steg vorn
+  const yF = yS - 70, yB = yS + 70, yW = yF - 55, yP = yW - 12;   // HS vorn / hinten, U-Steg vorn (Flansche an der HS), Blech vorn (vor dem U)
   const gw = (zb, up) => {   // Gegenwinkel L60x6 lg 210, Bohrung zb 35 vom Rücken, waagr. Schenkel nach hinten (oben: up)
     member('mga', Lshape(60, 6), V3(-105, yB, up ? zb + 35 : zb - 35), Y, up ? mZ : Z, X.clone().multiplyScalar(210)); };
   const schr = (x, zb, yE) => { const y0 = yB + 6;   // SK-Schraube M20 von hinten, Scheibe 20 + Mutter vorn
     hex('mga', 30, V3(x, y0 + 13, zb), V3(x, y0, zb), MAT_INOX); cyl('mga', 10, V3(x, y0, zb), V3(x, yE - 22, zb), 12, MAT_INOX);
     cyl('mga', 18.5, V3(x, yE, zb), V3(x, yE - 3, zb), 16, MAT_INOX); hex('mga', 30, V3(x, yE - 3, zb), V3(x, yE - 19, zb), MAT_INOX); };
   for (const zc of zs) {
-    quader('mga', -115, 115, yP, yF, zc - 100, zc + 100);                                                            // Bl 12x200x230
-    member('mga', shapeFrom([[yW, -60], [yP, -60], [yP, -51], [yW + 7, -51], [yW + 7, 51], [yP, 51], [yP, 60], [yW, 60]]),
+    quader('mga', -115, 115, yP, yW, zc - 100, zc + 100);                                                            // Bl 12x200x230 vor dem U-Steg
+    member('mga', shapeFrom([[yW, -60], [yF, -60], [yF, -51], [yW + 7, -51], [yW + 7, 51], [yF, 51], [yF, 60], [yW, 60]]),
       V3(-700, 0, zc), Y, Z, X.clone().multiplyScalar(1400));                                                       // U120 lg 1400
     for (const s of [-1, 1]) { gw(zc + s * 70, s > 0); for (const x of [-81, 81]) schr(x, zc + s * 70, yP); }
     for (const s of [-1, 1]) gbock(s * 600, yW, zc, 1, 7, 'mga', 'm16');                                            // Gelenkbock 05.98.50
@@ -57146,6 +57148,7 @@ function fixAll() { const sets = SETS(), ord = sets.map((c, j) => j).sort((x, y)
   update(false); }
 // Werte für die EBS-App (ganzer Mast): Schlüssel → Höhe in m auf ganze cm (bei 5-mm-Wert die freie Nachbarhöhe)
 function werte() { if (!S.multi) return null; const o = {}; if (SO != null) o.so = SO;
+  if (MG?.hs0) { o.hsu = MG.hs[0]; o.hso = MG.hs[1]; }   // HS-Befestigung (App: gleich Planwert → Korrektur gelöscht)
   MULTI.forEach((c, j) => { if (!c.ext) return; const z = zOf(j); let w = z;
     if (z % 10) { const fr = zz => { const ks = klauenAt(c.typ, zz); return !stossHit(ks) && !hits(c.typ, zz).some((x, i) => x && !ks[i].opt) && !kollBef(j, zz).length; }; const lo = Math.floor(z / 10) * 10, c2 = (z - lo < 5 ? [lo, lo + 10] : [lo + 10, lo]); w = c2.find(fr) ?? c2[0]; }   // auf den nächsten freien cm (App rechnet in cm)
     o[c.ext] = w / 1000; }); return o; }
@@ -57222,6 +57225,18 @@ function soSet(v) { if (SO == null || v == null || isNaN(v) || Math.abs(v) > 5) 
 $('so').onchange = e => soSet(parseFloat(e.target.value.replace(',', '.').replace('−', '-').replace('↓', '-').replace(/[↑+\s]/g, '')));
 $('soT').onclick = e => { if (e.target.closest('#soR')) soSet(SO0); };
 soShow();
+// Einbauhöhe der Befestigungen an der Hängesäule (ü. SO): unten / ± verschiebt beide (Sba bleibt), oben nur die obere
+const r3h = v => Math.round(v * 1000) / 1000;
+function hsShow() { const r = $('hsRow'); r.hidden = !(MG?.hs && SO != null); if (r.hidden) return; $('hsu').value = fm(MG.hs[0]); $('hso').value = fm(MG.hs[1]);
+  const d = Math.round((MG.hs[0] - MG.hs0[0]) * 100), ch = MG.hs[0] !== MG.hs0[0] || MG.hs[1] !== MG.hs0[1];
+  $('hsT').innerHTML = `Sba ${fm(MG.hs[1] - MG.hs[0])}` + (ch ? ` · Plan ${fm(MG.hs0[0])} / ${fm(MG.hs0[1])}${d ? ` → <b class="${d > 0 ? 'soup' : 'sodn'}">${d > 0 ? '↑ +' : '↓ −'}${Math.abs(d)} cm</b>` : ''} <button type="button" id="hsR" title="Wert aus dem Plan">↺</button>` : ''); }
+function hsSet(u, o) { if (!MG?.hs || !(u > 1 && o > u + 0.3 && o < 14)) { hsShow(); return; } MG.hs = [r3h(u), r3h(o)]; hsShow(); update(false); }
+const hsNum = v => parseFloat(String(v).replace(',', '.'));
+if (MG?.hs) { $('hsu').onchange = e => { const u = hsNum(e.target.value); hsSet(u, MG.hs[1] + u - MG.hs[0]); };
+  $('hso').onchange = e => hsSet(MG.hs[0], hsNum(e.target.value));
+  $('hsm').onclick = () => hsSet(MG.hs[0] - 0.01, MG.hs[1] - 0.01); $('hsp').onclick = () => hsSet(MG.hs[0] + 0.01, MG.hs[1] + 0.01);
+  $('hsT').onclick = e => { if (e.target.closest('#hsR')) hsSet(MG.hs0[0], MG.hs0[1]); }; }
+hsShow();
 $('st').addEventListener('click', e => { const b = e.target.closest('[data-gz]'); if (!b) return; const j = +b.dataset.gj, c = SETS()[j]; if (!c) return; S[c.key] = +b.dataset.gz / 1000; S.act = j; update(false); });
 $('zp').onclick = () => { S[AK()] += 0.005; update(false); }; $('zm').onclick = () => { S[AK()] -= 0.005; update(false); };
 $('foc').onclick = () => { FOC = 0; focus(); }; $('fl').onclick = () => { FOC = 1; focus(); }; $('fr').onclick = () => { FOC = 2; focus(); };
