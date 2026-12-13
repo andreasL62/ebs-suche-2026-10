@@ -497,7 +497,7 @@ const fmKoll = m => mastHs(m).some(x => fmBad(m, x[1], x[2]));
 function fmFrei(m, v, d, sd) { let y = Math.round(v * 1000), r = sd === 'd' ? 50 : 25; for (let i = 0; i < 60; i++) { const z = y / 1000, b = fmBad(m, z, sd); if (!b) return y >= 0 && y <= m.ml * 1000 - 200 ? z : null;
   y = d > 0 ? Math.ceil((b[1] + r) / 10) * 10 : Math.floor((b[0] - r) / 10) * 10; } return null; }
 // Ausleger nach dem Ausleger-Berechnungstool (Rechenkern) in der 3D-Ansicht anbauen – Test an N90-6 (Nutzer 2026-12-10)
-// je Stützpunkt „BF~FH~SH~Art~MVK~Kettenwerk~Bauart~Seite (−1/+1 = Gelenkbock am Doppelträger in Szenen-x, 0 = mittig)~Rsp (Szenen-x zum Radspanner, 0 = FP/unbekannt)~TS (m = über Gleismitte, leer = über FD)~UEH [mm]~R [m] (+ = Mast bogeninnen, aus gleislage)“
+// je Stützpunkt „BF~FH~SH~Art~MVK~Kettenwerk~Bauart~Seite (−1/+1 = Gelenkbock am Doppelträger in Szenen-x, 0 = mittig)~Rsp (Szenen-x zum Radspanner, 0 = FP/unbekannt)~TS (m = über Gleismitte, leer = über FD)~UEH [mm]~R [m] (+ = Mast bogeninnen, aus gleislage)~Mastseite (h = hinteres Gleis, Gegenseite)“
 // Rsp: vom FP des Kettenwerks weg (kwFP, ohne FP = FA-Ende); am FP-Mast egal (Nutzer 2026-12-11, Windsicherung-Öse Richtung Radspanner) (FH beim hochgezogenen Ausleger = FH vor dem Anhub 0,5 m); so = SO über MF [m]
 // Doppelausleger: der unbefahrene Ausleger sitzt auf der Seite zum Radspanner (rsp: +1 = Richtung steigende km), der befahrene gegenüber (Nutzer 2026-12-10: N90-6 → Rsp N0-1)
 const AUSL3D = new Map([['N90-6', { rsp: 1 }]]);
@@ -522,12 +522,20 @@ const neigQ = m => { const a = B.ausrichtung?.[m?.id], w = a?.w; if (!w) return 
 const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && m ? {} : null); if (!cf) return ''; // Szene: Gleis −y, Mast +y → km-Richtung +x bei Mast links, −x bei Mast rechts
   const kmX = mastLinks(m.id) ? 1 : -1, kw = (B.kettenwerke || []).find(k => (m.stp || []).some(t => t.kw === k.nr));
   const sys = /Re\s*100/i.test(kw?.bauart || '') ? 're100' : 're200_100';
-  const st = (m.stp || []).filter(t => t.fhsh?.[0] && t.sl?.[0] != null), zwei = st.length >= 2;
+  const st0 = (m.stp || []).filter(t => t.fhsh?.[0] && t.sl?.[0] != null);
+  // Mast zwischen zwei Gleisen (beidV: vorn = Gleis mit den meisten Auslegern, hinten das andere): Ausleger zum hinteren Gleis auf die Gegenseite
+  // (Feld 13 „h“), MVK je Gleis aus beidseitig (Nutzer 2026-12-13: „zweiten Ausleger zur Gegenseite im 3D anzeigen“)
+  const bv = beidV(m), gTok = t => (/(?:Gl\.|Str\.)\s*(\d+)/.exec(t.ausleger || '') || [])[1] || glKey(t), lTok = s => (/(\d+)/.exec(s || '') || [])[1] || '';
+  const hint = t => !!bv?.[1] && gTok(t) === lTok(bv[1][0]) && gTok(t) !== lTok(bv[0][0]);
+  const mvkS = t => (bv ? bv[hint(t) ? 1 : 0][1] : null) ?? m.mvk?.[0] ?? 3;
   const rxOf = t => { const kt = kwBy(t.kw), fp = kt && kwFP(kt), ka = lageKm(m.id), kf = fp && lageKm(fp); return ka == null || kf == null || ka === kf ? 0 : (ka > kf ? 1 : -1) * kmX; };
-  const isHz = t => /30\.05\.01/.test(t.ausleger || ''), tB = st.find(t => !isHz(t)), rxB = tB ? rxOf(tB) : 0, mitHz = st.some(isHz);
-  const L = st.map((t, i) => { const hz = isHz(t), rsp = cf.rsp ? cf.rsp * kmX : -rxB || kmX, sd = !zwei ? 0 : !mitHz ? (i ? 1 : -1) : (hz ? 1 : -1) * rsp;
-    const rx = rxOf(t);
-    return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', m.mvk?.[0] ?? 3, sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx, ...((gl => [gl?.mitte ? 'm' : '', gl?.UEH || 0, gl?.R || 0])(gleisLage(m, t)))].join('~'); });
+  const isHz = t => /30\.05\.01/.test(t.ausleger || '');
+  // Doppelausleger-Seite (sd) je Mastseite getrennt: Ausleger zum anderen Gleis zählen nicht mit
+  const seite = h0 => { const st = st0.filter(t => hint(t) === h0), zwei = st.length >= 2, tB = st.find(t => !isHz(t)), rxB = tB ? rxOf(tB) : 0, mitHz = st.some(isHz);
+    return st.map((t, i) => { const hz = isHz(t), rsp = cf.rsp ? cf.rsp * kmX : -rxB || kmX, sd = !zwei ? 0 : !mitHz ? (i ? 1 : -1) : (hz ? 1 : -1) * rsp;
+      const rx = rxOf(t);
+      return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', mvkS(t), sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx, ...((gl => [gl?.mitte ? 'm' : '', gl?.UEH || 0, gl?.R || 0])(gleisLage(m, t))), h0 ? 'h' : ''].join('~').replace(/~+$/, ''); }); };
+  const L = [...seite(false), ...seite(true)];
   const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null && !opt.ohneSo ? '&so=' + so : '') : ''; };
 // Kennzeichen in den Mastlisten: Mast hat in der 3D-Ansicht Ausleger (Winkelmast klauen.html: alle mit Stützpunktdaten, Flachmast: Testmaste AUSL3D) – Nutzer 2026-12-12
 const aus3d = m => { try { return !!(klMast(m) ? auslPar(m, { alle: 1 }) : fmProf(m) && m.ml && auslPar(m, { alle: 1 })); } catch { return false; } };
