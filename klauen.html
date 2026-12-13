@@ -56041,18 +56041,24 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
   r.ISO3D = { sALR: sI / 1000, xC };
   // Spitzenrohr: Gelenkstück an der Drehklemme (gs) – Kopfstück SPR2 – U-Klemmstück – Isolator 13.07.14-4 – U-Klemmstück – Spitzenrohr – Gelenkstück am Gelenk Ho
   const L = Ho.distanceTo(hole), gsA = gs ? gs([0, 0, kSP[3]]) : hole.clone().addScaledVector(sW, 50), sWX = sW.dot(xFl.h);
-  const sK = N4 && Math.abs(sWX) > 1e-6 ? Math.max(150, (xC - x2(gsA)) / sWX - 470) : (ro('SPR2') || 710);   // Kopfstück so, dass die Iso-Mitte in der Flucht liegt
-  r.ISO3D.sSPR = sK / 1000;
+  // Diagonale vorab: Lage der Augenschelle am Spitzenrohr (tE ab Drehklemme) aus der Schnittlänge
+  const pd = P(g.PDG), asU = teil('as16', basis(uW, yW, nW), [0, 0, 0], pd); if (!asU) return;
+  const El = asU([0, 0, 93]), ax55 = t => hole.clone().addScaledVector(sW, t).addScaledVector(zS, kSP[3] - kSP[2]);
+  const Eu = t => ax55(t).addScaledVector(zS, -84), soll = (ro('DG') || 0) + 100;
+  let lo = Math.max(1000, L * 0.3), hi = L - 170, tE = hi;                                   // Augenschelle mindestens 170 vor dem Gelenk Ho
+  // Rechenkern: Diagonale von PDG zum Gelenk Ho (LDG = |PDG–Ho| + dgL) → Augenschelle an der Mastseite des Spitzenrohrs. Abstand ist je nach
+  // angelenkt/umgelenkt steigend oder fallend in t → von Ho aus abtasten, beste Übereinstimmung mit der Schnittlänge nehmen (Nutzer 2026-12-13: wie N89-12).
+  if (soll > 100) { let bE = Infinity; for (let t = hi; t >= lo; t -= 5) { const f = Math.abs(Eu(t).distanceTo(El) - soll); if (f < bE - 1e-6) { bE = f; tE = t; } } }
+  // Kopfstück so, dass die Iso-Mitte in der Flucht liegt (30.04.01) bzw. Richtwert SPR2 (30.02.01).
+  // Regel (Nutzer 2026-12-13): die Diagonale sitzt am Spitzenrohr immer auf der Mastseite des Isolators (wie N89-12) → Isolator samt U-Klemmstück
+  // mindestens 100 vor der Augenschelle (Drehklemmen-Seite); Kopfstück dafür kürzen (min. 150).
+  const sK = Math.max(150, Math.min(N4 && Math.abs(sWX) > 1e-6 ? Math.max(150, (xC - x2(gsA)) / sWX - 470) : (ro('SPR2') || 710), tE - gsA.clone().sub(hole).dot(sW) - 840 - 100));
+  r.ISO3D.sSPR = sK / 1000; r.ISO3D.isoEndeSPR = (gsA.clone().sub(hole).dot(sW) + sK + 840) / 1000; r.ISO3D.tDG = tE / 1000;
   const A1 = gsA.clone().addScaledVector(sW, sK), A2 = isoRohr(A1, sW, zS, d, 'iso14', 840), mX = sW.clone().negate();
   const gH = teil(kSP[1], basis(sW, zS.clone().cross(sW), zS), [50, 0, kSP[2]], Ho);
   rohr(d / 2, gsA, A1, 18);
   if (A2 && gH) rohr(d / 2, A2, gH([0, 0, kSP[3]]), 18);
   // Diagonale: Auge unten an der Augenschelle Ø70 (Loch 93 über der Rohrachse), oben Augenschelle Ø55 (84 unter der Spitzenrohrachse)
-  const pd = P(g.PDG), asU = teil('as16', basis(uW, yW, nW), [0, 0, 0], pd); if (!asU) return;
-  const El = asU([0, 0, 93]), ax55 = t => hole.clone().addScaledVector(sW, t).addScaledVector(zS, kSP[3] - kSP[2]);
-  const Eu = t => ax55(t).addScaledVector(zS, -84), soll = (ro('DG') || 0) + 100;
-  let lo = Math.max(1000, L * 0.3), hi = L - 170, tE = hi;                                   // Augenschelle mindestens 170 vor dem Gelenk Ho
-  if (soll > 100 && Eu(hi).distanceTo(El) < soll) for (let i = 0; i < 50; i++) { tE = (lo + hi) / 2; if (Eu(tE).distanceTo(El) > soll) lo = tE; else hi = tE; }
   const zA = zS.clone().negate();
   teil('as45b', basis(sW, zA.clone().cross(sW), zA), [0, 0, 0], ax55(tE));
   const Eo = Eu(tE), dD = Eo.clone().sub(El).normalize();
@@ -56082,12 +56088,16 @@ function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = r.WS3D =
   if (!kt) return;
   const { S1n, t, H, O } = kt;
   r.STR3D = { S1: S1n, dS1: t, L: S1n.distanceTo(P(g.S0)), H, O };
+  let isoSTR = null;
   if (g.versetzt && teilGeo('iso12')) {                                           // 30.04.01 / 30.02.01: Isolator 13.07.12-4 im Stützrohr (Pos. 68)
     const x2 = xFl(P), uX = usW.dot(xFl.h), xC = r.ISO3D?.xC ?? null;                       // Iso-Mitte in der Flucht der Isolatoren im Ausleger- und Spitzenrohr
-    const sS = xC != null && Math.abs(uX) > 1e-6 ? Math.max(60, (x2(S1n) - xC) / uX - 270) : (r.rohre.find(x => x.key === 'STR')?.schnitt || 0.15) * 1000, A = S1n.clone().addScaledVector(usW, -sS);
-    if (r.ISO3D) r.ISO3D.sSTR = sS / 1000;
-    const A2 = isoRohr(A, usW.clone().negate(), nsW, dS, 'iso12', 440);
-    if (A2) { rohr(dS / 2, S1n, A, 18); rohr(dS / 2, A2, P(g.S0), 18); r.STR3D.rohr = true; r.STR3D.iso = A; } }
+    const isoBau = sS => { const A = S1n.clone().addScaledVector(usW, -sS);
+      if (r.ISO3D) r.ISO3D.sSTR = sS / 1000;
+      const A2 = isoRohr(A, usW.clone().negate(), nsW, dS, 'iso12', 440);
+      if (A2) { rohr(dS / 2, S1n, A, 18); rohr(dS / 2, A2, P(g.S0), 18); r.STR3D.rohr = true; r.STR3D.iso = A; } };
+    if (xC != null && Math.abs(uX) > 1e-6) isoBau(Math.max(60, (x2(S1n) - xC) / uX - 270));
+    else if (!g.hochgezogen && g.clampSH && g.FD) isoSTR = isoBau;               // 30.02.01: Lage erst mit dem Abzughalter (unten)
+    else isoBau((r.rohre.find(x => x.key === 'STR')?.schnitt || 0.15) * 1000); }
   if (g.hochgezogen) {                                                            // Klemmenhalter für FD 05.96.60/a über dem Fahrdraht
     // Klemme 05.95.06-5 b: Fahrdraht quer zum Rohr (längs Gleis), Schrauben längs Rohr – wie Blatt 05.96.60; Backen in den Rillen
     const FDw = P(g.FD), Sx = ax(g.FD), XD = 22.5;
@@ -56111,6 +56121,10 @@ function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = r.WS3D =
   const w0 = A0.clone().sub(FDw), bq = w0.dot(usW), disk = bq * bq - (w0.lengthSq() - ql * ql);
   const sAbz = disk >= 0 ? [-bq - Math.sqrt(disk), -bq + Math.sqrt(disk)].reduce((x, y) => Math.abs(y) < Math.abs(x) ? y : x) : -bq;
   const C = C0.clone().addScaledVector(usW, sAbz);
+  // 30.02.01 (Nutzer 2026-12-13): Stützrohr-Isolator zum Abzughalter hin, ca. 100 mm Luft zwischen U-Klemmstück und Abzughalter (Abzughalter-Schelle + U-Klemmstück zusammen ca. 150 über Rohrmitte/Iso-Ende);
+  // nicht näher an S1 als der Richtwert-Kopfstück STR
+  if (isoSTR) { const sC = C.clone().sub(S1n).dot(usW.clone().negate()), s0 = (r.rohre.find(x => x.key === 'STR')?.schnitt || 0.15) * 1000;
+    isoSTR(Math.max(s0, sC - 150 - 100 - 440)); }
   const abz = teil(dS === 55 ? 'abz55' : 'abz42', Ra, pa, C);
   if (!abz) return;
   const A = abz([-25, 0, -134.29]), Dv = FDw.clone().sub(A), dl = Dv.length(), d = Dv.clone().normalize();
