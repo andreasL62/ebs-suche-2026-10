@@ -55827,7 +55827,7 @@ function auslTeile(g, r, P, art) { if (typeof TEILE === 'undefined') return fals
     T6([w, ho], [w, ho + 3], 15, 32, MAT_M16); T6([w, ho + 3], [w, ho + 16], 13.86, 6, MAT_M16); }
   const ax = sv => tdk([135.1 + sv * c35, 0, -32.7 + sv * s35]);   // Ø70-Achse (s ab P70)
   const alrEnde = ax(40 + 100);                                                    // Klemme ±40 um P70, Überstand 100
-  if (!V4) cyl('ausl', 35, iso31([633 - 85, 0, 0]), alrEnde, 28);                  // Auslegerrohr Ø70
+  if (!V4) rohr(35, iso31([633 - 85, 0, 0]), alrEnde, 28);                  // Auslegerrohr Ø70
   const MAT_KAPPE = TMAT.kappe ||= new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: .7, metalness: 0 });
   if (ax(143).z > ax(106).z) cyl('ausl', 37, ax(140 - 34), ax(140 + 3), 32, MAT_KAPPE);   // Verschlusskappe 20.20.08 T. 5 – nur bei steigendem Rohr (Nutzer 2026-12-13)
   cupalHuelse(P(g.TS), yW);                                                                    // Cupal-Schutzhülse 10.02.02 Nr. 1
@@ -55839,7 +55839,7 @@ function auslTeile(g, r, P, art) { if (typeof TEILE === 'undefined') return fals
   if (V4) ausl3004(g, r, P, { o, uW, nW, yW, gg: iso31, alrEnde, gs, k, d, hole, Ho, sW, zS, hY });
   else { const Bu = Ho.clone().addScaledVector(sW, -840), uk = teil(k[0], basis(sW, hY.clone().cross(sW), hY), [50, 0, k[4]], Bu);   // M20 waagrecht
     teil('iso14', basis(sW, hY, zS), [28, 0, 0], Bu);
-    if (gs && uk) cyl('ausl', d / 2, gs([0, 0, k[3]]), uk([0, 0, k[3]]), 18); }                   // Spitzenrohr Anschlag bis Anschlag
+    if (gs && uk) rohr(d / 2, gs([0, 0, k[3]]), uk([0, 0, k[3]]), 18); }                   // Spitzenrohr Anschlag bis Anschlag
   // Rohrhänger 3 Ebs 07.42.55 Bauart f: Länge im 3D gemessen (Nutzer 2026-12-11) – vom Haken am Klemmendeckel 05.98.66 (Rundstab Ø12, Maul R6,
   // Mitte s −3 / h −60, beim Ø70 gedreht und 21,2 versetzt -> rk(3, 0, −81,2)) bis zum Haken der Hakenschelle 05.96.27-4 am Stützrohr (Maul R7,2,
   // 62,6 bzw. 71,8 über Rohrachse). Hakenschelle an g.RHs, Haken zur Drehklemme gedreht, Hakenspitze in Stützrohrrichtung us (Annahme).
@@ -55915,8 +55915,8 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
   sC = Math.max(Math.min(sC, Math.max(sP, sT) - 350), Math.min(sP, sT) + 350);
   const sI = sC - 290, i0 = o.clone().addScaledVector(uW, sI), xC = x2(o.clone().addScaledVector(uW, sC));
   teil('iso32', basis(uW, yW, nW), [0, 0, 0], i0);
-  cyl('ausl', 35, gg([51, 0, 0]), i0.clone().addScaledVector(uW, 85), 28);           // Auslegerrohr Mastseite (Anschlag Gelenkgabel X 51)
-  cyl('ausl', 35, i0.clone().addScaledVector(uW, 580 - 85), alrEnde, 28);            // Kopfstück bis zur Drehklemme
+  rohr(35, gg([51, 0, 0]), i0.clone().addScaledVector(uW, 85), 28);           // Auslegerrohr Mastseite (Anschlag Gelenkgabel X 51)
+  rohr(35, i0.clone().addScaledVector(uW, 580 - 85), alrEnde, 28);            // Kopfstück bis zur Drehklemme
   r.ISO3D = { sALR: sI / 1000, xC };
   // Spitzenrohr: Gelenkstück an der Drehklemme (gs) – Kopfstück SPR2 – U-Klemmstück – Isolator 13.07.14-4 – U-Klemmstück – Spitzenrohr – Gelenkstück am Gelenk Ho
   const L = Ho.distanceTo(hole), gsA = gs ? gs([0, 0, kSP[3]]) : hole.clone().addScaledVector(sW, 50), sWX = sW.dot(xFl.h);
@@ -55924,8 +55924,8 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
   r.ISO3D.sSPR = sK / 1000;
   const A1 = gsA.clone().addScaledVector(sW, sK), A2 = isoRohr(A1, sW, zS, d, 'iso14', 840), mX = sW.clone().negate();
   const gH = teil(kSP[1], basis(sW, zS.clone().cross(sW), zS), [50, 0, kSP[2]], Ho);
-  cyl('ausl', d / 2, gsA, A1, 18);
-  if (A2 && gH) cyl('ausl', d / 2, A2, gH([0, 0, kSP[3]]), 18);
+  rohr(d / 2, gsA, A1, 18);
+  if (A2 && gH) rohr(d / 2, A2, gH([0, 0, kSP[3]]), 18);
   // Diagonale: Auge unten an der Augenschelle Ø70 (Loch 93 über der Rohrachse), oben Augenschelle Ø55 (84 unter der Spitzenrohrachse)
   const pd = P(g.PDG), asU = teil('as16', basis(uW, yW, nW), [0, 0, 0], pd); if (!asU) return;
   const El = asU([0, 0, 93]), ax55 = t => hole.clone().addScaledVector(sW, t).addScaledVector(zS, kSP[3] - kSP[2]);
@@ -55938,7 +55938,7 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
   let zD = yW.clone().cross(dD).normalize(); if (zD.z < 0) zD.negate();
   const k42 = UKGS[42], nD = dD.clone().negate();
   const gU = teil(k42[1], basis(nD, zD.clone().cross(nD), zD), [50, 0, k42[2]], El), gO = teil(k42[1], basis(dD, zD.clone().cross(dD), zD), [50, 0, k42[2]], Eo);
-  if (gU && gO) cyl('ausl', 21, gU([0, 0, k42[3]]), gO([0, 0, k42[3]]), 18);
+  if (gU && gO) rohr(21, gU([0, 0, k42[3]]), gO([0, 0, k42[3]]), 18);
   r.DG3D = { L: (gU && gO) ? gU([0, 0, k42[3]]).distanceTo(gO([0, 0, k42[3]])) : null, soll: ro('DG'), dHo: L - tE };
   // TS-Seitenhalter: Rohrachse so gedreht, dass das Tragseil (TSreal) in der Klemme 05.93.21/a liegt (Modell: Seil X −17,5 / Z −63,5, Bügel X 0)
   const TSw = P(g.TSreal), A0 = P(g.TSP).addScaledVector(nW, -79.21), v = TSw.clone().sub(A0), lv = v.length(); if (lv < 200) return;
@@ -55948,7 +55948,7 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
   const kt = kette(K0, usT, mT, uW, nW, P(g.E), 42); if (!kt) return;
   if (!teil('kh21a', basis(usT, mT.clone().cross(usT), mT), [0, 0, 0], K0)) return;
   const tEnd = K0.clone().addScaledVector(dT, 12 + 100);                        // Rohrüberstand 100 vor dem Klemmenhalter (Gussteil bis 12 vor dem Bügel)
-  cyl('ausl', 21, kt.S1n, tEnd, 18);
+  rohr(21, kt.S1n, tEnd, 18);
   const MAT_KAPPE = TMAT.kappe ||= new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: .7, metalness: 0 });
   if (dT.z > 0) cyl('ausl', 23, tEnd.clone().addScaledVector(dT, -25), tEnd.clone().addScaledVector(dT, 3), 28, MAT_KAPPE);   // Verschlusskappe Ø42 nur bei steigendem Rohr (Annahme 25 tief)
   r.TS3D = { L: kt.S1n.distanceTo(tEnd), soll: ro('TSH'), K0 }; }
@@ -55965,7 +55965,7 @@ function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = r.WS3D =
     const sS = xC != null && Math.abs(uX) > 1e-6 ? Math.max(60, (x2(S1n) - xC) / uX - 270) : (r.rohre.find(x => x.key === 'STR')?.schnitt || 0.15) * 1000, A = S1n.clone().addScaledVector(usW, -sS);
     if (r.ISO3D) r.ISO3D.sSTR = sS / 1000;
     const A2 = isoRohr(A, usW.clone().negate(), nsW, dS, 'iso12', 440);
-    if (A2) { cyl('ausl', dS / 2, S1n, A, 18); cyl('ausl', dS / 2, A2, P(g.S0), 18); r.STR3D.rohr = true; r.STR3D.iso = A; } }
+    if (A2) { rohr(dS / 2, S1n, A, 18); rohr(dS / 2, A2, P(g.S0), 18); r.STR3D.rohr = true; r.STR3D.iso = A; } }
   if (g.hochgezogen) {                                                            // Klemmenhalter für FD 05.96.60/a über dem Fahrdraht
     // Klemme 05.95.06-5 b: Fahrdraht quer zum Rohr (längs Gleis), Schrauben längs Rohr – wie Blatt 05.96.60; Backen in den Rillen
     const FDw = P(g.FD), Sx = ax(g.FD), XD = 22.5;
@@ -56072,7 +56072,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
     const g = r.geo, dH = (g.Hu[0] - g.E[0]) * 1000, phi = sd && dH > 200 ? sd * Math.asin(Math.min(1, 150 / dH)) : 0, yH = yg + g.Hu[0] * 1000;
     r.bf = a.BF; AUSLR.push({ a, r, e, phi, sd });
-    const P = q => { if (!q) return q; const t = (g.Hu[0] - q[0]) * 1000; return mir(V3(xs + t * Math.sin(phi), yH - t * Math.cos(phi), so + q[1] * 1000)); }, T = (q0, q1, d, mat) => q0 && q1 && cyl('ausl', d / 2, P(q0), P(q1), 14, mat);
+    const P = q => { if (!q) return q; const t = (g.Hu[0] - q[0]) * 1000; return mir(V3(xs + t * Math.sin(phi), yH - t * Math.cos(phi), so + q[1] * 1000)); }, T = (q0, q1, d, mat) => q0 && q1 && (mat ? cyl : (l, ...a) => rohr(...a))('ausl', d / 2, P(q0), P(q1), 14, mat);
     // Gelenke am Gelenkbock (Steg des Trägers bzw. Grundplatte) und senkrechte Drehachsen
     for (const [q, zz] of [[g.Hu, fu.z], [g.Ho, fo.z]]) { const p = P(q), B = neigP(mir(AM.gelenkB(zz, xs - xN, dop))); if (AM.bock) { const gA = groups.ausl.g, n0 = gA.children.length; AM.bock(zz, xs - xN, dop);
         gA.children.slice(n0).forEach(o => { if (a.h) o.applyMatrix4(SM); if (NEIG.t || NEIG.p) o.applyMatrix4(NEIG_M); }); }
@@ -56083,7 +56083,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
       T(g.Hu, g.Lo, 90, MAT_ISO_AUS); T(g.Lo, g.E, 70);                                 // Isolator + Auslegerrohr Ø70
       T(g.Ho, g.SPR1, 75, MAT_ISO_AUS); T(g.SPR1, g.SPR0, r.dSpr || 42); T(g.SPR0, g.hole, 26, MAT_INOX);   // Isolator + Spitzenrohr + Gelenkstück
       T(g.E, g.TS, 40, MAT_INOX); }                                                 // Tragseil-Drehklemme
-    if (r.STR3D) { if (!r.STR3D.rohr) cyl('ausl', (r.dStr || 42) / 2, r.STR3D.S1, P(g.S0), 18); }   // Stützrohr ab dem Rohranschlag im Hakenkloben (echte Teile)
+    if (r.STR3D) { if (!r.STR3D.rohr) rohr((r.dStr || 42) / 2, r.STR3D.S1, P(g.S0), 18); }   // Stützrohr ab dem Rohranschlag im Hakenkloben (echte Teile)
     else { T(g.S1, g.S0, r.dStr || 42); T(g.J, g.S1, 30, MAT_INOX); }              // Stützrohr mit Ösenschelle am Auslegerrohr (vereinfacht)
     if (r.art !== 'hz') { if (!r.SH3D) { T(g.Sp, g.K, 16, MAT_INOX); T(g.K, g.EF, 28); } if (g.WHt && g.WH_L && !r.WS3D) T(g.WHb, g.WHt, 10, MAT_INOX); }   // Seitenhalter (+ Windsicherung vereinfacht)
     if (g.RHb && g.RHt && !r.RH3D) T(g.RHb, g.RHt, 10, MAT_INOX);                   // Rohrhänger (vereinfacht, wenn kein 3D-Hänger)
@@ -56106,22 +56106,26 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
     fdProfil(r.KH3D?.FD || P(g.FD), r.FDup);
     try { massAusl(i, a, r, P); } catch (err) { console.warn('Maße', err); } }); massDom(); }
 // Seil DIN 48201 50/7-BzII (3 Ebs 20.01.01 Bl. 1 Nr. 5, Nutzer 2026-12-13): Tragseil und Beiseil, Ø 9,0, 7 Drähte Ø 3,0 (1 Kerndraht + 6 Außendrähte
-// in Rechtsschlag, Schlaglänge 135 ≈ 15 × d, Annahme), Bronze II. Seilstücke ≤ 3,2 m verseilt, das lange Tragseil nur ±1,5 m um den Stützpunkt
-// verseilt, außen glatt Ø 9 (Datenmenge iPhone).
+// in Rechtsschlag, Schlaglänge 135 ≈ 15 × d, Annahme), Bronze II – auf der ganzen Länge verseilt (Nutzer 2026-12-13).
 var MAT_BZ;
 const matBz = () => MAT_BZ ||= new THREE.MeshStandardMaterial({ color: 0xa8843f, metalness: .6, roughness: .38 });
 function seil5(p0, p1) { const d = p1.clone().sub(p0), L = d.length(); if (L < 1) return; const M = matBz();
-  if (L > 3200) return cyl('draht', 4.5, p0, p1, 12, M);
   const u = d.clone().normalize(), a = Math.abs(u.z) < .9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
-  const e1 = a.clone().cross(u).normalize(), e2 = u.clone().cross(e1), SL = 135, n = Math.max(8, Math.ceil(L / SL * 14));
+  const e1 = a.clone().cross(u).normalize(), e2 = u.clone().cross(e1), SL = 135, n = Math.max(8, Math.ceil(L / SL * (L > 3200 ? 10 : 14)));
   cyl('draht', 1.5, p0, p1, 8, M);                                                 // Kerndraht
   for (let k = 0; k < 6; k++) { const ph0 = k * Math.PI / 3, c = new THREE.Curve();
     c.getPoint = (t, o = new THREE.Vector3()) => { const s = t * L, ph = ph0 + 2 * Math.PI * s / SL;
       return o.copy(p0).addScaledVector(u, s).addScaledVector(e1, 3 * Math.cos(ph)).addScaledVector(e2, 3 * Math.sin(ph)); };
     groups.draht.g.add(new THREE.Mesh(new THREE.TubeGeometry(c, n, 1.5, 6, false), M)); } }
-// langes Seil p0–p1 längs x: um xm ±1500 verseilt, sonst glatt
-function seilTS(p0, p1, xm) { const at = x => p0.clone().lerp(p1, (x - p0.x) / (p1.x - p0.x)), a = Math.max(p0.x, xm - 1500), b = Math.min(p1.x, xm + 1500);
-  if (a >= b) return seil5(p0, p1); seil5(p0, at(a)); seil5(at(a), at(b)); seil5(at(b), p1); }
+const seilTS = (p0, p1) => seil5(p0, p1);
+// Al-Rohr 4 Ebs 20.20.16 (stranggepresst, EN AW-AlSi1MgMn T6) als Hohlrohr: OD x t = 26x3,5 / 42x4 / 55x6 / 70x6 / 80x6 (Nutzer 2026-12-13);
+// Außen- und Innenfläche offen, Stirnflächen als Ring. R = Außenradius; andere Ø: t ≈ 0,15·R.
+const ROHR_T = { 13: 3.5, 21: 4, 27.5: 6, 35: 6, 40: 6 };
+function rohr(R, p0, p1, seg = 24) { const d = p1.clone().sub(p0), L = d.length(); if (L < 0.5) return; const t = ROHR_T[R] || Math.max(2, R * 0.15), ri = R - t, M = groups.ausl.mat;
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), c = p0.clone().add(p1).multiplyScalar(.5);
+  const MI = M.userData.innen ||= Object.assign(M.clone(), { side: THREE.BackSide }), add = (geo, mat) => { geo.applyQuaternion(q); geo.translate(c.x, c.y, c.z); groups.ausl.g.add(new THREE.Mesh(geo, mat)); };
+  add(new THREE.CylinderGeometry(R, R, L, seg, 1, true), M); add(new THREE.CylinderGeometry(ri, ri, L, seg, 1, true), MI);
+  for (const sg of [-1, 1]) add(new THREE.RingGeometry(ri, R, seg).rotateX(-sg * Math.PI / 2).translate(0, sg * L / 2, 0), M); }
 // Endbundklemme 4 Ebs 20.02.04-1/-2 für Seil Bz II 50/7 – Bz II 50/7 (Ebs 07.42.38 Teil 3), Mitte (x, y), Tragseilachse z, Beiseilachse z + 9:
 // Klemmkörper unten (z −11 … +3,5) und oben (+5,5 … +20), Kern 65 x 25, Schraubenaugen Ø22 bei x ±18,5 / y ±18, Schrauben M10 von oben (SW17, k 6,4), Scheibe 10.
 var MAT_EBK;
