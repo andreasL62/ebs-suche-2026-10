@@ -55753,10 +55753,11 @@ const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-8000,
 const grid = new THREE.GridHelper(6000, 30, 0x8892a0, 0xb8c0ca); grid.rotation.x = Math.PI / 2; scene.add(grid);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // Mast beschichtet in DB 601 Glimmergrün (Eckstiele, Diagonalen, Kopf, Fuß, Laschen)
-const DB601 = 0x46704f, MASTL = new Set(['eck', 'diag', 'kopf', 'fuss', 'stoss']);
+// MGA, Hängesäule und Befestigungswinkel ebenfalls in DB 601 (Nutzer 2026-12-13)
+const DB601 = 0x46704f, MASTL = new Set(['eck', 'diag', 'kopf', 'fuss', 'stoss', 'bef', 'mga']);
 const LAYERS = [['eck', 'Eckstiele', DB601], ['diag', 'Diagonalen', DB601], ['kopf', 'Mastkopf 04.55.07', DB601], ['fuss', 'Mastfuß 04.55.06', DB601], ['stoss', 'Maststoß 04.10.12', DB601],
   ['anker', 'Ankerbolzen 03.20.01', 0x4a5058], ['fund', 'Fundament', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58],
-  ['bef', 'Befestigung', 0x8c97a3], ['mga', 'Mehrgleisausleger 04.58.01', 0xa3abb2], ['mgas', 'MGA-Seile 70/19', 0xa8843f], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft Diagonale)', 0xd0342c], ['ausl', 'Ausleger (Ausleger-Berechnung)', 0xaab2bb], ['draht', 'Fahrdraht / Tragseil', 0xb87333], ['mass', 'Maße Ausleger (Rechnung)', 0xe0a800]];
+  ['bef', 'Befestigung', DB601], ['mga', 'Mehrgleisausleger 04.58.01', DB601], ['mgas', 'MGA-Seile 70/19', 0xa8843f], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft Diagonale)', 0xd0342c], ['ausl', 'Ausleger (Ausleger-Berechnung)', 0xaab2bb], ['draht', 'Fahrdraht / Tragseil', 0xb87333], ['mass', 'Maße Ausleger (Rechnung)', 0xe0a800]];
 const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g);
   groups[k] = { g, mat: new THREE.MeshStandardMaterial({ color: c, metalness: MASTL.has(k) ? .25 : .35, roughness: MASTL.has(k) ? .7 : .55, side: THREE.DoubleSide,
