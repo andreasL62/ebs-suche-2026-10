@@ -531,11 +531,17 @@ const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && 
   const mvkS = t => (bv ? bv[hint(t) ? 1 : 0][1] : null) ?? m.mvk?.[0] ?? 3;
   const rxOf = t => { const kt = kwBy(t.kw), fp = kt && kwFP(kt), ka = lageKm(m.id), kf = fp && lageKm(fp); return ka == null || kf == null || ka === kf ? 0 : (ka > kf ? 1 : -1) * kmX; };
   const isHz = t => /30\.05\.01/.test(t.ausleger || '');
+  // Typ: n = 30.04.01, v = 30.02.01 (versetzte Isolation); 2. Zeichen a/u = angelenkt/umgelenkt (Text „an“/„um“ hinter der Bauart).
+  // Regel (Nutzer 2026-12-13): Ausleger auf beiden Seiten am Mast – hat eine Seite versetzte Isolation, bekommt auch die andere Seite versetzte Isolation
+  // (Sicherheit: Spannung nur auf einer Seite) → befahrener 30.01.01 dort als 30.02.01.
+  const vers = (m.stp || []).some(t => /30\.0[24]\.01/.test(t.ausleger || ''));
+  const typ = t => { const a = t.ausleger || '', k = /30\.04\.01/.test(a) ? 'n' : /30\.02\.01/.test(a) || (vers && !isHz(t)) ? 'v' : '', r = /\b(an|um)(?:gelenkt)?\b/.exec(a)?.[1];
+    return k ? k + (r ? r[0] : '') : ''; };
   // Doppelausleger-Seite (sd) je Mastseite getrennt: Ausleger zum anderen Gleis zählen nicht mit
   const seite = h0 => { const st = st0.filter(t => hint(t) === h0), zwei = st.length >= 2, tB = st.find(t => !isHz(t)), rxB = tB ? rxOf(tB) : 0, mitHz = st.some(isHz);
     return st.map((t, i) => { const hz = isHz(t), rsp = cf.rsp ? cf.rsp * kmX : -rxB || kmX, sd = !zwei ? 0 : !mitHz ? (i ? 1 : -1) : (hz ? 1 : -1) * rsp;
       const rx = rxOf(t);
-      return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', mvkS(t), sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx, ...((gl => [gl?.mitte ? 'm' : '', gl?.UEH || 0, gl?.R || 0])(gleisLage(m, t))), h0 ? 'h' : '', /30\.04\.01/.test(t.ausleger || '') ? 'n' : ''].join('~').replace(/~+$/, ''); }); };
+      return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', mvkS(t), sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx, ...((gl => [gl?.mitte ? 'm' : '', gl?.UEH || 0, gl?.R || 0])(gleisLage(m, t))), h0 ? 'h' : '', typ(t)].join('~').replace(/~+$/, ''); }); };
   const L = [...seite(false), ...seite(true)];
   const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null && !opt.ohneSo ? '&so=' + so : '') : ''; };
 // Kennzeichen in den Mastlisten: Mast hat in der 3D-Ansicht Ausleger (Winkelmast klauen.html: alle mit Stützpunktdaten, Flachmast: Testmaste AUSL3D) – Nutzer 2026-12-12
