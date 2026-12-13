@@ -55935,10 +55935,10 @@ function windTeile(g, r, shm, L, ax, usW, nsW, yW, dS) {
   const dh = Math.hypot(Aw.x - H.x, Aw.y - H.y);
   r.WS3D = { oR: WS_RX ? 'zum Radspanner (vom FP weg)' : WS_OX ? 'weg vom unbefahrenen Ausleger' : '+x (Annahme)', sW: sW * (usW.dot(H.clone().sub(W0)) >= 0 ? 1 : -1), ok: disk >= 0, dh, L: g.WH_L, dS, H, E }; }
 // ---- Ausleger nach dem Ausleger-Berechnungstool (Rechenkern Ausleger.berechne, Ebs 30.01.01 / 30.05.01) ----
-// aus = „BF~FH~SH~Art~MVK~Kettenwerk~Bauart“ je Ausleger (Art b = befahren, hz = hochgezogen); Gelenke in Höhe der Befestigung ab1 (unten) / ab0 (oben).
+// aus = „BF~FH~SH~Art~MVK~Kettenwerk~Bauart~Seite~Rsp~TS~UEH~R“ je Ausleger (UEH/R + = Mast bogeninnen) (Art b = befahren, hz = hochgezogen; TS m = Tragseil über Gleismitte, sonst über FD – Ebs 30.01.01: r > 4000 und u = 0); Gelenke in Höhe der Befestigung ab1 (unten) / ab0 (oben).
 // Rechenkern-Koordinaten: x waagrecht von Gleismitte zum Mast, y über SO; hier y = Gleis (−y) + x, z = SO + y. Mastneigung aus der Verjüngung des Flachmasts.
-const AUSL = (new URLSearchParams(location.search).get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba, sd, rx] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
-  return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '', sd: Math.sign(n(sd)) || 0, rx: Math.sign(n(rx)) || 0 }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
+const AUSL = (new URLSearchParams(location.search).get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba, sd, rx, ts, ueh, rr] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
+  return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '', sd: Math.sign(n(sd)) || 0, rx: Math.sign(n(rx)) || 0, tm: ts === 'm', UEH: n(ueh) || 0, R: n(rr) || 0 }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
 let AUSLR = [], WS_OX = 0, WS_RX = 0;
 // Mastanbindung je Seite (AUSL_MAST in der Seite): hoehen() → { zo, zu, dop } (Gelenkhöhen oben/unten, mm ü. MF), face(z) = y der Mastfläche zum Gleis,
 // so() = SO über MF [mm], MT = Masttyp für den Gelenkabstand im Rechenkern, gelenkB(z, xs, dop) = Gelenkbolzen, bock(z, xs, dop) = Gelenkbock zeichnen (optional)
@@ -55953,7 +55953,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
   const iU = dop ? AUSL.findIndex(a => a.hz) : -1; WS_OX = iU >= 0 ? -(AUSL[iU].sd || (iU ? 1 : -1)) : 0;
   AUSL.forEach((a, i) => { WS_RX = a.rx; const sd = dop ? (a.sd || (i ? 1 : -1)) : 0, xs = sd * 600, yg = -(wS / 2 + a.MVK * 1000);
     const e = { system: 're100', kw: a.kw, MVK: a.MVK, MN, USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
-      BF: a.BF, BT: null, R: 0, UEH: 0, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.BF < 0 ? 'an' : 'um', artVorgabe: 'auto',
+      BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.BF < 0 ? 'an' : 'um', artVorgabe: 'auto',
       V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto' };
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
     const g = r.geo, dH = (g.Hu[0] - g.E[0]) * 1000, phi = sd && dH > 200 ? sd * Math.asin(Math.min(1, 150 / dH)) : 0, yH = yg + g.Hu[0] * 1000;

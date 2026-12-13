@@ -497,13 +497,22 @@ const fmKoll = m => mastHs(m).some(x => fmBad(m, x[1], x[2]));
 function fmFrei(m, v, d, sd) { let y = Math.round(v * 1000), r = sd === 'd' ? 50 : 25; for (let i = 0; i < 60; i++) { const z = y / 1000, b = fmBad(m, z, sd); if (!b) return y >= 0 && y <= m.ml * 1000 - 200 ? z : null;
   y = d > 0 ? Math.ceil((b[1] + r) / 10) * 10 : Math.floor((b[0] - r) / 10) * 10; } return null; }
 // Ausleger nach dem Ausleger-Berechnungstool (Rechenkern) in der 3D-Ansicht anbauen – Test an N90-6 (Nutzer 2026-12-10)
-// je Stützpunkt „BF~FH~SH~Art~MVK~Kettenwerk~Bauart~Seite (−1/+1 = Gelenkbock am Doppelträger in Szenen-x, 0 = mittig)~Rsp (Szenen-x zum Radspanner, 0 = FP/unbekannt)“
+// je Stützpunkt „BF~FH~SH~Art~MVK~Kettenwerk~Bauart~Seite (−1/+1 = Gelenkbock am Doppelträger in Szenen-x, 0 = mittig)~Rsp (Szenen-x zum Radspanner, 0 = FP/unbekannt)~TS (m = über Gleismitte, leer = über FD)~UEH [mm]~R [m] (+ = Mast bogeninnen, aus gleislage)“
 // Rsp: vom FP des Kettenwerks weg (kwFP, ohne FP = FA-Ende); am FP-Mast egal (Nutzer 2026-12-11, Windsicherung-Öse Richtung Radspanner) (FH beim hochgezogenen Ausleger = FH vor dem Anhub 0,5 m); so = SO über MF [m]
 // Doppelausleger: der unbefahrene Ausleger sitzt auf der Seite zum Radspanner (rsp: +1 = Richtung steigende km), der befahrene gegenüber (Nutzer 2026-12-10: N90-6 → Rsp N0-1)
 const AUSL3D = new Map([['N90-6', { rsp: 1 }]]);
 // opt.alle: für jeden Mast mit Stützpunkten (Winkelmast-3D klauen.html und seit 2026-12-12 auch Flachmast-3D – Nutzer: „alle Flachmaste“), sonst nur die Testmaste in AUSL3D;
 // opt.ohneSo: SO nicht anhängen (klauen.html bekommt so/so0 schon über soQ). Doppelausleger ohne AUSL3D-Eintrag: unbefahrener Ausleger gegenüber
 // der Radspanner-Seite des befahrenen (Nutzer 2026-12-11: „der Radspanner ist nicht in die Richtung des unbefahrenen Auslegers“), sonst Richtung steigende km.
+// Gleislage je Stützpunkt aus dem .olreg-Feld gleislage ({ Mast: { Gleis: { u [mm], r [m] } } }, Querprofil/Lageplan; ohne Eintrag u = 0, Gerade).
+// TS-Seitenlage (Ebs 30.01.01 Bemerkungen, Nutzer 2026-12-13): r > 4000 und u = 0 → TS über Gleismitte (±0), sonst und bei 2+ Auslegern TS über FD.
+const glKey = t => { const n = String(kwBy(t?.kw)?.name || ''); return /^Wvb/.test(n) ? 'Wvb' : (/^Gleis\s*(\d+)/.exec(n) || /Gl\.\s*(\d+)/.exec(t?.ausleger || '') || [])[1] || ''; };  // ohne KW: Gleis aus dem Auslegertext
+// Anzahl Ausleger = Ausleger am Mast zum selben Gleis (Überlappung/Nachspannung); Ausleger zu anderen Gleisen zählen nicht mit.
+const gleisLage = (m, t) => { if (!B?.gleislage) return null; const gl = glKey(t), g = (gl && B.gleislage[m.id]?.[gl]) || {}, u = g.u || 0, r = g.r || 0,
+    n = (m.stp || []).filter(x => /30\.0[125]\.0\d/.test(x.ausleger || '') && glKey(x) === gl).length, ger = !r || r > 4000;
+  const sg = g.seite === 'innen' ? 1 : g.seite === 'aussen' ? -1 : 0;  // Rechenkern: UEH/R + = Mast bogeninnen
+  return { gl, u, r, n, ger, seite: g.seite || '', mitte: n < 2 && !u && ger, UEH: sg * u, R: ger ? 0 : sg * r }; };
+const glTxt = (m, t) => { const g = gleisLage(m, t); if (!g) return ''; return `<div class="rhint">${g.gl ? (g.gl === 'Wvb' ? 'Weichenverbindung' : 'Gl. ' + h(g.gl)) + ' · ' : ''}${!g.r ? (g.u ? 'Bogen' : 'Gerade') : g.ger ? 'r = ' + g.r + ' m (wie Gerade)' : 'Bogen r = ' + g.r + ' m'} · u = ${g.u} mm${g.seite ? ' · Mast bogen' + (g.seite === 'innen' ? 'innen' : 'außen') : ''} → <b>TS ${g.mitte ? 'über Gleismitte (±0)' : 'über FD'}</b>${!g.mitte && !g.u && g.ger ? ' (' + g.n + ' Ausleger)' : ''}</div>`; };
 const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && m ? {} : null); if (!cf) return ''; // Szene: Gleis −y, Mast +y → km-Richtung +x bei Mast links, −x bei Mast rechts
   const kmX = mastLinks(m.id) ? 1 : -1, kw = (B.kettenwerke || []).find(k => (m.stp || []).some(t => t.kw === k.nr));
   const sys = /Re\s*100/i.test(kw?.bauart || '') ? 're100' : 're200_100';
@@ -512,7 +521,7 @@ const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && 
   const isHz = t => /30\.05\.01/.test(t.ausleger || ''), tB = st.find(t => !isHz(t)), rxB = tB ? rxOf(tB) : 0, mitHz = st.some(isHz);
   const L = st.map((t, i) => { const hz = isHz(t), rsp = cf.rsp ? cf.rsp * kmX : -rxB || kmX, sd = !zwei ? 0 : !mitHz ? (i ? 1 : -1) : (hz ? 1 : -1) * rsp;
     const rx = rxOf(t);
-    return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', m.mvk?.[0] ?? 3, sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx].join('~'); });
+    return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', m.mvk?.[0] ?? 3, sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx, ...((gl => [gl?.mitte ? 'm' : '', gl?.UEH || 0, gl?.R || 0])(gleisLage(m, t)))].join('~'); });
   const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null && !opt.ohneSo ? '&so=' + so : '') : ''; };
 // Kennzeichen in den Mastlisten: Mast hat in der 3D-Ansicht Ausleger (Winkelmast klauen.html: alle mit Stützpunktdaten, Flachmast: Testmaste AUSL3D) – Nutzer 2026-12-12
 const aus3d = m => { try { return !!(klMast(m) ? auslPar(m, { alle: 1 }) : fmProf(m) && m.ml && auslPar(m, { alle: 1 })); } catch { return false; } };
@@ -703,7 +712,7 @@ function stpHtml(m) { const id = m.id, c = cfg(); let x = `<div class="rstamm">
   m.stp.forEach((s, i) => { if (hid.includes(i)) return;
     const key = id + '#' + i, r = S.m[key] || {}, so = soll(key, m, s), bs = base(m, s), L = Lof(key, r), k = kwBy(kwOf(key)), aus = (s.ausleger.match(/30\.0[125]\.0\d/) || [''])[0];
     x += `<div class="rstp" data-key="${key}"><h4>${stpLbl(s, i)} ${ebsTag(s.sys.startsWith('30.') ? s.sys : '', 'Ebs ' + h(s.sys) + ' · Bauart ' + h(s.bauart))}${ebsTag(aus, 'Ausleger ' + h(s.ausleger))}${/\+ 30\.05\.01/.test(s.ausleger) ? ebsTag('30.05.01', '30.05.01') : ''}<span class="rtag">MVK ${f2(m.mvk[Math.min(i, m.mvk.length - 1)])} m</span></h4>
-      ${s.sl ? `<div class="rhint">b-Maß lt. Lageplan: <b>${slTxt(s.sl[0])}</b>${s.sl[3] ? ' ' + h(s.sl[3]) : ''}</div>` : '<div class="rhint">b-Maß: Vorbelegung aus Bauart</div>'}
+      ${s.sl ? `<div class="rhint">b-Maß lt. Lageplan: <b>${slTxt(s.sl[0])}</b>${s.sl[3] ? ' ' + h(s.sl[3]) : ''}</div>` : '<div class="rhint">b-Maß: Vorbelegung aus Bauart</div>'}${glTxt(m, s)}
       <div class="rgrid">
         <div class="rf">Kettenwerk<b>${k ? 'KW ' + k.nr + ' – ' + h(k.name) : '–'}</b><span class="rhint">lt. KW-Tabelle + Lageplan${(B.kwPruefen || []).includes(id) ? ' – ⚠ prüfen' : ''}</span></div>
         ${fld('fh', 'FH [m]', r, so.fh, 'sFH', c.tolFH, bs.fh)}
