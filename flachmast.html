@@ -56088,7 +56088,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
   AUSL.forEach((a, i) => { const Sd = SEI[a.h ? 1 : 0], { AS, dop, wS, MN } = Sd, j = AS.indexOf(a), iU = dop ? AS.findIndex(b => b.hz) : -1;
     WS_OX = iU >= 0 ? -(AS[iU].sd || (iU ? 1 : -1)) : 0; WS_RX = a.rx;
     const sd = dop ? (a.sd || (j ? 1 : -1)) : 0, xs = sd * 600 + xN, yg = -(wS / 2 + a.MVK * 1000), mir = v => a.h && v ? V3(v.x, -v.y, v.z) : v;
-    const e = { system: 're100', kw: a.kw, MVK: a.MVK, MVKbef: Math.max(...AUSL.filter(b => !b.hs).map(b => b.MVK)), MN,   // Einbauhöhe: größte MVK am Mast (HG/Weiche), Geometrie je Gleis (Nutzer 2026-12-13) USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
+    const e = { system: 're100', kw: a.kw, MVK: a.MVK, MVKbef: Math.max(...AUSL.filter(b => !b.hs).map(b => b.MVK)), MN, /* Einbauhöhe: größte MVK am Mast (HG/Weiche), Geometrie je Gleis (Nutzer 2026-12-13) */ USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
       BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.ar || (a.BF < 0 ? 'an' : 'um'), artVorgabe: 'auto',
       V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto', ...(a.n ? { niedrig: true, versetzt: true, BH: 1.8 } : a.v ? { versetzt: true } : {}) };
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
