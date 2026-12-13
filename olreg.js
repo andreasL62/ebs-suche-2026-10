@@ -472,7 +472,7 @@ const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: '
 // Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
 // sd = 'M': ganzer Mast (z = Liste typ~Höhe~Schlüssel, z2 = aktiver Schlüssel) – alle Befestigungen gleichzeitig, Korrekturen übernehmbar
 function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
-  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid) + (mid ? auslPar(mast(mid), { alle: true, ohneSo: true }) : '')
+  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (mid ? neigQ(mast(mid)) : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid) + (mid ? auslPar(mast(mid), { alle: true, ohneSo: true }) : '')
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="3D-Klauenprüfung"></iframe>` + (M3 ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>`
@@ -513,6 +513,12 @@ const gleisLage = (m, t) => { if (!B?.gleislage) return null; const gl = glKey(t
   const sg = g.seite === 'innen' ? 1 : g.seite === 'aussen' ? -1 : 0;  // Rechenkern: UEH/R + = Mast bogeninnen
   return { gl, u, r, n, ger, seite: g.seite || '', mitte: n < 2 && !u && ger, UEH: sg * u, R: ger ? 0 : sg * r }; };
 const glTxt = (m, t) => { const g = gleisLage(m, t); if (!g) return ''; return `<div class="rhint">${g.gl ? (g.gl === 'Wvb' ? 'Weichenverbindung' : 'Gl. ' + h(g.gl)) + ' · ' : ''}${!g.r ? (g.u ? 'Bogen' : 'Gerade') : g.ger ? 'r = ' + g.r + ' m (wie Gerade)' : 'Bogen r = ' + g.r + ' m'} · u = ${g.u} mm${g.seite ? ' · Mast bogen' + (g.seite === 'innen' ? 'innen' : 'außen') : ''} → <b>TS ${g.mitte ? 'über Gleismitte (±0)' : 'über FD'}</b>${!g.mitte && !g.u && g.ger ? ' (' + g.n + ' Ausleger)' : ''}</div>`; };
+// Mastneigung aus Ausrichten (Nutzer 2026-12-13): w = [vorne, hinten, links, rechts] = Soll-Abstand der Eckstiele zur Lotrechten in mm/m
+// (nach innen +), also Verjüngung ± Neigung. Winkelmast: quer = (vorne − hinten)/2 (+ nach hinten), längs = (links − rechts)/2
+// (+ = Szenen-x; vom Gleis aus links = −x). Flachmast: nur vorne angegeben, Stiel verjüngt 15 mm/m → quer = vorne − 15.
+const neigQ = m => { const a = B.ausrichtung?.[m?.id], w = a?.w; if (!w) return '';
+  const t = a.t === 'FM' ? w[0] - 15 : (w[0] - w[1]) / 2, p = a.t === 'FM' ? 0 : (w[2] - w[3]) / 2;
+  return (t ? '&nt=' + t : '') + (p ? '&np=' + p : ''); };
 const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && m ? {} : null); if (!cf) return ''; // Szene: Gleis −y, Mast +y → km-Richtung +x bei Mast links, −x bei Mast rechts
   const kmX = mastLinks(m.id) ? 1 : -1, kw = (B.kettenwerke || []).find(k => (m.stp || []).some(t => t.kw === k.nr));
   const sys = /Re\s*100/i.test(kw?.bauart || '') ? 're100' : 're200_100';
@@ -528,7 +534,7 @@ const aus3d = m => { try { return !!(klMast(m) ? auslPar(m, { alle: 1 }) : fmPro
 const aus3dTag = m => aus3d(m) ? '<span class="raus3d" title="Ausleger in der 3D-Ansicht">Ausl. 3D</span>' : '';
 function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
   const zs = fmSeiten(m), b = hs.map(([l, v, sd, k]) => [encodeURIComponent(l), v, k, sd + (zs && /^ab/.test(k) ? 'z' : '')].join('~')).join(',');
-  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (fmGleise(m) ? '&g=' + encodeURIComponent(fmGleise(m)) : '') + auslPar(m, { alle: 1 }) + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
+  const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (fmGleise(m) ? '&g=' + encodeURIComponent(fmGleise(m)) : '') + auslPar(m, { alle: 1 }) + neigQ(m) + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="Rahmenflachmast 3D"></iframe>` + (b ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>` : `<button type="button" class="rkl3dx" title="Schließen">✕</button>`);
   d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();

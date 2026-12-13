@@ -56058,18 +56058,25 @@ function windTeile(g, r, shm, L, ax, usW, nsW, yW, dS) {
 const AUSL = (new URLSearchParams(location.search).get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba, sd, rx, ts, ueh, rr] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
   return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '', sd: Math.sign(n(sd)) || 0, rx: Math.sign(n(rx)) || 0, tm: ts === 'm', UEH: n(ueh) || 0, R: n(rr) || 0 }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
 let AUSLR = [], WS_OX = 0, WS_RX = 0;
+// Mastneigung aus Ausrichten (Nutzer 2026-12-13): URL nt = quer zum Gleis [mm/m, + nach hinten vom Gleis weg], np = längs [mm/m, + Szenen-x].
+// Der Mast (Gruppen AUSL_MAST.neig) dreht um die Mastmitte auf MF; Fundament, Ankerbolzen und Gleis bleiben lotrecht.
+// Die Auslegerberechnung bekommt die Neigung der gleisseitigen Mastfläche (Verjüngung + Neigung) als MN.
+const NEIG = (() => { const q = new URLSearchParams(location.search), n = k => parseFloat((q.get(k) || '').replace(',', '.')) || 0; return { t: n('nt'), p: n('np') }; })();
+const NEIG_E = new THREE.Euler(-Math.atan(NEIG.t / 1000), Math.atan(NEIG.p / 1000), 0, 'XYZ'), NEIG_M = new THREE.Matrix4().makeRotationFromEuler(NEIG_E);
+const neigP = p => NEIG.t || NEIG.p ? p.clone().applyMatrix4(NEIG_M) : p;
 // Mastanbindung je Seite (AUSL_MAST in der Seite): hoehen() → { zo, zu, dop } (Gelenkhöhen oben/unten, mm ü. MF), face(z) = y der Mastfläche zum Gleis,
 // so() = SO über MF [mm], MT = Masttyp für den Gelenkabstand im Rechenkern, gelenkB(z, xs, dop) = Gelenkbolzen, bock(z, xs, dop) = Gelenkbock zeichnen (optional)
 function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length = 0; AUSLR = []; const AM = typeof AUSL_MAST !== 'undefined' ? AUSL_MAST : null;
+  if (AM?.neig) for (const k of AM.neig) if (groups[k]) groups[k].g.rotation.copy(NEIG_E);
   if (!AUSL.length || !AM || !AM.ok() || !window.Ausleger) { massDom(); return; }
-  const H = AM.hoehen(); if (!H) { massDom(); return; } const fo = { z: H.zo }, fu = { z: H.zu };
-  const so = AM.so(), wS = -2 * AM.face(Math.max(0, so)), MN = (wS + 2 * AM.face(fu.z)) / 2 / ((fu.z - so) / 1000), dop = H.dop;
+  const H = AM.hoehen(); if (!H) { massDom(); return; } const fo = { z: H.zo }, fu = { z: H.zu }, faceW = z => AM.face(z) + z * NEIG.t / 1000;
+  const so = AM.so(), wS = -2 * faceW(Math.max(0, so)), MN = (wS + 2 * faceW(fu.z)) / 2 / ((fu.z - so) / 1000), dop = H.dop, xN = fu.z * NEIG.p / 1000;
   // Lage längs Gleis: Doppelausleger an den Gelenkböcken ±600, die Spitzen (Auslegerrohr-Ende) je 750 von Mastmitte (zusammen 1,50 m) – der Ausleger
   // schwenkt dafür in der Draufsicht um die senkrechte Gelenkachse; Einzelausleger mittig zum Mast, senkrecht zum Gleis (Nutzer 2026-12-10)
   // Gelenkabstand kommt aus dem Rechenkern (F: Einzelausleger 0,086 m = Gelenkbock 44 + Drehgelenk 42, Doppelausleger 0,147 m mit Träger 04.54.36/a)
   // Windsicherung: Öse zum Radspanner = weg vom unbefahrenen Ausleger (Nutzer 2026-12-11); ohne unbefahrenen Ausleger +x (Annahme)
   const iU = dop ? AUSL.findIndex(a => a.hz) : -1; WS_OX = iU >= 0 ? -(AUSL[iU].sd || (iU ? 1 : -1)) : 0;
-  AUSL.forEach((a, i) => { WS_RX = a.rx; const sd = dop ? (a.sd || (i ? 1 : -1)) : 0, xs = sd * 600, yg = -(wS / 2 + a.MVK * 1000);
+  AUSL.forEach((a, i) => { WS_RX = a.rx; const sd = dop ? (a.sd || (i ? 1 : -1)) : 0, xs = sd * 600 + xN, yg = -(wS / 2 + a.MVK * 1000);
     const e = { system: 're100', kw: a.kw, MVK: a.MVK, MN, USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
       BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.BF < 0 ? 'an' : 'um', artVorgabe: 'auto',
       V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto' };
@@ -56078,7 +56085,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
     r.bf = a.BF; AUSLR.push({ a, r, e, phi, sd });
     const P = q => { if (!q) return q; const t = (g.Hu[0] - q[0]) * 1000; return V3(xs + t * Math.sin(phi), yH - t * Math.cos(phi), so + q[1] * 1000); }, T = (q0, q1, d, mat) => q0 && q1 && cyl('ausl', d / 2, P(q0), P(q1), 14, mat);
     // Gelenke am Gelenkbock (Steg des Trägers bzw. Grundplatte) und senkrechte Drehachsen
-    for (const [q, zz] of [[g.Hu, fu.z], [g.Ho, fo.z]]) { const p = P(q), B = AM.gelenkB(zz, xs, dop); if (AM.bock) AM.bock(zz, xs, dop);
+    for (const [q, zz] of [[g.Hu, fu.z], [g.Ho, fo.z]]) { const p = P(q), B = neigP(AM.gelenkB(zz, xs - xN, dop)); if (AM.bock) { const gA = groups.ausl.g, n0 = gA.children.length; AM.bock(zz, xs - xN, dop); if (NEIG.t || NEIG.p) gA.children.slice(n0).forEach(o => o.applyMatrix4(NEIG_M)); }
       if (!gelenk(B, p)) { cyl('ausl', 22, V3(xs, p.y, p.z - 45), V3(xs, p.y, p.z + 45), 16, MAT_INOX); cyl('ausl', 14, B, p, 12, MAT_INOX); } }
     if (!auslTeile(g, r, P, r.art === 'hz' ? e.artManuell : r.art)) {                                                      // echte Teile, sonst vereinfacht:
       T(g.Hu, g.Lo, 90, MAT_ISO_AUS); T(g.Lo, g.E, 70);                                 // Isolator + Auslegerrohr Ø70
@@ -56180,7 +56187,8 @@ const AUSL_MAST = { ok: () => !!M && S.multi, MT: 'W', so: () => SO != null ? Ma
   hoehen: () => { const sets = SETS(), jo = sets.findIndex(c => c.ext === 'ab0'), ju = sets.findIndex(c => c.ext === 'ab1'); if (jo < 0 || ju < 0) return null;
     return { zo: zOf(jo), zu: zOf(ju), dop: sets[jo].typ === 'dop' || sets[ju].typ === 'dop' }; },
   gelenkB: (z, xs) => V3(xs, -M.spanA(z) / 2 - 55 - 44, z),
-  bock: (z, xs) => gbock(xs, -M.spanA(z) / 2 - 55, z, 1, 7, 'ausl', 'm16') };
+  bock: (z, xs) => gbock(xs, -M.spanA(z) / 2 - 55, z, 1, 7, 'ausl', 'm16'),
+  neig: ['eck', 'diag', 'kopf', 'fuss', 'stoss', 'bef', 'klaue', 'sperr'] };   // Gruppen, die mit der Mastneigung (nt/np) kippen
 /* ---------- Mast ---------- */
 let M = null;   // aktuelle Mastgeometrie
 function buildMast(sp, h, ew) {
