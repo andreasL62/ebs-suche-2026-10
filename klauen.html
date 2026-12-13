@@ -57006,13 +57006,18 @@ const MGT = { 120: { t: 5.6, u: [140, 60, 7, 10], end: 114 }, 140: { t: 5.6, u: 
 const HST = { 140: { a: 500, b: 165, c: 140, t: 5.6, pl: [18, 220, 570], w: [100, 12, 220], sl: 210 } };   // b1 (HS 140 / MGA 140)
 function hohl(bq, t) { const h = bq / 2, i = h - t, sh = shapeFrom([[-h, -h], [h, -h], [h, h], [-h, h]]), pa = new THREE.Path();
   pa.moveTo(-i, -i); pa.lineTo(-i, i); pa.lineTo(i, i); pa.lineTo(i, -i); pa.lineTo(-i, -i); sh.holes.push(pa); return sh; }
-function strand(p0, p1, R) {   // Seil 70/19 Bz II (Ø 10,5): Kern + 6 Außenlitzen gedreht (Schlaglänge ~ 110)
+// Seil DIN 48201 70/19-BzII (Nutzer 2026-12-13): blankes Bronzeseil, konzentrisch verseilt, 19 Drähte Ø 2,10 (1 + 6 + 12), Ø 10,5.
+// Lagen gegenläufig: innen 6 Drähte auf r 2,1 (Linksschlag), außen 12 Drähte auf r 4,2 (Rechtsschlag); Schlaglängen ~ 13 × Lagendurchmesser
+// (innen 85, außen 135 – Annahme).
+function strand(p0, p1) {
   const d = p1.clone().sub(p0), L = d.length(); if (L < 10) return; const u = d.clone().normalize(), a = Math.abs(u.z) < .9 ? V3(0, 0, 1) : V3(1, 0, 0);
-  const n1 = a.clone().cross(u).normalize(), n2 = u.clone().cross(n1), mat = groups.mgas.mat, r = R / 3;
-  cyl('mgas', r, p0, p1, 8, mat); const n = Math.max(8, Math.ceil(L / 110 * 12));
-  for (let k = 0; k < 6; k++) { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, ph = k * Math.PI / 3 + 2 * Math.PI * t * L / 110;
-      pts.push(p0.clone().addScaledVector(u, t * L).addScaledVector(n1, 2 * r * Math.cos(ph)).addScaledVector(n2, 2 * r * Math.sin(ph))); }
-    groups.mgas.g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 6, false), mat)); } }
+  const n1 = a.clone().cross(u).normalize(), n2 = u.clone().cross(n1), mat = groups.mgas.mat, rw = 1.05;
+  cyl('mgas', rw, p0, p1, 8, mat);                                                                   // Kerndraht
+  for (const [cnt, rl, SL, dir] of [[6, 2.1, 85, -1], [12, 4.2, 135, 1]]) { const n = Math.max(8, Math.ceil(L / SL * 8));
+    for (let k = 0; k < cnt; k++) { const c = new THREE.Curve(), ph0 = k * 2 * Math.PI / cnt;
+      c.getPoint = (t, o = new THREE.Vector3()) => { const ph = ph0 + dir * 2 * Math.PI * t * L / SL;
+        return o.copy(p0).addScaledVector(u, t * L).addScaledVector(n1, rl * Math.cos(ph)).addScaledVector(n2, rl * Math.sin(ph)); };
+      groups.mgas.g.add(new THREE.Mesh(new THREE.TubeGeometry(c, n, rw, 5, false), mat)); } } }
 // ---------- Befestigungsteile an der Hängesäule 140 (Nutzer 2026-12-13, Passow N90-1 / N90-3) ----------
 // 3 Ebs 04.54.35 Bauart n/n1 (Doppelausleger an HS 140): je Höhe Bef.teil 04.54.39/a = U120 lg 1400 (Steg zum Gleis) mit Bl 12x200x230
 // (230 ∥ Gleis, Ø21 bei ±81 / ±70) auf den Flanschspitzen an der HS-Vorderseite, hinten 2 Gegenwinkel 04.54.39/c (L60x6 lg 210, Löcher 162,
@@ -57109,7 +57114,7 @@ function drawMGA() { clear('mga'); clear('mgas'); if (!MG || !M) return;
     cyl('mga', 23, pB.clone().addScaledVector(bA, -9.5), pB.clone().addScaledVector(bA, 9.5), 20, MAT_INOX);
     // Keilendklemmen 20.02.07-1 Bauart b (S 70): Gabel mit Bolzen 19x52 direkt in Lasche (Träger) bzw. Auge (Zugstange)
     const m1 = keilEK(e, u), m2 = keilEK(pB, u.clone().negate());
-    strand(m1, m2, 5.25); } }
+    strand(m1, m2); } }
 // Bolzenachse quer zur Klemme, möglichst waagerecht (∥ x)
 function boltAx(u) { const X = V3(1, 0, 0); return X.clone().addScaledVector(u, -X.dot(u)).normalize(); }
 // 3 Ebs 20.02.07-1 Keil-Endklemme Bauart b für S 70 (Klemmkörper AlSi1MgMn, Keil K2, Bolzen 19x52 mit Beta-Splint).
