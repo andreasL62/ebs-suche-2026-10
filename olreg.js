@@ -460,6 +460,9 @@ const ausSd = m => /04\.54\.35\s*i/i.test(m?.bem || '') || B?.doppelAusleger?.in
 // zwei Maße = übereinander (je Radspanner 2 Winkel 08.09.65/66)
 const rspSd = m => (B?.bestueckung?.[m?.id]?.rsp || []).length === 1 ? 'w' : 'r';
 const mgaSd = m => (mgaL(m) || 0) > 8 ? 'n' : 'm';
+// MGA-Modell für die 3D-Ansicht (3 Ebs 04.58.01 + Hängesäule 04.58.04): mg=L~L_HS~Profil aus der Bemerkung „MGA TR Q140x5,6 L=7,50m; HS Q140x5,6 L=2,95m“
+const mgaQ = m => { const L = mgaL(m); if (!L || L > 8) return ''; const b = m.bem || '', p = /MGA\s*TR\s*Q(\d+)/i.exec(b)?.[1] || '140', hs = /HS[^;]*?L\s*=\s*(\d+(?:[.,]\d+)?)/i.exec(b)?.[1];
+  return `&mg=${L}~${hs ? hs.replace(',', '.') : ''}~${p}`; };
 function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = Math.round(zm * 1000);   // ganze mm (8,06 · 1000 = 8060,000000000001 lag sonst im Sperrbereich ab 8060) if (Z < 0 || Z > c.h * 1000 - 330) return null;
   const v = c.kl[sd].find(([lo, hi]) => Z > lo - 5 && Z < hi + 5); if (!v) return { ok: 1 };   // Raster 5 mm: lo−5 und hi+5 sind frei
   const up = Math.ceil((v[1] + 5 - Z) / 10) / 100, dn = Math.ceil((Z - v[0] + 5) / 10) / 100, dnOk = v[0] - 5 >= 300, upOk = v[1] + 5 <= c.h * 1000 - 410;
@@ -472,7 +475,7 @@ const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: '
 // Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
 // sd = 'M': ganzer Mast (z = Liste typ~Höhe~Schlüssel, z2 = aktiver Schlüssel) – alle Befestigungen gleichzeitig, Korrekturen übernehmbar
 function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
-  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (mid ? neigQ(mast(mid)) : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid) + (mid ? auslPar(mast(mid), { alle: true, ohneSo: true }) : '')
+  const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (mid ? neigQ(mast(mid)) : '') + (mid ? mgaQ(mast(mid)) : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid) + (mid ? auslPar(mast(mid), { alle: true, ohneSo: true }) : '')
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
   d.innerHTML = `<iframe src="${h(u)}" title="3D-Klauenprüfung"></iframe>` + (M3 ? `<div class="rkl3db"><button type="button" class="rkl3dok">✓ Übernehmen</button><button type="button" class="rkl3dno">✕ Verwerfen</button></div>`
