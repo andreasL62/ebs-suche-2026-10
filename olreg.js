@@ -462,7 +462,9 @@ const rspSd = m => (B?.bestueckung?.[m?.id]?.rsp || []).length === 1 ? 'w' : 'r'
 const mgaSd = m => (mgaL(m) || 0) > 8 ? 'n' : 'm';
 // MGA-Modell für die 3D-Ansicht (3 Ebs 04.58.01 + Hängesäule 04.58.04): mg=L~L_HS~Profil aus der Bemerkung „MGA TR Q140x5,6 L=7,50m; HS Q140x5,6 L=2,95m“
 const mgaQ = m => { const L = mgaL(m); if (!L || L > 8) return ''; const b = m.bem || '', p = /MGA\s*TR\s*Q(\d+)/i.exec(b)?.[1] || '140', hs = /HS[^;]*?L\s*=\s*(\d+(?:[.,]\d+)?)/i.exec(b)?.[1];
-  return `&mg=${L}~${hs ? hs.replace(',', '.') : ''}~${p}`; };
+  // Befestigung an der Hängesäule 04.54.39 a aus der Bemerkung „HS-Bef. 04.54.39 a 5,24/7,25 ü. SO“ (+ „04.54.35 g“ = mittlerer Ausleger)
+  const hb = /HS-Bef[^;]*?(\d+[.,]\d+)\s*\/\s*(\d+[.,]\d+)/i.exec(b), n3 = hb && /HS-Bef[^;]*04\.54\.35\s*g/i.test(b) ? '~3' : '';
+  return `&mg=${L}~${hs ? hs.replace(',', '.') : ''}~${p}` + (hb ? `~${hb[1].replace(',', '.')}~${hb[2].replace(',', '.')}${n3}` : ''); };
 function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = Math.round(zm * 1000);   // ganze mm (8,06 · 1000 = 8060,000000000001 lag sonst im Sperrbereich ab 8060) if (Z < 0 || Z > c.h * 1000 - 330) return null;
   const v = c.kl[sd].find(([lo, hi]) => Z > lo - 5 && Z < hi + 5); if (!v) return { ok: 1 };   // Raster 5 mm: lo−5 und hi+5 sind frei
   const up = Math.ceil((v[1] + 5 - Z) / 10) / 100, dn = Math.ceil((Z - v[0] + 5) / 10) / 100, dnOk = v[0] - 5 >= 300, upOk = v[1] + 5 <= c.h * 1000 - 410;
@@ -539,13 +541,15 @@ const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && 
   // (Sicherheit: Spannung nur auf einer Seite) → befahrener 30.01.01 dort als 30.02.01.
   const vers = (m.stp || []).some(t => /30\.0[24]\.01/.test(t.ausleger || ''));
   const typ = t => { const a = t.ausleger || '', k = /30\.04\.01/.test(a) ? 'n' : /30\.02\.01/.test(a) || (vers && !isHz(t)) ? 'v' : '', r = /\b(an|um)(?:gelenkt)?\b/.exec(a)?.[1];
-    return k ? k + (r ? r[0] : '') : ''; };
+    return k ? k + (r ? r[0] : '') : (t.gb ?? /30\.01\.02/.test(a)) ? 'g' : ''; };   // g = gebogener Seitenhalter 05.96.31 (30.01.02); t.gb überschreibt (Nutzer 2026-12-13, N90-3: HS links)
   // Doppelausleger-Seite (sd) je Mastseite getrennt: Ausleger zum anderen Gleis zählen nicht mit
-  const seite = h0 => { const st = st0.filter(t => hint(t) === h0), zwei = st.length >= 2, tB = st.find(t => !isHz(t)), rxB = tB ? rxOf(tB) : 0, mitHz = st.some(isHz);
-    return st.map((t, i) => { const hz = isHz(t), rsp = cf.rsp ? cf.rsp * kmX : -rxB || kmX, sd = !zwei ? 0 : !mitHz ? (i ? 1 : -1) : (hz ? 1 : -1) * rsp;
+  // Ausleger an der Hängesäule (MGA, Nutzer 2026-12-13, N90-3): t.hs = MVK ab Hängesäule [m], t.pos = Lage vom Gleis aus (−1 links / 0 Mitte / +1 rechts)
+  // → eigenes Feld „H<pos>“, zählen nicht zum Doppelausleger am Mast; t.pos legt auch am Mast die Seite fest (links −1 = −x)
+  const seite = (h0, hsM) => { const st = st0.filter(t => hsM ? !!t.hs : hint(t) === h0 && !t.hs), zwei = !hsM && st.length >= 2, tB = st.find(t => !isHz(t)), rxB = tB ? rxOf(tB) : 0, mitHz = st.some(isHz);
+    return st.map((t, i) => { const hz = isHz(t), rsp = cf.rsp ? cf.rsp * kmX : -rxB || kmX, sd = !zwei ? 0 : t.pos ? Math.sign(t.pos) : !mitHz ? (i ? 1 : -1) : (hz ? 1 : -1) * rsp;
       const rx = rxOf(t);
-      return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', mvkS(t), sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx, ...((gl => [gl?.mitte ? 'm' : '', gl?.UEH || 0, gl?.R || 0])(gleisLage(m, t))), h0 ? 'h' : '', typ(t)].join('~').replace(/~+$/, ''); }); };
-  const L = [...seite(false), ...seite(true)];
+      return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', t.hs || mvkS(t), sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx, ...((gl => [gl?.mitte ? 'm' : '', gl?.UEH || 0, gl?.R || 0])(gleisLage(m, t))), t.hs ? 'H' + Math.sign(t.pos || 0) : h0 ? 'h' : '', typ(t)].join('~').replace(/~+$/, ''); }); };
+  const L = [...seite(false), ...seite(true), ...seite(false, true)];
   const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null && !opt.ohneSo ? '&so=' + so : '') : ''; };
 // Kennzeichen in den Mastlisten: Mast hat in der 3D-Ansicht Ausleger (Winkelmast klauen.html: alle mit Stützpunktdaten, Flachmast: Testmaste AUSL3D) – Nutzer 2026-12-12
 const aus3d = m => { try { return !!(klMast(m) ? auslPar(m, { alle: 1 }) : fmProf(m) && m.ml && auslPar(m, { alle: 1 })); } catch { return false; } };

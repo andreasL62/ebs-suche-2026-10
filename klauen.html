@@ -56080,6 +56080,35 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
   const MAT_KAPPE = TMAT.kappe ||= new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: .7, metalness: 0 });
   if (dT.z > 0) cyl('ausl', 23, tEnd.clone().addScaledVector(dT, -25), tEnd.clone().addScaledVector(dT, 3), 28, MAT_KAPPE);   // Verschlusskappe Ø42 nur bei steigendem Rohr (Annahme 25 tief)
   r.TS3D = { L: kt.S1n.distanceTo(tEnd), soll: ro('TSH'), K0 }; }
+// Gebogener Seitenhalter 3 Ebs 05.96.31-1 Bauart b (Ebs 30.01.02 Pos. 28/30, Nutzer 2026-12-13): Abzughalter 05.96.62/a (abz42) auf dem Stützrohr,
+// Hakenkloben 05.96.63 (hk63) mit dem Auge im Auge des Abzughalters (Mitten 25 auseinander), Rohr 05.98.31-1 Ø42x4: 945 gerade unter +10°,
+// Bogen R340 über 100°, 60 senkrecht; Bolzen M16 (20,5) in die Seitenhalterklemme 05.95.06 (vereinfacht), FD 45 unter dem Rohrende (Annahme,
+// aus 05.96.31-1 gemessen). Starr wie der gerade Seitenhalter: der Abzughalter rutscht auf dem Stützrohr, bis der FD in der Klemme sitzt.
+function shGebogen(r, C0, FDw, usW, nsW, yW, dS) { const D = Math.PI / 180, c10 = Math.cos(10 * D), s10 = Math.sin(10 * D);
+  const S0 = [45 * c10 + 3.36 * s10, 45 * s10 - 3.36 * c10], pts = [];                                     // Rohranfang (lokal: Auge = 0, x zum FD, z oben)
+  for (let i = 0; i <= 19; i++) pts.push([S0[0] + 945 * c10 * i / 19, S0[1] + 945 * s10 * i / 19]);
+  const p1 = pts[pts.length - 1], R = 340, cx = p1[0] + R * s10, cz = p1[1] - R * c10;
+  for (let i = 1; i <= 40; i++) { const f = 10 * D - 100 * D * i / 40; pts.push([cx - R * Math.sin(f), cz + R * Math.cos(f)]); }
+  const p2 = pts[pts.length - 1], pE = [p2[0], p2[1] - 60]; pts.push([p2[0], p2[1] - 30], pE);
+  const FDl = [pE[0], pE[1] - 45], Lc = Math.hypot(FDl[0], FDl[1]), be = Math.atan2(-FDl[1], FDl[0]), ql = Lc + 25;
+  const sFD = Math.sign(usW.dot(FDw.clone().sub(C0))) || 1, Xa = usW.clone().multiplyScalar(-sFD);
+  const Ra = basis(Xa, nsW.clone().cross(Xa), nsW), pa = [0, 0, dS === 55 ? 11.39 : 2.2];
+  const A0 = V3(-25, 0, -134.29).applyMatrix4(Ra).add(C0.clone().sub(V3(...pa).applyMatrix4(Ra)));
+  const w0 = A0.clone().sub(FDw), bq = w0.dot(usW), disk = bq * bq - (w0.lengthSq() - ql * ql);
+  const sAbz = disk >= 0 ? [-bq - Math.sqrt(disk), -bq + Math.sqrt(disk)].reduce((x, y) => Math.abs(y) < Math.abs(x) ? y : x) : -bq;
+  const abz = teil(dS === 55 ? 'abz55' : 'abz42', Ra, pa, C0.clone().addScaledVector(usW, sAbz)); if (!abz) return;
+  const A = abz([-25, 0, -134.29]), dl = FDw.distanceTo(A), d = FDw.clone().sub(A).normalize(), E = A.clone().addScaledVector(d, 25);
+  const m = yW.clone().cross(d).normalize(); if (m.z < 0) m.negate();
+  const X = d.clone().multiplyScalar(Math.cos(be)).addScaledVector(m, Math.sin(be)), Z = d.clone().multiplyScalar(-Math.sin(be)).addScaledVector(m, Math.cos(be));
+  const W = l => E.clone().addScaledVector(X, l[0]).addScaledVector(Z, l[1]), mat = groups.ausl.mat;
+  groups.ausl.g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(W)), 160, 21, 14, false), mat));   // Rohr 42x4
+  const Xh = X.clone().multiplyScalar(-c10).addScaledVector(Z, -s10), Zh = X.clone().multiplyScalar(-s10).addScaledVector(Z, c10);
+  teil('hk63', basis(Xh, Zh.clone().cross(Xh), Zh), [105, 0, 3.36], E);                                     // Hakenkloben 05.96.63
+  cyl('ausl', 8, W(pE), W([pE[0], pE[1] - 20.5]), 12, MAT_INOX);                                            // Bolzen M16
+  const yT = yW.clone().normalize();                                                                        // Seitenhalterklemme 05.95.06 (vereinfacht)
+  member('ausl', shapeFrom([[pE[0] - 16, pE[1] - 20.5], [pE[0] + 16, pE[1] - 20.5], [pE[0] + 16, FDl[1] - 14], [pE[0] - 16, FDl[1] - 14]]),
+    E.clone().addScaledVector(yT, -20), X, Z, yT.clone().multiplyScalar(40));
+  r.FDup = Z.clone(); r.SH3D = { L: 1330, gebogen: true, dL: dl - ql, A, FD: FDw, LR: 1390, sAbz, ok: disk >= 0 }; }
 function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = r.WS3D = null; if (!g.S1 || !g.us || !g.E) return;
   const dS = (r.dStr || 42) >= 55 ? 55 : 42, ns2 = g.ns || [-g.us[1], g.us[0]];
   const W = (q, dq) => P([q[0] + dq[0], q[1] + dq[1]]).sub(P(q)).normalize(), usW = W(g.S1, g.us), nsW = W(g.S1, ns2);
@@ -56112,6 +56141,7 @@ function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = r.WS3D =
     // (Einzelmodell 05.96.60/a), die Rechnung nimmt 70,2 -> FD im 3D ~6 mm tiefer gezeichnet, nur hier, nicht am befahrenen FD
     return; }
   if (!g.clampSH || !g.FD) return;
+  if (g.gebogen) { shGebogen(r, ax(g.clampSH), P(g.FD), usW, nsW, yW, dS); return; }
   // Länge 05.96.28-2 nach Nutzerregel 2026-12-11 (OLA-Skill §7.5), nicht aus r.LSH: ohne Y-Seil b = ±40 cm -> 875, |b| < 40 cm -> 1050,
   // Stützrohr im Y-Seil aufgehängt -> 650. Die Auslegerdaten (aus=…) haben kein Merkmal Y-Seil -> hier immer „ohne Y-Seil“.
   const L = Math.abs(r.bf ?? 0.4) < 0.395 ? 1050 : 875;
@@ -56177,7 +56207,7 @@ function windTeile(g, r, shm, L, ax, usW, nsW, yW, dS) {
 // aus = „BF~FH~SH~Art~MVK~Kettenwerk~Bauart~Seite~Rsp~TS~UEH~R~Mastseite~Typ“ je Ausleger (Mastseite h = Ausleger zum hinteren Gleis, Gegenseite +y; Typ n = Ebs 30.04.01 niedrige Systemhöhe, versetzte Isolation, Bauhöhe BH 1,80 mit Beiseil 07.42.38, v = Ebs 30.02.01 versetzte Isolation; 2. Zeichen a/u = angelenkt/umgelenkt vorgegeben) (UEH/R + = Mast bogeninnen) (Art b = befahren, hz = hochgezogen; TS m = Tragseil über Gleismitte, sonst über FD – Ebs 30.01.01: r > 4000 und u = 0); Gelenke in Höhe der Befestigung ab1 (unten) / ab0 (oben).
 // Rechenkern-Koordinaten: x waagrecht von Gleismitte zum Mast, y über SO; hier y = Gleis (−y) + x, z = SO + y. Mastneigung aus der Verjüngung des Flachmasts.
 const AUSL = (new URLSearchParams(location.search).get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba, sd, rx, ts, ueh, rr, ms, ty] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
-  return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '', sd: Math.sign(n(sd)) || 0, rx: Math.sign(n(rx)) || 0, tm: ts === 'm', UEH: n(ueh) || 0, R: n(rr) || 0, h: ms === 'h', n: /^n/.test(ty || ''), v: /^v/.test(ty || ''), ar: { a: 'an', u: 'um' }[(ty || '')[1]] || '' }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
+  return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '', sd: Math.sign(n(sd)) || 0, rx: Math.sign(n(rx)) || 0, tm: ts === 'm', UEH: n(ueh) || 0, R: n(rr) || 0, h: ms === 'h', hs: /^H-?\d$/.test(ms || ''), hp: /^H(-?\d)$/.test(ms || '') ? +ms.slice(1) : 0, n: /^n/.test(ty || ''), v: /^v/.test(ty || ''), gb: /g/.test(ty || ''), ar: { a: 'an', u: 'um' }[(ty || '')[1]] || '' }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
 let AUSLR = [], WS_OX = 0, WS_RX = 0;
 // Mastneigung aus Ausrichten (Nutzer 2026-12-13): URL nt = quer zum Gleis [mm/m, + nach hinten vom Gleis weg], np = längs [mm/m, + Szenen-x].
 // Der Mast (Gruppen AUSL_MAST.neig) dreht um die Mastmitte auf MF; Fundament, Ankerbolzen und Gleis bleiben lotrecht.
@@ -56187,6 +56217,9 @@ const NEIG_E = new THREE.Euler(-Math.atan(NEIG.t / 1000), Math.atan(NEIG.p / 100
 const neigP = p => NEIG.t || NEIG.p ? p.clone().applyMatrix4(NEIG_M) : p;
 // Mastanbindung je Seite (AUSL_MAST in der Seite): hoehen() → { zo, zu, dop } (Gelenkhöhen oben/unten, mm ü. MF), face(z) = y der Mastfläche zum Gleis,
 // so() = SO über MF [mm], MT = Masttyp für den Gelenkabstand im Rechenkern, gelenkB(z, xs, dop) = Gelenkbolzen, bock(z, xs, dop) = Gelenkbock zeichnen (optional)
+// Lage der Hängesäule und der Befestigungen 04.54.39/a (wie drawMGA / hsBef): yF = HS-Vorderseite, yP = Blechvorderseite, yW = U-Steg vorn, zs = U-Mitten [mm ü. MF]
+function hsGeo() { if (!MG?.hs || SO == null || !M) return null; const c = MULTI.findIndex(x => /^mga/.test(x.typ)); if (c < 0) return null;
+  const yS = -M.spanA(zOf(c)) / 2 - MG.L + 500, yF = yS - 70, yP = yF - 12; return { yS, yF, yP, yW: yP - 55, zs: MG.hs.map(v => Math.round((v + SO) * 1000)) }; }
 function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length = 0; AUSLR = []; const AM = typeof AUSL_MAST !== 'undefined' ? AUSL_MAST : null;
   if (AM?.neig) for (const k of AM.neig) if (groups[k]) groups[k].g.rotation.copy(NEIG_E);
   if (!AUSL.length || !AM || !AM.ok() || !window.Ausleger) { massDom(); return; }
@@ -56196,25 +56229,35 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
   // (alle Lagen über P(), Basen rechtshändig), nur der Gelenkbock. Gelenkhöhen wie vorn (Befestigungen ab0/ab1 gelten für beide Seiten), SO wie vorn.
   const SM = new THREE.Matrix4().makeScale(1, -1, 1);
   const seite = h => { const sg = h ? -1 : 1, faceW = z => AM.face(z) + sg * z * NEIG.t / 1000, wS = -2 * faceW(Math.max(0, so));
-    const AS = AUSL.filter(b => !!b.h === h), dop = H.dop && AS.length >= 2;
+    const AS = AUSL.filter(b => !!b.h === h && !b.hs), dop = H.dop && AS.length >= 2;
     return { AS, dop, wS, MN: (wS + 2 * faceW(fu.z)) / 2 / ((fu.z - so) / 1000) }; };
   const SEI = [seite(false), seite(true)];
   // Lage längs Gleis: Doppelausleger an den Gelenkböcken ±600, die Spitzen (Auslegerrohr-Ende) je 750 von Mastmitte (zusammen 1,50 m) – der Ausleger
   // schwenkt dafür in der Draufsicht um die senkrechte Gelenkachse; Einzelausleger mittig zum Mast, senkrecht zum Gleis (Nutzer 2026-12-10)
   // Gelenkabstand kommt aus dem Rechenkern (F: Einzelausleger 0,086 m = Gelenkbock 44 + Drehgelenk 42, Doppelausleger 0,147 m mit Träger 04.54.36/a)
   // Windsicherung: Öse zum Radspanner = weg vom unbefahrenen Ausleger (Nutzer 2026-12-11); ohne unbefahrenen Ausleger +x (Annahme)
-  AUSL.forEach((a, i) => { const Sd = SEI[a.h ? 1 : 0], { AS, dop, wS, MN } = Sd, j = AS.indexOf(a), iU = dop ? AS.findIndex(b => b.hz) : -1;
+  AUSL.forEach((a, i) => { const Sd = SEI[a.h ? 1 : 0]; let { AS, dop, wS, MN } = Sd; const j = AS.indexOf(a), iU = dop ? AS.findIndex(b => b.hz) : -1;
     WS_OX = iU >= 0 ? -(AS[iU].sd || (iU ? 1 : -1)) : 0; WS_RX = a.rx;
-    const sd = dop ? (a.sd || (j ? 1 : -1)) : 0, xs = sd * 600 + xN, yg = -(wS / 2 + a.MVK * 1000), mir = v => a.h && v ? V3(v.x, -v.y, v.z) : v;
-    const e = { system: 're100', kw: a.kw, MVK: a.MVK, MN, USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
+    let sd = dop ? (a.sd || (j ? 1 : -1)) : 0, xs = sd * 600 + xN, yg = -(wS / 2 + a.MVK * 1000), MVKe = a.MVK, zU0 = fu.z, zO0 = fo.z, zUw = fu.z, zOw = fo.z, gB = AM.gelenkB, bk = AM.bock;
+    const mir = v => a.h && v ? V3(v.x, -v.y, v.z) : v;
+    // Ausleger an der Hängesäule (a.hs, Lage a.hp −1 links / 0 Mitte / +1 rechts vom Gleis aus, Nutzer 2026-12-13): links/rechts an den Gelenkböcken
+    // 05.98.50 der U120 04.54.39/a (x ∓600, wie Doppelausleger, Gelenkabstand ab Blechvorderseite), Mitte am Gelenkbock 05.98.35 direkt an der HS
+    // (170 über den U120). MVK ab HS-Vorderseite (Nachweis Wanderung). Lage im ungekippten MGA, Gelenke mit der Mastneigung gekippt (neigP),
+    // die Auslegerberechnung bekommt die gekippten Höhen und die Neigung der HS (= Querneigung des Masts). Ausleger senkrecht zum Gleis.
+    if (a.hs) { const HG = hsGeo(); if (!HG) return; const mid = !a.hp, xh = a.hp * 600, yB = mid ? HG.yF - 42 : HG.yW - 44;
+      dop = !mid; sd = 0; zU0 = HG.zs[0] + (mid ? 170 : 0); zO0 = HG.zs[1] + (mid ? 170 : 0);
+      const Bu = neigP(V3(xh, yB, zU0)), Bo = neigP(V3(xh, yB, zO0)), fW = zw => HG.yF + zw * NEIG.t / 1000;
+      zUw = Bu.z; zOw = Bo.z; xs = Bu.x; MN = NEIG.t; yg = fW(so) - a.MVK * 1000; MVKe = a.MVK - (mid ? 0 : 0.012);
+      gB = () => V3(xh, yB, 0); bk = null; }
+    const e = { system: 're100', kw: a.kw, MVK: MVKe, MN, USG: (zUw - so) / 1000, EH: (zOw - zUw) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
       BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.ar || (a.BF < 0 ? 'an' : 'um'), artVorgabe: 'auto',
-      V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto', ...(a.n ? { niedrig: true, versetzt: true, BH: 1.8 } : a.v ? { versetzt: true } : {}) };
+      V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: a.gb ? 140 : 40,   /* 30.01.02: Stützrohr ~8° steigend, gebogener SH parallel darunter (aus Bl. 1 gemessen, Nutzer 2026-12-13) */ hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto', ...(a.n ? { niedrig: true, versetzt: true, BH: 1.8 } : a.v ? { versetzt: true } : {}), ...(a.gb ? { gebogen: true } : {}) };
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
     const g = r.geo, dH = (g.Hu[0] - g.E[0]) * 1000, phi = sd && dH > 200 ? sd * Math.asin(Math.min(1, 150 / dH)) : 0, yH = yg + g.Hu[0] * 1000;
     r.bf = a.BF; AUSLR.push({ a, r, e, phi, sd });
     const P = q => { if (!q) return q; const t = (g.Hu[0] - q[0]) * 1000; return mir(V3(xs + t * Math.sin(phi), yH - t * Math.cos(phi), so + q[1] * 1000)); }, T = (q0, q1, d, mat) => q0 && q1 && (mat ? cyl : (l, ...a) => rohr(...a))('ausl', d / 2, P(q0), P(q1), 14, mat);
     // Gelenke am Gelenkbock (Steg des Trägers bzw. Grundplatte) und senkrechte Drehachsen
-    for (const [q, zz] of [[g.Hu, fu.z], [g.Ho, fo.z]]) { const p = P(q), B = neigP(mir(AM.gelenkB(zz, xs - xN, dop))); if (AM.bock) { const gA = groups.ausl.g, n0 = gA.children.length; AM.bock(zz, xs - xN, dop);
+    for (const [q, zz] of [[g.Hu, zU0], [g.Ho, zO0]]) { const p = P(q), B = neigP(mir(a.hs ? gB().setZ(zz) : gB(zz, xs - xN, dop))); if (bk) { const gA = groups.ausl.g, n0 = gA.children.length; bk(zz, xs - xN, dop);
         gA.children.slice(n0).forEach(o => { if (a.h) o.applyMatrix4(SM); if (NEIG.t || NEIG.p) o.applyMatrix4(NEIG_M); }); }
       const v4 = !!(g.versetzt && teilGeo('gg09b'));
       if (v4 && q === g.Ho && (r.HoA = drehAuge(B, p))) continue;
@@ -56928,7 +56971,8 @@ function update(cam) {
 // ---------- Mehrgleisausleger 3 Ebs 04.58.01 (L ≤ 8,00 m) mit Hängesäule 3 Ebs 04.58.04 (Nutzer 2026-12-13, Passow N90-1/N90-3: Bauart e / HS b1) ----------
 // URL mg=L~L_HS~Profil (m, m, mm), Einbauhöhe = MGA-Befestigung 04.54.18 (Mitte Rahmen = Drehbolzenachse). Träger zum Gleis (−y).
 // Maße aus 04.58.01 Bl. 1–3 / 04.58.04 / 04.54.18; Annahmen (Scan nicht eindeutig) im README ebs-04-58-mga.
-const MG = (() => { const [L, LH, P] = (qs.get('mg') || '').split('~').map(Number); return L > 0 ? { L: L * 1000, LH: (LH || 0) * 1000, P: P || 140 } : null; })();
+// mg=…~hu~ho~3: Befestigungsteile an der Hängesäule 04.54.39 a (U120 1400, unten/oben, Höhe Mitte U über SO in m), 3 = mittlerer Ausleger 04.54.35 g/g1
+const MG = (() => { const [L, LH, P, HU, HO, N3] = (qs.get('mg') || '').split('~').map(Number); return L > 0 ? { L: L * 1000, LH: (LH || 0) * 1000, P: P || 140, hs: HU > 0 && HO > 0 ? [HU, HO] : null, mitte: N3 === 3 } : null; })();
 // Bauart-Tabellen: Rohr b x t, U (h, b, s, t) lg 426, Endblech, Gelenklasche; Hängesäule a/b/c + Kopfplatte + Winkel + Schrauben (04.58.04)
 const MGT = { 120: { t: 5.6, u: [140, 60, 7, 10], end: 114 }, 140: { t: 5.6, u: [160, 65, 7.5, 10.5], end: 134 }, 160: { t: 6.3, u: [180, 70, 8, 11], end: 154 }, 180: { t: 6.3, u: [200, 75, 8.5, 11.5], end: 174 } };
 const HST = { 140: { a: 500, b: 165, c: 140, t: 5.6, pl: [18, 220, 570], w: [100, 12, 220], sl: 210 } };   // b1 (HS 140 / MGA 140)
@@ -56941,6 +56985,33 @@ function strand(p0, p1, R) {   // Seil 70/19 Bz II (Ø 10,5): Kern + 6 Außenlit
   for (let k = 0; k < 6; k++) { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, ph = k * Math.PI / 3 + 2 * Math.PI * t * L / 110;
       pts.push(p0.clone().addScaledVector(u, t * L).addScaledVector(n1, 2 * r * Math.cos(ph)).addScaledVector(n2, 2 * r * Math.sin(ph))); }
     groups.mgas.g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 6, false), mat)); } }
+// ---------- Befestigungsteile an der Hängesäule 140 (Nutzer 2026-12-13, Passow N90-1 / N90-3) ----------
+// 3 Ebs 04.54.35 Bauart n/n1 (Doppelausleger an HS 140): je Höhe Bef.teil 04.54.39/a = U120 lg 1400 (Steg zum Gleis) mit Bl 12x200x230
+// (230 ∥ Gleis, Ø21 bei ±81 / ±70) auf den Flanschspitzen an der HS-Vorderseite, hinten 2 Gegenwinkel 04.54.39/c (L60x6 lg 210, Löcher 162,
+// 35 vom Rücken), 4 SK-Schr. M20x240 + Scheibe + Mutter; an den U-Enden je ein Gelenkbock 05.98.50 (Löcher im U-Steg 30/170 vom Ende → Bock
+// 100 vom Ende, Lochabstand 140) mit M16x50. Mittlerer Ausleger (mitte): 04.54.35 g/g1 = Gelenkbock 05.98.35 direkt an der HS mit
+// Gegenwinkel 04.54.39/c + 2 SK-Schr. M20x200, je 170 über der U-Mitte (Annahme). zs = Höhen U-Mitte über MF [mm].
+function hsBef(yS, zs, mitte) { const X = V3(1, 0, 0), Y = V3(0, 1, 0), Z = V3(0, 0, 1), mY = V3(0, -1, 0), mZ = V3(0, 0, -1);
+  const yF = yS - 70, yB = yS + 70, yP = yF - 12, yW = yP - 55;   // HS vorn / hinten, Blech vorn, U-Steg vorn
+  const gw = (zb, up) => {   // Gegenwinkel L60x6 lg 210, Bohrung zb 35 vom Rücken, waagr. Schenkel nach hinten (oben: up)
+    member('mga', Lshape(60, 6), V3(-105, yB, up ? zb + 35 : zb - 35), Y, up ? mZ : Z, X.clone().multiplyScalar(210)); };
+  const schr = (x, zb, yE) => { const y0 = yB + 6;   // SK-Schraube M20 von hinten, Scheibe 20 + Mutter vorn
+    hex('mga', 30, V3(x, y0 + 13, zb), V3(x, y0, zb), MAT_INOX); cyl('mga', 10, V3(x, y0, zb), V3(x, yE - 22, zb), 12, MAT_INOX);
+    cyl('mga', 18.5, V3(x, yE, zb), V3(x, yE - 3, zb), 16, MAT_INOX); hex('mga', 30, V3(x, yE - 3, zb), V3(x, yE - 19, zb), MAT_INOX); };
+  for (const zc of zs) {
+    quader('mga', -115, 115, yP, yF, zc - 100, zc + 100);                                                            // Bl 12x200x230
+    member('mga', shapeFrom([[yW, -60], [yP, -60], [yP, -51], [yW + 7, -51], [yW + 7, 51], [yP, 51], [yP, 60], [yW, 60]]),
+      V3(-700, 0, zc), Y, Z, X.clone().multiplyScalar(1400));                                                       // U120 lg 1400
+    for (const s of [-1, 1]) { gw(zc + s * 70, s > 0); for (const x of [-81, 81]) schr(x, zc + s * 70, yP); }
+    for (const s of [-1, 1]) gbock(s * 600, yW, zc, 1, 7, 'mga', 'm16');                                            // Gelenkbock 05.98.50
+    if (!mitte) continue;
+    const zg = zc + 170, lug = [];                                                                                    // Gelenkbock 05.98.35
+    member('mga', shapeFrom([[-115, 0], [-87, -27.5], [-45, -65], [45, -65], [87, -27.5], [115, 0], [87, 27.5], [45, 65], [-45, 65], [-87, 27.5]], [[-81, 0, 22], [81, 0, 22]]),
+      V3(0, yF, zg), X, Z, V3(0, -16, 0));
+    for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; lug.push([25 * Math.cos(a), 42 + 25 * Math.sin(a)]); }
+    for (const s of [-1, 1]) member('mga', shapeFrom([[25, 0], ...lug, [-25, 0]], [[0, 42, 20]]), V3(0, yF, zg + s * 36.5 - 5), X, mY, V3(0, 0, 10));
+    quader('mga', -10, 10, yF - 60, yF - 16, zg - 31.5, zg + 31.5);                                                  // Steg zwischen den Gabelaugen
+    gw(zg, false); for (const x of [-81, 81]) schr(x, zg, yF - 16); } }
 function drawMGA() { clear('mga'); clear('mgas'); if (!MG || !M) return;
   const c = MULTI.findIndex(x => /^mga/.test(x.typ)); if (c < 0) return; const z = zOf(c), T = MGT[MG.P] || MGT[140], bq = MG.P, h = bq / 2;
   const X = V3(1, 0, 0), Y = V3(0, 1, 0), Z = V3(0, 0, 1), mY = V3(0, -1, 0), mat = groups.mga.mat;
@@ -56986,6 +57057,7 @@ function drawMGA() { clear('mga'); clear('mgas'); if (!MG || !M) return;
   for (const sy of [-1, 1]) for (const sx of [-1, 1])
     member('mga', shapeFrom([[0, 0], [w, 0], [k, -(k - w)], [k, -k]]), V3(sx * 66 - 4, yS + sy * 285, zu), V3(0, -sy, 0), Z, V3(8, 0, 0));
   quader('mga', -75, -70, yS - 15, yS + 15, zR + 10, zR + 15);                                              // Bd 5x5 lg 30
+  if (MG.hs && SO != null) hsBef(yS, MG.hs.map(v => Math.round((v + SO) * 1000)), MG.mitte);
   // Seile 70/19 Bz II (2 Stück) von den Laschen zum Mastkopf: Keilendklemme 20.02.07 + Zugstange M22x350 mit Druckstück 04.61.10/Auflage 04.61.11 (vereinfacht)
   // Seilanschluss im Mastkopf 04.55.07 (vorderes Kopfblech zum Gleis): Zugstangen M22 durch die beiden Ø45 (±50, 150 unter OK).
   // Innen Mastkopfwinkel L 80x8 lg 300 (Ø22 bei ±125 auf 38 über der Kante → angeschraubt an die Ø22 der mittleren Lochreihe,
