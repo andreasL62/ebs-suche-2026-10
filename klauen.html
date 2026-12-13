@@ -133,7 +133,6 @@ label.chk{display:flex;align-items:center;gap:8px;margin:3px 0}
     <label class="f">Eckwinkel (Unterschuss) nach Tab. 2<select id="ew"></select></label>
     <label class="f">Befestigung<select id="typ"></select></label>
     <div class="btns"><button id="foc">Ansicht</button><button id="fl">Klaue 1 / 1. Treffer</button><button id="fr">Klaue 2 / letzter Treffer</button></div>
-    <div id="auslInfo" class="note" hidden></div>
     <label class="f">Höhe verschieben (oder Winkel im 3D-Bild antippen: ▲/▼ 5 mm)</label>
     <input type="range" id="zr">
     <h2>Sperrbereiche</h2>
@@ -55757,98 +55756,11 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const DB601 = 0x46704f, MASTL = new Set(['eck', 'diag', 'kopf', 'fuss', 'stoss']);
 const LAYERS = [['eck', 'Eckstiele', DB601], ['diag', 'Diagonalen', DB601], ['kopf', 'Mastkopf 04.55.07', DB601], ['fuss', 'Mastfuß 04.55.06', DB601], ['stoss', 'Maststoß 04.10.12', DB601],
   ['anker', 'Ankerbolzen 03.20.01', 0x4a5058], ['fund', 'Fundament', 0xc9c3b6], ['gleis', 'Gleis (Lage)', 0x7b6a58],
-  ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft Diagonale)', 0xd0342c], ['ausl', 'Ausleger (Ausleger-Berechnung)', 0xaab2bb], ['draht', 'Fahrdraht / Tragseil', 0xb87333], ['mass', 'Maße Ausleger (Rechnung)', 0xe0a800], ['person', 'Vorarbeiter (Maßstab 1,80 m)', 0xff6a13], ['person2', 'Vorarbeiter mit Lasermessgerät', 0xffc20e]];
+  ['bef', 'Befestigung', 0x8c97a3], ['klaue', 'Klauen 04.54.07', 0x2e9d5b], ['sperr', 'Sperrbereiche (Klaue trifft Diagonale)', 0xd0342c], ['ausl', 'Ausleger (Ausleger-Berechnung)', 0xaab2bb], ['draht', 'Fahrdraht / Tragseil', 0xb87333], ['mass', 'Maße Ausleger (Rechnung)', 0xe0a800]];
 const groups = {};
 for (const [k, , c] of LAYERS) { const g = new THREE.Group(); scene.add(g);
   groups[k] = { g, mat: new THREE.MeshStandardMaterial({ color: c, metalness: MASTL.has(k) ? .25 : .35, roughness: MASTL.has(k) ? .7 : .55, side: THREE.DoubleSide,
     transparent: k === 'sperr' || k === 'fund', opacity: k === 'sperr' ? .16 : k === 'fund' ? .55 : 1, depthWrite: k !== 'sperr' && k !== 'fund' }) }; }
-// ---- Vorarbeiter (Maßstabsfigur 1,80 m, Nutzer 2026-12-10) im weichen 3D-Trickfilm-Stil: großer Kopf mit Glatze unter dem weißen Helm, kurzer grauer Bart,
-// blaue Augen, kräftige Augenbrauen; orange Warnweste (auch über den Schultern) mit Reflexstreifen über dunkelblauem Hemd, dunkle Arbeitshose mit Beintaschen, schwarze Sicherheitsschuhe.
-// Steht an der vorderen rechten Rasterecke (vom Gleis aus gesehen), schaut nach oben zum Mast und zeigt mit dem linken Arm schräg nach oben.
-const PM = (c, r = .6) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
-const PMAT = { haut: PM(0xe8b394, .55), bart: new THREE.MeshStandardMaterial({ color: 0xb3aca3, roughness: 1, transparent: true, opacity: .8 }), helm: PM(0xf7f7f5, .3), weste: PM(0xff6a13, .55),
-  reflex: new THREE.MeshStandardMaterial({ color: 0xdfe4e8, roughness: .2, metalness: .65 }), hemd: PM(0x263958, .7), hose: PM(0x2c323c, .75), tasche: PM(0x353c47, .8), schuh: PM(0x1c1c1e, .5), sohle: PM(0x3b3b3d, .8),
-  augW: PM(0xfbfbf8, .25), iris: PM(0x4f86b5, .3), pupille: PM(0x111111, .2), braue: PM(0x7f7a73, .9), mund: PM(0xb8706a, .6) };
-// Körper der Figur (Beine, Rumpf mit Warnweste, Kopf); neig = Kopf nach oben geneigt (rad). Gibt die Hilfsfunktionen für die Arme zurück.
-function figurKoerper(g, neig) {
-  const P = (x, y, z) => V3(x, y, z), add = (geo, m, p, s, par = g) => { const ms = new THREE.Mesh(geo, m); ms.position.copy(p); if (s) ms.scale.set(...s); par.add(ms); return ms; };
-  const glied = (a, b, r, m, par) => { const d = b.clone().sub(a), L = d.length(), c = new THREE.CapsuleGeometry(r, Math.max(1, L - 2 * r), 8, 16);
-    c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); add(c, m, a.clone().add(b).multiplyScalar(.5), null, par); };
-  const ring = (r, h, m, p, s) => add(new THREE.CylinderGeometry(r, r, h, 32, 1, true), m, p, s).rotation.x = Math.PI / 2;
-  const kugel = (r, m, p, s, par, seg = 24) => add(new THREE.SphereGeometry(r, seg, Math.round(seg * .75)), m, p, s, par);
-  // Beine: dunkle Arbeitshose mit aufgesetzten Beintaschen (seitlich am Oberschenkel, mit Klappe), Sicherheitsschuhe
-  for (const sx of [-1, 1]) { glied(P(sx * 100, 0, 120), P(sx * 98, 0, 900), 78, PMAT.hose);
-    add(new THREE.BoxGeometry(34, 150, 190), PMAT.tasche, P(sx * 172, 5, 640)); add(new THREE.BoxGeometry(40, 156, 40), PMAT.hose, P(sx * 175, 5, 742));
-    add(new THREE.BoxGeometry(30, 120, 150), PMAT.tasche, P(sx * 168, 10, 330));
-    add(new THREE.CapsuleGeometry(62, 170, 8, 16), PMAT.schuh, P(sx * 102, 45, 70), [1.05, 1, .85]); add(new THREE.BoxGeometry(130, 300, 24), PMAT.sohle, P(sx * 102, 45, 12)); }
-  add(new THREE.CapsuleGeometry(150, 110, 8, 20), PMAT.hose, P(0, 0, 930), [1.3, 1, .7]).rotation.x = Math.PI / 2;            // Hüfte
-  // Rumpf: Hemd, Schultern; Warnweste als Weste – Rumpf, Schulterpasse über beide Schultern, Halsausschnitt, 2 Reflexstreifen + Streifen über die Schultern
-  add(new THREE.CylinderGeometry(172, 152, 560, 32), PMAT.hemd, P(0, 0, 1170), [1.32, 1, .64]).rotation.x = Math.PI / 2;
-  add(new THREE.CapsuleGeometry(86, 290, 8, 20), PMAT.hemd, P(0, 0, 1405), [1, .8, 1]).rotation.z = Math.PI / 2;
-  add(new THREE.CylinderGeometry(182, 160, 450, 32), PMAT.weste, P(0, 0, 1160), [1.32, 1, .68]).rotation.x = Math.PI / 2;
-  for (const sx of [-1, 1]) { glied(P(sx * 110, 0, 1395), P(sx * 205, 0, 1395), 96, PMAT.weste);                                // Weste über der Schulter
-    glied(P(sx * 120, 82, 1300), P(sx * 120, 82, 1470), 16, PMAT.reflex); glied(P(sx * 120, -82, 1300), P(sx * 120, -82, 1470), 16, PMAT.reflex);
-    glied(P(sx * 120, 82, 1470), P(sx * 120, -82, 1470), 16, PMAT.reflex); }
-  for (const z of [1040, 1180]) { const r = 160 + (z - 935) / 450 * 22 + 3; ring(r, 44, PMAT.reflex, P(0, 0, z), [1.32, 1, .68]); }
-  glied(P(-55, 45, 1462), P(55, 45, 1462), 26, PMAT.hemd);                                                                     // Hemdkragen im Ausschnitt
-  // Kopf (Gruppe am Hals, nach oben geneigt → Blick zum Mast): Glatze, Ohren, Nase, blaue Augen, Brauen, kurzer grauer Bart, Helm
-  glied(P(0, 0, 1430), P(0, 8, 1500), 58, PMAT.haut);
-  const H = new THREE.Group(); H.position.set(0, 0, 1490); H.rotation.x = neig; g.add(H); const Q = (x, y, z) => V3(x, y, z - 1490);
-  const K = Q(0, 10, 1615); kugel(122, PMAT.haut, K, [.93, 1, 1.08], H, 40);
-  for (const sx of [-1, 1]) { kugel(34, PMAT.haut, Q(sx * 112, 0, 1615), [.45, .8, 1.15], H);
-    kugel(26, PMAT.augW, Q(sx * 42, 110, 1640), [1, .6, 1.12], H); kugel(15, PMAT.iris, Q(sx * 42, 124, 1643), null, H); kugel(7.5, PMAT.pupille, Q(sx * 42, 136, 1646), null, H);
-    glied(Q(sx * 20, 122, 1674), Q(sx * 66, 116, 1684), 10, PMAT.braue, H); }
-  kugel(27, PMAT.haut, Q(0, 132, 1606), [.85, 1, 1.12], H);
-  add(new THREE.SphereGeometry(124, 40, 20, Math.PI * .12, Math.PI * .76, Math.PI * .04, Math.PI * .27), PMAT.bart, K, [.93, 1, 1.08], H).rotation.x = -Math.PI / 2;
-  glied(Q(-38, 120, 1578), Q(38, 120, 1578), 11, PMAT.bart, H); glied(Q(-24, 125, 1562), Q(24, 125, 1562), 6, PMAT.mund, H);
-  add(new THREE.SphereGeometry(132, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), PMAT.helm, Q(0, 8, 1688), [.97, 1.08, .88], H).rotation.x = Math.PI / 2;
-  add(new THREE.TorusGeometry(132, 9, 10, 48), PMAT.helm, Q(0, 10, 1688), [.98, 1.1, 1], H);
-  add(new THREE.CylinderGeometry(92, 92, 10, 28, 1, false, -Math.PI / 2, Math.PI), PMAT.helm, Q(0, 132, 1684), [1, 1, .7], H).rotation.x = Math.PI / 2;
-  glied(Q(0, -120, 1700), Q(0, 110, 1810), 12, PMAT.helm, H);
-  const hand = (p, d) => { kugel(46, PMAT.haut, p, [1, .9, 1.1]); kugel(18, PMAT.haut, p.clone().add(d)); };
-  return { P, add, glied, kugel, hand }; }
-function vorarbeiter(yMin, zG) { const G = groups.person.g; while (G.children.length) G.children.pop().traverse(o => o.geometry?.dispose());
-  const px = 2600, py = Math.max(-2600, yMin);                                           // Rasterecke vorn rechts (Raster 6 x 6 m), nicht im Gleis
-  const g = new THREE.Group(); g.position.set(px, py, zG); g.rotation.z = Math.atan2(px, -py); G.add(g);   // lokal: Blick +y → zum Mast
-  const { P, glied, hand } = figurKoerper(g, .42);
-  // Arme: links zeigt schräg nach oben zum Mast, rechts hängt locker
-  const sL = P(-225, 0, 1405), eL = P(-265, 150, 1640), hL = P(-290, 300, 1900); glied(sL, eL, 54, PMAT.hemd); glied(eL, hL, 47, PMAT.hemd); hand(hL, V3(15, 40, 30));
-  const sR = P(225, 0, 1405), eR = P(262, 20, 1135), hR = P(270, 45, 880); glied(sR, eR, 54, PMAT.hemd); glied(eR, hR, 47, PMAT.hemd); hand(hR, V3(-25, 25, 10));
-  VA2 = { px: -1000, py: Math.max(-1400, yMin), zG }; laserMann(); }   // vorn links: nicht im Blick der Kamera (Mastfuß, Befestigung kommen von vorn rechts)
-// ---- Zweite Version (Nutzer 2026-12-11): Vorarbeiter dichter am Mast (gut 1,5 m), hält ein Lasermessgerät mit beiden Händen und lasert zum
-// unteren Winkel am Mast (unterste Befestigung; ohne Befestigung auf die Mastfront in ca. 5 m). Folgt der Befestigung, wenn sie verschoben wird.
-let VA2 = null, laserT = 0;
-const LMAT = { geraet: PM(0xffc20e, .45), front: PM(0x1d1f22, .4), linse: PM(0x8a1010, .2), strahl: new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: .85 }) };
-function laserSpaeter() { if (!laserT) laserT = requestAnimationFrame(() => { laserT = 0; laserMann(); }); }
-function laserZiel(von) { const b = new THREE.Box3(); let best = null;
-  groups.bef.g.updateMatrixWorld(true);
-  groups.bef.g.traverse(o => { if (!o.isMesh) return; b.setFromObject(o); if (b.isEmpty()) return; const d = b.getSize(V3());
-    if (Math.max(d.x, d.y, d.z) < 100) return;                                            // Schrauben/Muttern überspringen, Winkel/Blech anpeilen
-    if (!best || b.min.z < best.min.z - 1) best = b.clone(); });
-  if (best) return best.clampPoint(von, V3());
-  b.setFromObject((groups.stiel || groups.eck).g); if (b.isEmpty()) return null;
-  return V3(0, b.min.y, Math.min(b.max.z - 500, b.min.z + 5000)); }
-function laserMann() { const G = groups.person2.g; while (G.children.length) G.children.pop().traverse(o => o.geometry?.dispose()); if (!VA2) return;
-  const { px, py, zG } = VA2, z0 = 1440, vorn = 330;                                       // Gerät vor dem Gesicht, 1,44 m über Gelände
-  let T = laserZiel(V3(px, py, zG + z0)) || V3(0, 0, zG + 5000);
-  const dx = T.x - px, dy = T.y - py, hz = Math.hypot(dx, dy) || 1;
-  const g = new THREE.Group(); g.position.set(px, py, zG); g.rotation.z = Math.atan2(-dx, dy); G.add(g);   // lokal +y → Blick zum Ziel
-  const phi = Math.atan2(T.z - zG - z0, Math.max(200, hz - vorn));                           // Neigung des Geräts
-  const { P, add, glied, kugel, hand } = figurKoerper(g, Math.max(-.1, Math.min(.6, phi * .8)));
-  const c = Math.cos(phi), s = Math.sin(phi), R = (x, y, z) => P(x, vorn + y * c - z * s, z0 + y * s + z * c);   // Gerätekoordinaten → Figur
-  // Lasermessgerät (Handgerät ca. 55 x 125 x 30 mm, gelb, Front schwarz mit Linse)
-  const dev = add(new THREE.BoxGeometry(56, 125, 30), LMAT.geraet, R(0, 0, 0)); dev.rotation.x = phi;
-  const fr = add(new THREE.BoxGeometry(50, 6, 26), LMAT.front, R(0, 64, 0)); fr.rotation.x = phi;
-  const li = add(new THREE.CylinderGeometry(7, 7, 4, 16), LMAT.linse, R(12, 68, 0)); li.rotation.x = phi;
-  const dsp = add(new THREE.BoxGeometry(40, 45, 3), LMAT.front, R(0, -20, 16)); dsp.rotation.x = phi;
-  // beide Hände am Gerät, Ellbogen nach unten außen
-  for (const sx of [-1, 1]) { const sh = P(sx * 225, 0, 1405), hd = R(sx * 52, -15, -8), el = P(sx * 250, (vorn - 40) * .45, Math.min(sh.z, hd.z) - 170);
-    glied(sh, el, 54, PMAT.hemd); glied(el, hd, 47, PMAT.hemd); kugel(44, PMAT.haut, hd, [1, .95, 1.05]); kugel(18, PMAT.haut, R(sx * 22, -5, 18)); }
-  // Laserstrahl von der Linse bis zum Ziel, roter Punkt am Ziel (Weltkoordinaten)
-  const a = R(12, 70, 0).applyMatrix4(g.matrixWorld.copy(new THREE.Matrix4().compose(g.position, g.quaternion, g.scale))), d = T.clone().sub(a), L = d.length();
-  if (L > 50) { const st = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, L, 8), LMAT.strahl); st.position.copy(a.clone().add(T).multiplyScalar(.5));
-    st.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); G.add(st);
-    const pk = new THREE.Mesh(new THREE.SphereGeometry(14, 16, 12), LMAT.strahl); pk.position.copy(T); G.add(pk); } }
 const KLM_ = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, metalness: .35, roughness: .5, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1 });
 const MAT_KL_OK = groups.klaue.mat, MAT_KL_BAD = KLM_(0xd0342c), MAT_KL_OPT = KLM_(0xe08a1e), MAT_KL_OPTOK = KLM_(0x2f7fc4), MAT_KL_OFF = KLM_(0x9aa4ae, .22);
 // Schrauben, Muttern und Gewindestangen in Edelstahl-Optik (Nutzer 2026-12-09)
@@ -56251,16 +56163,6 @@ function fdProfil(p, up) { if (!FD_GEO) { const B = (a0, a1, n = 12) => Array.fr
   const m = new THREE.Mesh(FD_GEO, MAT_FD ||= new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: .6, roughness: .35 }));
   m.matrixAutoUpdate = false; m.matrix.copy(basis(x, y, zW)).setPosition(V3(0, p.y, p.z)); groups.draht.g.add(m); }
 var MAT_FD;
-function auslInfo() { const el = document.getElementById('auslInfo'); if (!el) return; if (!AUSLR.length) { el.hidden = true; return; } el.hidden = false; const f = (v, n = 3) => v == null ? '–' : v.toFixed(n).replace('.', ',');
-  el.innerHTML = '<b>Ausleger nach Ausleger-Berechnung</b> (Testanzeige, SH-Neigung 14,77 %, Stützrohr 40 mm/m, Gerade)<table>' + AUSLR.map(({ a, r, phi, sd }, i) => {
-    const R = k => r.rohre.find(x => x.key === k); return `<tr><td colspan="2"><b>${i + 1}. ${r.zeichnung}</b> · ${({ an: 'angelenkt', um: 'umgelenkt', hz: 'hochgezogen' })[r.art]} · b ${f(a.BF, 2)} · FH ${f(r.FHh ?? a.FH, 2)} · SH ${f(r.SH_ist, 2)}${sd ? ` · Gelenkbock ${sd > 0 ? '+' : '−'}600, Spitze 750 von Mastmitte (geschwenkt ${f(Math.abs(phi) * 180 / Math.PI, 1)}°)` : ' · mittig zum Mast'}</td></tr>` +
-      ['ALR', 'SPR', 'STR', 'SH', 'WH', 'RH'].map(R).filter(Boolean).map(x => `<tr><td>${x.name}${x.d ? ' Ø' + x.d : ''}</td><td class="n">${f(x.schnitt)} m${x.akp != null ? ' · AKP ' + f(x.akp) : ''}</td></tr>`).join('') +
-      (r.STR3D ? `<tr><td>Stützrohr im 3D (Rohranschlag Hakenkloben, Kette zur Ösenschelle)</td><td class="n">${f(r.STR3D.L / 1000)} m${R('STR') ? ` · ${(r.STR3D.L / 1000 - R('STR').schnitt) >= 0 ? '+' : '−'}${Math.abs(r.STR3D.L - R('STR').schnitt * 1000).toFixed(0)} mm zum Schnitt` : ''}</td></tr>` : '') +
-      (r.SH3D ? `<tr><td>Seitenhalter 05.96.28-2 L ${r.SH3D.L} (Regel b, ohne Y-Seil${r.SH3D.LR !== r.SH3D.L ? ` – Rechnung ${r.SH3D.LR}` : ''}) im 3D auf dem Fahrdraht: Abzughalter gegenüber Rechnung (AKP Seitenhalter, abgeglichen mit 05.95.23)</td><td class="n">${r.SH3D.ok ? `${Math.abs(r.SH3D.sAbz) < 0.5 ? '±0' : (r.SH3D.sAbz > 0 ? '+' : '−') + Math.abs(r.SH3D.sAbz).toFixed(0)} mm ${Math.abs(r.SH3D.sAbz) < 0.5 ? '' : r.SH3D.sAbz > 0 ? 'zum Fahrdraht' : 'zum Mast'} auf dem Stützrohr` : `nicht erreichbar, fehlen ${Math.abs(r.SH3D.dL).toFixed(0)} mm`}</td></tr>` : '') +
-      (r.WS3D ? `<tr><td>Windsicherung 05.98.25/a (${f(r.WS3D.L)} m) mit Ösenschelle 05.96.24-1/${r.WS3D.dS === 55 ? 'b' : 'a'} im 3D: Ösenschelle gegenüber Rechnung (AKP Windsicherung)</td><td class="n">${r.WS3D.ok ? `${Math.abs(r.WS3D.sW) < 0.5 ? '±0' : (r.WS3D.sW > 0 ? '+' : '−') + Math.abs(r.WS3D.sW).toFixed(0)} mm ${Math.abs(r.WS3D.sW) < 0.5 ? '' : r.WS3D.sW > 0 ? 'zum Fahrdraht' : 'zum Mast'} · waagrecht ${r.WS3D.dh.toFixed(0)} mm (Blatt 500…650) · Öse ${r.WS3D.oR}` : 'Länge reicht nicht'}</td></tr>` : '') +
-      (r.KH3D ? `<tr><td>Klemmenhalter 05.96.60/a im 3D: Fahrdraht in der Klemme</td><td class="n">FD-Höhe ${r.KH3D.dFD >= 0 ? '+' : '−'}${Math.abs(r.KH3D.dFD).toFixed(0)} mm zur Rechnung (Klemme 76 statt 70 unter Rohrachse)</td></tr>` : '') +
-      (r.RH3D ? `<tr><td>Hänger 07.42.55 f im 3D (Kausche innen, Haken Drehklemme → Hakenschelle Ø${r.RH3D.dS})</td><td class="n">${f(r.RH3D.L / 1000)} m · Hakenmaul ${f(r.RH3D.D / 1000)}</td></tr>` : ''); }).join('') + '</table>' +
-    AUSLR.flatMap(({ r }) => r.msg.filter(m => m[0] !== 'info')).map(m => `<p class="note">⚠ ${m[1]}</p>`).join(''); }
 // Schalter „Maße“ im Bild (mit der Ebene „Maße Ausleger“ in der Ebenenliste gekoppelt: #lay input[data-l=mass] bzw. #ly_mass)
 function massKnopf() { const mb = document.createElement('button'); mb.type = 'button'; mb.id = 'massBtn'; view.appendChild(mb);
   const sync = () => { const on = groups.mass.g.visible; mb.textContent = on ? '📏 Maße aus' : '📏 Maße ein'; mb.classList.toggle('on', on); mb.hidden = !AUSLR.length || !groups.ausl.g.visible;
@@ -56460,7 +56362,7 @@ function drawAnbau() {
     hex('anker', A.s, P(M.Z0 + A.kH + A.wH), P(M.Z0 + A.kH + A.wH + A.m));
     hex('anker', A.s, P(zb + 5), P(zb + 5 + A.m)); quader('anker', p.x - A.aA / 2, p.x + A.aA / 2, p.y - A.aA / 2, p.y + A.aA / 2, zb + 5 + A.m, zb + 21 + A.m);
     hex('anker', A.s, P(zb + 21 + A.m), P(zb + 21 + 2 * A.m)); }
-  grid.position.z = zG; drawGleise(zG); vorarbeiter(GLEISE.length ? -(M.aM / 2 + (GLEISE[0].d > 0 ? GLEISE[0].d * 1000 : 3000)) + 1750 : -9e9, zG);
+  grid.position.z = zG; drawGleise(zG);
   // --- Maststoß 04.10.12: je Eckstiel 2 Außenlaschen (l6 x Eo x t), je Laschenhälfte und Schenkel n Schrauben M20 x 60 mit Scheibe und Mutter
   //     (Teilung l4, ab 50 vom Stoß, Lochreihen 50 / W1 im Wechsel, die erste am Stoß in Reihe 50); Knotenbleche Bl 10 (250 hoch) an der Schenkelspitze
   M.stoss.forEach((zs, i) => { const ewO = M.SEC[i + 1].ew, Eo = PRF(ewO), Eu = PRF(M.SEC[i].ew), [l4, l6, W1, tl, n] = STO[ewO] || STO['120x12'];
@@ -56593,7 +56495,6 @@ function boltInfo(typ, k) { const ea = M.ewAt(k.edge.z).a, c9 = t => ({ hd: ea +
   if (typ === 'mga18' || typ === 'mga25') return k.opt ? { hd: 'nut' } : { hd: ea + (typ === 'mga18' ? 12 : 16) };
   return { hd: ea + 12 }; }
 function drawBef(typ, z, bad, set = 0, rot = false) {
-  laserSpaeter();
   if (!set && !rot) { clear('bef'); clear('klaue'); }
   const nb0 = groups.bef.g.children.length, nk0 = groups.klaue.g.children.length, kt = typ;
   befParts(typ, z);
@@ -56795,7 +56696,7 @@ function update(cam) {
   $('bw').innerHTML = z >= M.ZH ? 'Mastkopf <b>350 x 350</b> mm' : `Breite am Mast: <b>${Math.round(M.spanA(z))}</b> x <b>${Math.round(M.spanB(z))}</b> mm (a ⊥ / b ∥ Gleis)`;
   $('sumTxt').textContent = `${S.sp} · ${fm(S.h, 1)} m · ${S.ew} · ${TN(S.typ)}`;
   const sp = `sp=${S.sp}&h=${S.h}&e=${S.ew}&t=${S.typ}&z=${fm(zOf(0) / 1000)}` + (S.multi ? '&b=' + bStr() + '&a=' + (sets[S.act].ext || '') : sets.length > 1 ? `&z2=${fm(zOf(1) / 1000)}` : ''); try { history.replaceState(null, '', '?' + sp + (FAG ? '&fg=1' : '') + (SX < 0 ? '&sl=1' : '') + (RB ? '&rb=1' : '') + (MNR ? '&m=' + encodeURIComponent(MNR) : '') + (qs.get('g') ? '&g=' + encodeURIComponent(qs.get('g')) : '') + (GS ? '&gs=' + GS : '') + (qs.get('aus') ? '&aus=' + encodeURIComponent(qs.get('aus')) : '') + (SO != null ? `&so=${SO}` + (SO0 != null ? `&so0=${SO0}` : '') : '')); } catch (e) {}
-  drawAusl(); auslInfo();
+  drawAusl();
   if (POP.j >= 0) popShow();
   if (cam) focus(); }
 const bStr = () => MULTI.map((c, j) => c.typ === 'rspTS' ? null : c.typ === 'rspFD' ? `rsp~${zOf(j) / 1000}~${c.ext}~${zOf(j + 1) / 1000}~${MULTI[j + 1].ext}` : `${c.typ}~${zOf(j) / 1000}~${c.ext}`).filter(Boolean).join(',');
@@ -56886,8 +56787,8 @@ soShow();
 $('st').addEventListener('click', e => { const b = e.target.closest('[data-gz]'); if (!b) return; const j = +b.dataset.gj, c = SETS()[j]; if (!c) return; S[c.key] = +b.dataset.gz / 1000; S.act = j; update(false); });
 $('zp').onclick = () => { S[AK()] += 0.005; update(false); }; $('zm').onclick = () => { S[AK()] -= 0.005; update(false); };
 $('foc').onclick = () => { FOC = 0; focus(); }; $('fl').onclick = () => { FOC = 1; focus(); }; $('fr').onclick = () => { FOC = 2; focus(); };
-// Voreinstellung aus (Nutzer 2026-12-12): berechnete Ausleger mit Fahrdraht/Tragseil und Maßen sowie beide Vorarbeiter – über die Ebenen einschaltbar
-const AUS_START = new Set(['sperr', 'ausl', 'draht', 'mass', 'person', 'person2']);
+// Voreinstellung aus (Nutzer 2026-12-12): berechnete Ausleger mit Fahrdraht/Tragseil und Maßen sowie über die Ebenen einschaltbar (Vorarbeiter am 2026-12-13 entfernt)
+const AUS_START = new Set(['sperr', 'ausl', 'draht', 'mass']);
 const layersEl = $('layers');
 for (const [k, label, c] of LAYERS) { layersEl.insertAdjacentHTML('beforeend', `<label class="chk"><input type="checkbox" id="ly_${k}"${AUS_START.has(k) ? '' : ' checked'}><span class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></span>${label}</label>`);
   $('ly_' + k).onchange = e => { groups[k].g.visible = e.target.checked; if (k === 'sperr') spTxt(); }; }
