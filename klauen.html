@@ -56965,17 +56965,27 @@ function drawMGA() { clear('mga'); clear('mgas'); if (!MG || !M) return;
   member('mga', Lshape(100, 10), V3(-185, yE + 120, zt), mY, Z, X.clone().multiplyScalar(370));
   const ose = []; for (const s of [-1, 1]) { blech('mga', [[0, 0], [110, 0], [110, 95], [95, 110], [15, 110], [0, 95]], V3(s * 177.5, yE, zt + 10), Y, Z, X, 15, [[55, 82, 20]]);
     ose.push(V3(s * 177.5 + 7.5, yE + 55, zt + 10 + 82)); }   // Lochmitte (Lasche 15 dick ab x = ±177,5)
-  // Hängesäule 04.58.04 b1: Kopfplatte Bl 18x220x570 unter dem Träger, Winkel L 100x12 lg 220 oben, Schrauben M20 (a 500 / b 165), Rohr 140, 4 Steifen Fl 130x8 lg 300 (45°)
-  const H = HST[140], yS = yE + 500, zp = z - h, LH = MG.LH || 2950;
-  quader('mga', -H.pl[1] / 2, H.pl[1] / 2, yS - H.pl[2] / 2, yS + H.pl[2] / 2, zp - H.pl[0], zp);
-  for (const sy of [-1, 1]) { member('mga', Lshape(100, 12), V3(-110, yS + sy * (H.a / 2 + 47), zt), V3(0, -sy, 0), Z, X.clone().multiplyScalar(220));
-    for (const sx of [-1, 1]) { cyl('mga', 10, V3(sx * H.b / 2, yS + sy * H.a / 2, zp - H.pl[0] - 20), V3(sx * H.b / 2, yS + sy * H.a / 2, zp - H.pl[0] - 20 + H.sl), 12, MAT_INOX);
-      hex('mga', 30, V3(sx * H.b / 2, yS + sy * H.a / 2, zp - H.pl[0] - 33), V3(sx * H.b / 2, yS + sy * H.a / 2, zp - H.pl[0] - 20), MAT_INOX);
-      hex('mga', 30, V3(sx * H.b / 2, yS + sy * H.a / 2, zt + 12), V3(sx * H.b / 2, yS + sy * H.a / 2, zt + 28), MAT_INOX); } }
-  const zu = zp - LH; member('mga', hohl(140, H.t), V3(0, yS, zp - H.pl[0]), X, Y, V3(0, 0, zu - (zp - H.pl[0])));
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const d = V3(dx, dy, 0), n = V3(-dy, dx, 0), z0 = zp - H.pl[0];
-    const pA = V3(0, yS, z0).addScaledVector(d, 70 + 205), pB = V3(0, yS, z0 - 205).addScaledVector(d, 70), u = pB.clone().sub(pA).normalize(), w = u.clone().cross(n).normalize(), ll = Math.min(300, pA.distanceTo(pB));
-    member('mga', shapeFrom([[0, -65], [ll, -65], [ll, 65], [0, 65]]), pA.clone().addScaledVector(w, -4), u, n, w.multiplyScalar(8)); }
+  // Hängesäule 04.58.04 Bauart b1 (HS 140 / MGA 140: a 500, b 165+1, c 140), Achse 500 vor dem Trägerende (≥ 500, 04.58.01 Bl. 1):
+  // Kopfplatte Bl 18x220x570 (8) längs unter dem Träger, Ø22 an den Ecken (a 500 / b 165, 35 bzw. 27,5 vom Rand), Ø50 mittig;
+  // 2 Vk 10 lg c (15) quer auf der Platte als Auflage des Trägers (18 innen von den Schrauben); 2 Winkel L 100x12 lg 220 (24) quer oben
+  // auf dem Träger, waagerechter Schenkel nach außen über den Schrauben (Loch 50 von der Kante), senkrechter Schenkel innen;
+  // 4 SK-Schrauben M20x210 (18) A2-70 mit Scheiben + Muttern an den Rohrseiten vorbei; Rohr Hohlp. 140x140x5,6 (2) unter der Platte,
+  // Länge L ab Plattenoberkante; 4 Steifen Fl 130x8 lg 300 (14) unter 45° längs zum Träger von den Plattenenden zum Rohr, je Seite 2
+  // bündig mit den Rohrseiten; Bd 5x5 lg 30 (16) 10 über dem Rohrende
+  const H = HST[140], yS = yE + 500, zb = z - h - 10, zo = zb, zu = zo - H.pl[0], LH = MG.LH || 2950, zt2 = z + h;
+  quader('mga', -H.pl[1] / 2, H.pl[1] / 2, yS - H.pl[2] / 2, yS + H.pl[2] / 2, zu, zo);
+  for (const sy of [-1, 1]) {
+    quader('mga', -H.c / 2, H.c / 2, yS + sy * 232 - 5, yS + sy * 232 + 5, zo, zo + 10);                                  // Vk 10
+    member('mga', Lshape(100, 12), V3(-110, yS + sy * 200, zt2), V3(0, sy, 0), Z, X.clone().multiplyScalar(220));          // L 100x12 lg 220
+    for (const sx of [-1, 1]) { const x = sx * H.b / 2, y = yS + sy * H.a / 2, zk = zu - 4 - 13, zn = zt2 + 12 + 4;
+      cyl('mga', 10, V3(x, y, zk), V3(x, y, zk + 13 + 4 + 18 + 10 + 140 + 12 + 4 + 16 + 4), 12, MAT_INOX);
+      hex('mga', 30, V3(x, y, zk), V3(x, y, zk + 13), MAT_INOX); hex('mga', 30, V3(x, y, zn), V3(x, y, zn + 16), MAT_INOX);
+      cyl('mga', 18.5, V3(x, y, zu - 4), V3(x, y, zu), 16, MAT_INOX); cyl('mga', 18.5, V3(x, y, zt2 + 12), V3(x, y, zn), 16, MAT_INOX); } }
+  const zR = zo - LH; member('mga', hohl(140, H.t), V3(0, yS, zu), X, Y, V3(0, 0, zR - zu));
+  const k = 285 - 70, w = 130 * Math.SQRT2;                                                                               // Steifen (45°)
+  for (const sy of [-1, 1]) for (const sx of [-1, 1])
+    member('mga', shapeFrom([[0, 0], [w, 0], [k, -(k - w)], [k, -k]]), V3(sx * 66 - 4, yS + sy * 285, zu), V3(0, -sy, 0), Z, V3(8, 0, 0));
+  quader('mga', -75, -70, yS - 15, yS + 15, zR + 10, zR + 15);                                              // Bd 5x5 lg 30
   // Seile 70/19 Bz II (2 Stück) von den Laschen zum Mastkopf: Keilendklemme 20.02.07 + Zugstange M22x350 mit Druckstück 04.61.10/Auflage 04.61.11 (vereinfacht)
   // Seilanschluss im Mastkopf 04.55.07 (vorderes Kopfblech zum Gleis): Zugstangen M22 durch die beiden Ø45 (±50, 150 unter OK).
   // Innen Mastkopfwinkel L 80x8 lg 300 (Ø22 bei ±125 auf 38 über der Kante → angeschraubt an die Ø22 der mittleren Lochreihe,
