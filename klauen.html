@@ -56091,7 +56091,11 @@ function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = r.WS3D =
   let isoSTR = null;
   if (g.versetzt && teilGeo('iso12')) {                                           // 30.04.01 / 30.02.01: Isolator 13.07.12-4 im Stützrohr (Pos. 68)
     const x2 = xFl(P), uX = usW.dot(xFl.h), xC = r.ISO3D?.xC ?? null;                       // Iso-Mitte in der Flucht der Isolatoren im Ausleger- und Spitzenrohr
-    const isoBau = sS => { const A = S1n.clone().addScaledVector(usW, -sS);
+    // Ebs 30.02.01 Bl. 1 (Nutzer 2026-12-13): Abstand Auslegerrohr (Oberfläche Ø70) – U-Klemmstück des Stützrohr-Isolators ≥ 150, nie unterschreiten
+    const Ew = P(g.E), dALR = X => { const v = X.clone().sub(Ew); return v.addScaledVector(uW, -v.dot(uW)).length() - 35; };
+    let sMin = 0; if (xC == null) { while (sMin < 3000 && dALR(S1n.clone().addScaledVector(usW, 60 - sMin)) < 150) sMin += 5; }   // U-Klemmstück ragt 60 über den Rohranfang A; sonst Isolator zum Seitenhalter
+    const isoBau = sS0 => { const sS = Math.max(sS0, sMin), A = S1n.clone().addScaledVector(usW, -sS);
+      if (r.ISO3D) r.ISO3D.dALR = Math.round(dALR(A.clone().addScaledVector(usW, 60)));
       if (r.ISO3D) r.ISO3D.sSTR = sS / 1000;
       const A2 = isoRohr(A, usW.clone().negate(), nsW, dS, 'iso12', 440);
       if (A2) { rohr(dS / 2, S1n, A, 18); rohr(dS / 2, A2, P(g.S0), 18); r.STR3D.rohr = true; r.STR3D.iso = A; } };
