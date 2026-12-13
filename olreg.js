@@ -512,6 +512,10 @@ const gleisLage = (m, t) => { if (!B?.gleislage) return null; const gl = glKey(t
     n = (m.stp || []).filter(x => /30\.0[125]\.0\d/.test(x.ausleger || '') && glKey(x) === gl).length, ger = !r || r > 4000;
   const sg = g.seite === 'innen' ? 1 : g.seite === 'aussen' ? -1 : 0;  // Rechenkern: UEH/R + = Mast bogeninnen
   return { gl, u, r, n, ger, seite: g.seite || '', mitte: n < 2 && !u && ger, UEH: sg * u, R: ger ? 0 : sg * r }; };
+// Bauarten nur für Re 160 S-Bahn, für Neubau ungültig (Nutzer 2026-12-13, N89-12: Ausleger 30.04.01 mit 07.42.38) – am Stützpunkt und in der Mastliste rot kennzeichnen
+const NEU_UNG = /30\.04\.01|07\.42\.38/;
+const neuUng = s => NEU_UNG.test(s?.ausleger || '') ? '<div class="rhint rneuno">⚠ Bauart 30.04.01 / 07.42.38: nur Re 160 S-Bahn – für Neubau ungültig</div>' : '';
+const neuTag = m => (m?.stp || []).some(s => NEU_UNG.test(s.ausleger || '')) ? '<span class="rneutag" title="Bauart 30.04.01 / 07.42.38: nur Re 160 S-Bahn – für Neubau ungültig">30.04.01 ungültig</span>' : '';
 const glTxt = (m, t) => { const g = gleisLage(m, t); if (!g) return ''; return `<div class="rhint">${g.gl ? (g.gl === 'Wvb' ? 'Weichenverbindung' : 'Gl. ' + h(g.gl)) + ' · ' : ''}${!g.r ? (g.u ? 'Bogen' : 'Gerade') : g.ger ? 'r = ' + g.r + ' m (wie Gerade)' : 'Bogen r = ' + g.r + ' m'} · u = ${g.u} mm${g.seite ? ' · Mast bogen' + (g.seite === 'innen' ? 'innen' : 'außen') : ''} → <b>TS ${g.mitte ? 'über Gleismitte (±0)' : 'über FD'}</b>${!g.mitte && !g.u && g.ger ? ' (' + g.n + ' Ausleger)' : ''}</div>`; };
 // Mastneigung aus Ausrichten (Nutzer 2026-12-13): w = [vorne, hinten, links, rechts] = Soll-Abstand der Eckstiele zur Lotrechten in mm/m
 // (nach innen +), also Verjüngung ± Neigung. Winkelmast: quer = (vorne − hinten)/2 (+ nach hinten), längs = (links − rechts)/2
@@ -671,7 +675,7 @@ function beRow(m) { const A = B.bestueckung, two = (a, b) => [a, b].filter(v => 
     const lp = B.lageplan?.[m.id] || B.querprofil?.[m.id], c = klMast(m), kv = (v, sd, key, w0) => S.kl?.[m.id]?.[key] == null ? klVal(m, c, v, sd, key)
       : `<button type="button" class="rklb${klBadK(m, c, v, sd, key) ? '' : ' rkorv'}" ${klAt(m, v, sd, key)} title="korrigiert – Bestückliste ${mtF(w0)} m, antippen">${mtF(v)}</button>${korS(v, w0)}<button type="button" class="rklr" data-klr="${h(m.id)}|${key}" title="Wert aus der Bestückliste wiederherstellen">↺${mtF(w0)}</button>`;
     const kol = !c ? fmProf(m) && fmKoll(m) : ([a.ab[0], a.ab[1]].some(v => klBad(c, v, ausSd(m))) || a.rsp.some(v => klBad(c, v, rspSd(m))) || mastHs(m).some(x => x[2] === 'f' && klBad(c, x[1], 'f')) || klBad(c, a.mga, mgaSd(m)) || befKoll(m).size > 0);
-    o += `<tr class="${ok ? 'rardone' : ''}" data-bem="${h(m.id)}"><td class="rarm${kol ? ' rklm' : ''}">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${mNr2(m.id)}</button>` : `<b>${mNr2(m.id)}</b>`}${fm3dBtn(m)}${aus3dTag(m)}</td><td>${[0, 1].filter(i => a.ab[i] != null).map(i => kv(a.ab[i], ausSd(m), 'ab' + i, a0.ab[i])).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soCell(m, a)}</td>
+    o += `<tr class="${ok ? 'rardone' : ''}" data-bem="${h(m.id)}"><td class="rarm${kol ? ' rklm' : ''}">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${mNr2(m.id)}</button>` : `<b>${mNr2(m.id)}</b>`}${fm3dBtn(m)}${aus3dTag(m)}${neuTag(m)}</td><td>${[0, 1].filter(i => a.ab[i] != null).map(i => kv(a.ab[i], ausSd(m), 'ab' + i, a0.ab[i])).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soCell(m, a)}</td>
       <td>${a.rsp.map((v, i) => kv(v, rspSd(m), 'rsp' + i, a0.rsp[i])).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a0.fa.map((v, i) => faCell(m, c, v, i, kv)).join('<br>')}</td><td>${kv(a.mga, mgaSd(m), 'mga', a0.mga)}${ankerHtml(m, a)}</td>
       <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; return o; }
 const mbCard = () => `<div class="rcard rmb" id="rMb"${MB.open ? '' : ' hidden'}><div class="rmbh"><button type="button" class="rmbback" data-mbback="1">← Zurück zur Karte</button><b>Mastbreite · Klaue</b></div><div class="rpad" id="rMbB">${B?.bestueckung ? mbBody() : ''}</div></div>`;
@@ -726,7 +730,7 @@ function stpHtml(m) { const id = m.id, c = cfg(); let x = `<div class="rstamm">
   m.stp.forEach((s, i) => { if (hid.includes(i)) return;
     const key = id + '#' + i, r = S.m[key] || {}, so = soll(key, m, s), bs = base(m, s), L = Lof(key, r), k = kwBy(kwOf(key)), aus = (s.ausleger.match(/30\.0[125]\.0\d/) || [''])[0];
     x += `<div class="rstp" data-key="${key}"><h4>${stpLbl(s, i)} ${ebsTag(s.sys.startsWith('30.') ? s.sys : '', 'Ebs ' + h(s.sys) + ' · Bauart ' + h(s.bauart))}${ebsTag(aus, 'Ausleger ' + h(s.ausleger))}${/\+ 30\.05\.01/.test(s.ausleger) ? ebsTag('30.05.01', '30.05.01') : ''}<span class="rtag">MVK ${f2(m.mvk[Math.min(i, m.mvk.length - 1)])} m</span></h4>
-      ${s.sl ? `<div class="rhint">b-Maß lt. Lageplan: <b>${slTxt(s.sl[0])}</b>${s.sl[3] ? ' ' + h(s.sl[3]) : ''}</div>` : '<div class="rhint">b-Maß: Vorbelegung aus Bauart</div>'}${glTxt(m, s)}
+      ${s.sl ? `<div class="rhint">b-Maß lt. Lageplan: <b>${slTxt(s.sl[0])}</b>${s.sl[3] ? ' ' + h(s.sl[3]) : ''}</div>` : '<div class="rhint">b-Maß: Vorbelegung aus Bauart</div>'}${glTxt(m, s)}${neuUng(s)}
       <div class="rgrid">
         <div class="rf">Kettenwerk<b>${k ? 'KW ' + k.nr + ' – ' + h(k.name) : '–'}</b><span class="rhint">lt. KW-Tabelle + Lageplan${(B.kwPruefen || []).includes(id) ? ' – ⚠ prüfen' : ''}</span></div>
         ${fld('fh', 'FH [m]', r, so.fh, 'sFH', c.tolFH, bs.fh)}
