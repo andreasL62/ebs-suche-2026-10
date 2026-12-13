@@ -55978,7 +55978,7 @@ function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = r.WS3D =
       const A2 = isoRohr(A, usW.clone().negate(), nsW, dS, 'iso12', 440);
       if (A2) { rohr(dS / 2, S1n, A, 18); rohr(dS / 2, A2, P(g.S0), 18); r.STR3D.rohr = true; r.STR3D.iso = A; } };
     if (xC != null && Math.abs(uX) > 1e-6) isoBau(Math.max(60, (x2(S1n) - xC) / uX - 270));
-    else if (!g.hochgezogen && g.clampSH && g.FD) isoSTR = isoBau;               // 30.02.01: Lage erst mit dem Abzughalter (unten)
+    else if (r.art === 'an' && !g.hochgezogen && g.clampSH && g.FD) isoSTR = isoBau;   // 30.02.01 angelenkt: Lage erst mit dem Abzughalter (unten); umgelenkt Richtwert (Nutzer 2026-12-13)
     else isoBau((r.rohre.find(x => x.key === 'STR')?.schnitt || 0.15) * 1000); }
   if (g.hochgezogen) {                                                            // Klemmenhalter für FD 05.96.60/a über dem Fahrdraht
     // Klemme 05.95.06-5 b: Fahrdraht quer zum Rohr (längs Gleis), Schrauben längs Rohr – wie Blatt 05.96.60; Backen in den Rillen
