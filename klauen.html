@@ -57151,7 +57151,7 @@ $('h').onchange = e => { S.h = +e.target.value; ewFix(); fillSel(); rebuild(); }
 $('ew').onchange = e => { S.ew = e.target.value; rebuild(); };
 $('typ').onchange = e => { S.typ = e.target.value; S.multi = false; OMIT.clear(); S.act = 0; if (S.typ === 'rsp') S.z2 = S.z + 0.7; if (S.typ === 'fa') { S.z2 = S.z + 0.219; S.z -= 0.219; } rebuild(); };
 // Befestigung über die Knöpfe gewählt: Kamera auf die erste Klaue mit Kollision, sonst auf die ganze Befestigung (Nutzer 2026-12-09)
-function focusAct() { const c = SETS()[S.act], z = zOf(S.act), ks = klauenAt(c.typ, z), i = hits(c.typ, z).indexOf(true);
+function focusAct() { if (window.__blickH?.(window.__kl, zOf(S.act))) return; const c = SETS()[S.act], z = zOf(S.act), ks = klauenAt(c.typ, z), i = hits(c.typ, z).indexOf(true);
   if (i >= 0) { const k = ks[i], p = k.edge.clone(), out = k.u.clone().negate(), f = innerWidth < innerHeight || innerWidth <= 820 ? 3 : 2.3;   // etwas weiter weg: Winkel, Klaue und Diagonalen im Überblick (Nutzer 2026-12-10)
     controls.target.copy(p); camera.position.copy(p.clone().addScaledVector(out, 420 * f).addScaledVector(k.v, 260 * f).add(V3(0, 0, 160 * f))); }
   else { const p = ks.reduce((m, k) => m.add(k.edge), V3(0, 0, 0)).multiplyScalar(1 / ks.length), o = (Math.abs(ks[0].v.y) > .5 ? V3(900, -1700, 600) : V3(1700, -900, 600))
@@ -57258,6 +57258,17 @@ document.getElementById('ganz')?.addEventListener('click', () => { const A = win
     d = Math.max(d, a + Math.abs(q.dot(rt)) / th, a + Math.abs(q.dot(up)) / tv); }   // jede Ecke der Hülle im Sichtkegel
   d *= 1.06; ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d);
   if (cam.far < d + 2 * r) { cam.far = d + 4 * r; cam.updateProjectionMatrix(); } ctl.update(); });
+// Blick auf eine Befestigungshöhe z [mm] (Knöpfe der Befestigungen, Nutzer 2026-12-13): Ausschnitt = alle
+// Befestigungsteile/Klauen im Band z ± 450, Blick schräg von der Gleisseite (Nutzer-Bild 2026-12-13)
+window.__blickH = (A, z) => { const { Box3, Vector3 } = window.__THREE_BOX || {}; if (!Box3 || !A?.groups) return false; const b = new Box3(), t = new Box3();
+  for (const k of ['bef', 'klaue']) { const o = A.groups[k]; if (!o?.g.visible) continue;
+    for (const m of o.g.children) { t.setFromObject(m); if (!t.isEmpty() && t.max.z > z - 450 && t.min.z < z + 450) b.union(t); } }
+  if (b.isEmpty()) return false; b.min.z = Math.min(b.min.z, z - 450); b.max.z = Math.max(b.max.z, z + 450);
+  const c = b.getCenter(new Vector3()), cam = A.camera, ctl = A.controls, dir = new Vector3(0.8, -0.6, 0.05).normalize();
+  const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect, rt = new Vector3().crossVectors(cam.up, dir).normalize(), up = new Vector3().crossVectors(dir, rt); let d = 0;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const zz of [b.min.z, b.max.z]) { const q = new Vector3(x, y, zz).sub(c), a = q.dot(dir);
+    d = Math.max(d, a + Math.abs(q.dot(rt)) / th, a + Math.abs(q.dot(up)) / tv); }
+  ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d * 1.05); ctl.update(); return true; };
 // Startblick (Nutzer 2026-12-13): beim Öffnen von der Seite so weit zurück, dass alle Winkel/Befestigungen und Ausleger zu sehen sind –
 // zoomen macht der Nutzer selbst; Knöpfe der Befestigungen zoomen weiterhin auf die Höhe
 window.addEventListener('load', () => setTimeout(() => { const A = window.__fm || window.__kl; if (!A?.groups || !window.__THREE_BOX) return;

@@ -56281,7 +56281,7 @@ function renderBef() { $('bar').hidden = $('befNote').hidden = !BF.length; if (!
   const nb = BF.filter(blkF).length; $('fixRow').hidden = !nb; $('fixAll').textContent = nb > 1 ? 'Alle korrigieren (nächste freie Höhe)' : 'Korrigieren (nächste freie Höhe)';
   drawSperr(); }
 function setZ(i, z) { BF[i].z = Math.round(z); ACT = i; AKT = BF[i].k; drawBef(); renderBef(); }
-function zeige(i) { ACT = i; const f = BF[i]; AKT = f.k; const y = -M.w(f.z) / 2; controls.target.set(M.U.h / 2, y + M.U.b, f.z); camera.position.set(M.U.h / 2 + 700, y - 420, f.z + 280); controls.update(); renderBef(); }
+function zeige(i) { ACT = i; const f = BF[i]; AKT = f.k; const y = -M.w(f.z) / 2; controls.target.set(M.U.h / 2, y + M.U.b, f.z); camera.position.set(M.U.h / 2 + 700, y - 420, f.z + 280); controls.update(); window.__blickH?.(window.__fm, f.z); renderBef(); }
 const jump = dir => { const f = BF[ACT]; if (!f) return; const n = blkF(f) ? frei(f.z, dir, f.r) : Math.round((f.z + dir * 10) / 10) * 10; if (n != null) setZ(ACT, n); };
 document.getElementById('up').onclick = () => jump(1); document.getElementById('dn').onclick = () => jump(-1);
 document.getElementById('zp').onclick = () => BF[ACT] && setZ(ACT, BF[ACT].z + 5); document.getElementById('zm').onclick = () => BF[ACT] && setZ(ACT, BF[ACT].z - 5);
@@ -56372,6 +56372,17 @@ document.getElementById('ganz')?.addEventListener('click', () => { const A = win
     d = Math.max(d, a + Math.abs(q.dot(rt)) / th, a + Math.abs(q.dot(up)) / tv); }   // jede Ecke der Hülle im Sichtkegel
   d *= 1.06; ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d);
   if (cam.far < d + 2 * r) { cam.far = d + 4 * r; cam.updateProjectionMatrix(); } ctl.update(); });
+// Blick auf eine Befestigungshöhe z [mm] (Knöpfe der Befestigungen, Nutzer 2026-12-13): Ausschnitt = alle
+// Befestigungsteile/Klauen im Band z ± 450, Blick schräg von der Gleisseite (Nutzer-Bild 2026-12-13)
+window.__blickH = (A, z) => { const { Box3, Vector3 } = window.__THREE_BOX || {}; if (!Box3 || !A?.groups) return false; const b = new Box3(), t = new Box3();
+  for (const k of ['bef', 'klaue']) { const o = A.groups[k]; if (!o?.g.visible) continue;
+    for (const m of o.g.children) { t.setFromObject(m); if (!t.isEmpty() && t.max.z > z - 450 && t.min.z < z + 450) b.union(t); } }
+  if (b.isEmpty()) return false; b.min.z = Math.min(b.min.z, z - 450); b.max.z = Math.max(b.max.z, z + 450);
+  const c = b.getCenter(new Vector3()), cam = A.camera, ctl = A.controls, dir = new Vector3(0.8, -0.6, 0.05).normalize();
+  const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect, rt = new Vector3().crossVectors(cam.up, dir).normalize(), up = new Vector3().crossVectors(dir, rt); let d = 0;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const zz of [b.min.z, b.max.z]) { const q = new Vector3(x, y, zz).sub(c), a = q.dot(dir);
+    d = Math.max(d, a + Math.abs(q.dot(rt)) / th, a + Math.abs(q.dot(up)) / tv); }
+  ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d * 1.05); ctl.update(); return true; };
 // Startblick (Nutzer 2026-12-13): beim Öffnen von der Seite so weit zurück, dass alle Winkel/Befestigungen und Ausleger zu sehen sind –
 // zoomen macht der Nutzer selbst; Knöpfe der Befestigungen zoomen weiterhin auf die Höhe
 window.addEventListener('load', () => setTimeout(() => { const A = window.__fm || window.__kl; if (!A?.groups || !window.__THREE_BOX) return;
