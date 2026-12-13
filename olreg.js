@@ -200,7 +200,7 @@ function asumTxt(m) { const ks = kwSel(); const v = m.stp.map((s, i) => { const 
 /* eine Zeile der Ausrichtung (auch in der Mast-Karte, Ansicht „Ausrichten“) */
 function arRow(m) { const a = B.ausrichtung?.[m.id]; if (!a) return '';
   const w = a.w ? a.w.map(v => `<td>${v}</td>`).join('') : '<td colspan="4" class="rhint">offen</td>', ok = !!S.ar[m.id];
-  return `<tr class="${ok ? 'rardone' : ''}"><td class="rarm">${(B.lageplan?.[m.id] || B.querprofil?.[m.id]) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}${a.gl ? `<span>${h(a.gl)}</span>` : ''}${a.hw ? `<span class="rkortxt">${h(a.hw)}</span>` : ''}</td><td>${a.t}</td>${w}<td><input type="checkbox" data-arok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="ausgerichtet">${whoSp('ar|' + m.id, ok)}</td></tr>`; }
+  return `<tr class="${ok ? 'rardone' : ''}"><td class="rarm">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `<b>${h(m.id)}</b>`}${a.gl ? `<span>${h(a.gl)}</span>` : ''}${a.hw ? `<span class="rkortxt">${h(a.hw)}</span>` : ''}</td><td>${a.t}</td>${w}<td><input type="checkbox" data-arok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="ausgerichtet">${whoSp('ar|' + m.id, ok)}</td></tr>`; }
 const AR_HEAD = '<thead><tr><th>Mast</th><th></th><th>vorne</th><th>hinten</th><th>links</th><th>rechts</th><th>✓</th></tr></thead>';
 const arHint = () => `Eckstiel-Abstand zur Lotrechten in mm/m (Waage 1,0 m), Blick vom Gleis zum Mast. FM = Flachmast, WM = Winkelmast.<br>Prüfen: ${ebsTag('02.03.13', 'Ebs 02.03.13 Bl. 1')} ${ebsTag('02.03.14', 'Ebs 02.03.14 Bl. 1')}`;
 function renderAr() {
@@ -550,6 +550,13 @@ function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove
   if (b) d.querySelector('.rkl3dok').onclick = () => { let w = null; try { w = d.querySelector('iframe').contentWindow.__fm?.werte?.(); } catch {}
     d.remove(); if (!w) return; let n = 0; for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
   document.body.appendChild(d); }
+// 3D-Ansicht des ganzen Mastes ohne Umweg über die Bestückung: Winkelmast → klauen.html (alle Befestigungen), Rahmenflachmast → flachmast.html
+const hat3d = m => !!(m && m.ml && (klMast(m) || fmProf(m)));
+function mast3d(id) { const m = mast(id); if (!m) return false; const c = klMast(m);
+  if (!c) { if (!fmProf(m) || !m.ml) return false; fm3d(id); return true; }
+  const hs = mastHs(m), rr = hs.filter(x => x[2] === 'r').sort((x, y) => x[1] - y[1]);
+  const bM = [...hs.filter(x => x[2] !== 'r').map(([, v, sd, key]) => `${sd === 'f' ? (key.endsWith('t') ? 'faT' : key.endsWith('f') ? 'faF' : 'faE') : K3T[sd]}~${v}~${key}`), ...(rr.length ? [rr.length > 1 ? `rsp~${rr[0][1]}~${rr[0][3]}~${rr[1][1]}~${rr[1][3]}` : `rsp~${rr[0][1]}~${rr[0][3]}`] : [])].join(',');
+  MB.m = id; kl3d(`${c.a}x${c.b}`, c.h, c.ew, 'M', bM, hs[0]?.[3] || ''); return true; }
 const KLM = {}; function klMast(m) { const sp = mbSp(m), ew = mbEw(m), k = sp + '|' + m.ml + '|' + ew; if (!sp || !m.ml) return null;
   return k in KLM ? KLM[k] : (KLM[k] = mbCalc(null, sp, String(m.ml), ew)); }
 // Höhe im Bestücken-Plan: rot + anklickbar, wenn die Klaue eine Diagonale trifft
@@ -672,7 +679,7 @@ function beRow(m) { const A = B.bestueckung, two = (a, b) => [a, b].filter(v => 
     const lp = B.lageplan?.[m.id] || B.querprofil?.[m.id], c = klMast(m), kv = (v, sd, key, w0) => S.kl?.[m.id]?.[key] == null ? klVal(m, c, v, sd, key)
       : `<button type="button" class="rklb${klBadK(m, c, v, sd, key) ? '' : ' rkorv'}" ${klAt(m, v, sd, key)} title="korrigiert – Bestückliste ${mtF(w0)} m, antippen">${mtF(v)}</button>${korS(v, w0)}<button type="button" class="rklr" data-klr="${h(m.id)}|${key}" title="Wert aus der Bestückliste wiederherstellen">↺${mtF(w0)}</button>`;
     const kol = !c ? fmProf(m) && fmKoll(m) : ([a.ab[0], a.ab[1]].some(v => klBad(c, v, ausSd(m))) || a.rsp.some(v => klBad(c, v, rspSd(m))) || mastHs(m).some(x => x[2] === 'f' && klBad(c, x[1], 'f')) || klBad(c, a.mga, mgaSd(m)) || befKoll(m).size > 0);
-    o += `<tr class="${ok ? 'rardone' : ''}" data-bem="${h(m.id)}"><td class="rarm${kol ? ' rklm' : ''}">${lp ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan-Ausschnitt">${mNr2(m.id)}</button>` : `<b>${mNr2(m.id)}</b>`}${fm3dBtn(m)}${aus3dTag(m)}</td><td>${[0, 1].filter(i => a.ab[i] != null).map(i => kv(a.ab[i], ausSd(m), 'ab' + i, a0.ab[i])).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soCell(m, a)}</td>
+    o += `<tr class="${ok ? 'rardone' : ''}" data-bem="${h(m.id)}"><td class="rarm${kol ? ' rklm' : ''}">${lp || hat3d(m) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${mNr2(m.id)}</button>` : `<b>${mNr2(m.id)}</b>`}${fm3dBtn(m)}${aus3dTag(m)}</td><td>${[0, 1].filter(i => a.ab[i] != null).map(i => kv(a.ab[i], ausSd(m), 'ab' + i, a0.ab[i])).join('<br>')}</td><td>${two(a.ab[2], a.ab[3])}</td><td class="rsomf">${soCell(m, a)}</td>
       <td>${a.rsp.map((v, i) => kv(v, rspSd(m), 'rsp' + i, a0.rsp[i])).join('<br>')}${a.gfw != null ? `<span class="rgfw">GFW ${mtF(a.gfw)}</span>` : ''}</td><td>${a0.fa.map((v, i) => faCell(m, c, v, i, kv)).join('<br>')}</td><td>${kv(a.mga, mgaSd(m), 'mga', a0.mga)}${ankerHtml(m, a)}</td>
       <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; return o; }
 const mbCard = () => `<div class="rcard rmb" id="rMb"${MB.open ? '' : ' hidden'}><div class="rmbh"><button type="button" class="rmbback" data-mbback="1">← Zurück zur Karte</button><b>Mastbreite · Klaue</b></div><div class="rpad" id="rMbB">${B?.bestueckung ? mbBody() : ''}</div></div>`;
@@ -701,7 +708,7 @@ function renderStp() {
     const sts = m.stp.map((s, i) => (!ks || kwOf(m.id + '#' + i) === ks) ? stpStatus(m.id + '#' + i, m, s) : null).filter(Boolean);
     const st = sts.includes('nok') ? 'nok' : sts.length && sts.every(x => x === 'ok') ? 'ok' : 'open';
     if (fl && fl !== st) return;
-    o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id]) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag nok">${endT}</span>` : ''}
+    o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag nok">${endT}</span>` : ''}
       ${fp[m.id] ? `<span class="rtag nok">× ${h(fp[m.id])}</span>` : ''}<span class="rtag open" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m)}</span>
       <span class="rtag" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m)}</span>${st !== 'open' ? `<span class="rtag ${st}">${st === 'ok' ? 'i.O.' : 'außer Tol.'}</span>` : ''}<span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span></summary><div class="rbody"></div></details>`;
   });
@@ -1048,19 +1055,22 @@ REG.addEventListener('input', e => { const t = e.target; if (!B) return;
 REG.addEventListener('change', e => { if (e.target.id === 'rName' && !e.target.readOnly && B) { S.g.Name = ''; nameFirst(e.target); return; }
   const kr = e.target.closest?.('[data-kwr]'); if (kr && e.target.dataset.k && e.target.dataset.k !== 'fp') kwRow(kr); });
 /* Lageplan-Ausschnitt (Bild aus der .olreg, Schlüssel lageplan[Mast] = {bl, img base64-JPEG}) */
+// Mastnummer antippen: 1. Lageplan → 2. Querprofil → 3. 3D-Ansicht (Nutzer 2026-12-13); Knopf „3D“ öffnet sie direkt
 function showLp(id, view) {
-  const lp = B.lageplan?.[id], qp = B.querprofil?.[id]; if (!lp && !qp) return;
+  const lp = B.lageplan?.[id], qp = B.querprofil?.[id];
+  if (view === '3d' || (!lp && !qp)) { if (mast3d(id)) document.getElementById('rLp')?.setAttribute('hidden', ''); return; }
   view = view || (lp ? 'lp' : 'qp');
   let w = document.getElementById('rLp');
   if (!w) { w = document.createElement('div'); w.id = 'rLp'; w.setAttribute('role', 'dialog');
-    w.innerHTML = `<div class="rlph"><b id="rLpT"></b><span class="rhint" id="rLpS"></span><button type="button" class="iconbtn" id="rLpV"></button><button type="button" class="iconbtn" id="rLpZ">Ganz</button><button type="button" class="iconbtn" id="rLpX" aria-label="Schließen">✕</button></div><div class="rlpw" id="rLpW"><img id="rLpI" alt="Ausschnitt"></div>`;
+    w.innerHTML = `<div class="rlph"><b id="rLpT"></b><span class="rhint" id="rLpS"></span><button type="button" class="iconbtn" id="rLpV"></button><button type="button" class="iconbtn" id="rLp3" title="3D-Ansicht des Mastes">3D</button><button type="button" class="iconbtn" id="rLpZ">Ganz</button><button type="button" class="iconbtn" id="rLpX" aria-label="Schließen">✕</button></div><div class="rlpw" id="rLpW"><img id="rLpI" alt="Ausschnitt"></div>`;
     REG.appendChild(w);
     const W = w.querySelector('#rLpW'), I = w.querySelector('#rLpI');
     const mid = () => setTimeout(() => { W.scrollLeft = (W.scrollWidth - W.clientWidth) / 2; W.scrollTop = (W.scrollHeight - W.clientHeight) / 2; }, 30);
     const zoom = () => { const fit = I.classList.toggle('rfit'); w.querySelector('#rLpZ').textContent = fit ? 'Detail' : 'Ganz'; mid(); };
     const other = () => showLp(w.dataset.id, w.dataset.v === 'lp' ? 'qp' : 'lp');
-    w.querySelector('#rLpZ').onclick = zoom; w.querySelector('#rLpV').onclick = other;
-    I.onclick = () => { const id2 = w.dataset.id, o = w.dataset.v === 'lp' ? B.querprofil?.[id2] : B.lageplan?.[id2]; if (o) other(); else zoom(); };
+    w.querySelector('#rLpZ').onclick = zoom; w.querySelector('#rLpV').onclick = other; w.querySelector('#rLp3').onclick = () => showLp(w.dataset.id, '3d');
+    // Bild antippen = weiter: Lageplan → Querprofil → 3D
+    I.onclick = () => { const id2 = w.dataset.id; if (w.dataset.v === 'lp' && B.querprofil?.[id2]) other(); else if (hat3d(mast(id2))) showLp(id2, '3d'); else if (w.dataset.v === 'qp' && B.lageplan?.[id2]) other(); else zoom(); };
     I.onload = mid;
     w.querySelector('#rLpX').onclick = () => { w.hidden = true; }; }
   const o = view === 'qp' ? qp : lp, alt = view === 'qp' ? lp : qp;
@@ -1068,8 +1078,10 @@ function showLp(id, view) {
   const I = w.querySelector('#rLpI'), fit = view === 'qp'; I.classList.toggle('rfit', fit); w.querySelector('#rLpZ').textContent = fit ? 'Detail' : 'Ganz';
   I.src = 'data:image/jpeg;base64,' + (o.img || B.qpBilder?.[o.ref] || '');
   const V = w.querySelector('#rLpV'); V.hidden = !alt; V.textContent = view === 'qp' ? 'Lageplan' : 'Querprofil';
+  const d3 = hat3d(mast(id)); w.querySelector('#rLp3').hidden = !d3;
   w.querySelector('#rLpT').textContent = id;
-  w.querySelector('#rLpS').textContent = view === 'qp' ? `Querprofil${o.bl ? ' Bl. ' + o.bl : ''}${alt ? ' · Bild antippen = Lageplan' : ''}` : `Lageplan Bl. ${o.bl}${alt ? ' · Bild antippen = Querprofil' : ''}`;
+  const wt = view === 'lp' && qp ? 'Querprofil' : d3 ? '3D' : view === 'qp' && lp ? 'Lageplan' : '';
+  w.querySelector('#rLpS').textContent = (view === 'qp' ? `Querprofil${o.bl ? ' Bl. ' + o.bl : ''}` : `Lageplan Bl. ${o.bl}`) + (wt ? ' · Bild antippen = ' + wt : '');
   w.hidden = false; I.onload?.();
 }
 /* Lageplan-Streifen je Kettenwerk (kwPlan[nr] = {img, w, h, bl, m: [[Mast, x/w, y/h]], fehlt}); Mast antippen = zur Mastkarte */
