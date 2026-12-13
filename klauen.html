@@ -56084,13 +56084,34 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
 // Hakenkloben 05.96.63 (hk63) mit dem Auge im Auge des Abzughalters (Mitten 25 auseinander), Rohr 05.98.31-1 Ø42x4: 945 gerade unter +10°,
 // Bogen R340 über 100°, 60 senkrecht; Bolzen M16 (20,5) in die Seitenhalterklemme 05.95.06 (vereinfacht), FD 45 unter dem Rohrende (Annahme,
 // aus 05.96.31-1 gemessen). Starr wie der gerade Seitenhalter: der Abzughalter rutscht auf dem Stützrohr, bis der FD in der Klemme sitzt.
-function shGebogen(r, C0, FDw, usW, nsW, yW, dS) { const D = Math.PI / 180, c10 = Math.cos(10 * D), s10 = Math.sin(10 * D);
-  const S0 = [45 * c10 + 3.36 * s10, 45 * s10 - 3.36 * c10], pts = [];                                     // Rohranfang (lokal: Auge = 0, x zum FD, z oben)
+// Geometrie des gebogenen Seitenhalters lokal (Auge Hakenkloben = 0, x zum FD, z oben): Rohrachse pts, Rohrende pE, FD, Sehne Lc, Sehnenwinkel be
+// (unter der Waagrechten), ga = Winkel gerades Rohrstück über der Sehne (für „Stützrohr parallel zum SH“)
+function gbGeo() { if (gbGeo.c) return gbGeo.c; const D = Math.PI / 180, c10 = Math.cos(10 * D), s10 = Math.sin(10 * D);
+  const S0 = [45 * c10 + 3.36 * s10, 45 * s10 - 3.36 * c10], pts = [];                                     // Rohranfang 45 hinter dem Auge
   for (let i = 0; i <= 19; i++) pts.push([S0[0] + 945 * c10 * i / 19, S0[1] + 945 * s10 * i / 19]);
   const p1 = pts[pts.length - 1], R = 340, cx = p1[0] + R * s10, cz = p1[1] - R * c10;
   for (let i = 1; i <= 40; i++) { const f = 10 * D - 100 * D * i / 40; pts.push([cx - R * Math.sin(f), cz + R * Math.cos(f)]); }
   const p2 = pts[pts.length - 1], pE = [p2[0], p2[1] - 60]; pts.push([p2[0], p2[1] - 30], pE);
-  const FDl = [pE[0], pE[1] - 45], Lc = Math.hypot(FDl[0], FDl[1]), be = Math.atan2(-FDl[1], FDl[0]), ql = Lc + 25;
+  const FDl = [pE[0], pE[1] - 45], Lc = Math.hypot(FDl[0], FDl[1]), be = Math.atan2(-FDl[1], FDl[0]);
+  return gbGeo.c = { pts, pE, FDl, Lc, be, ga: be + 10 * D, c10, s10 }; }
+// AKP Stützrohr vorgegeben (Nutzer 2026-12-13, N90-3 HS links: AKP 1,80, „Stützrohr parallel zum gebogenen SH“): Stützrohr-Achse geht durch den
+// Anschlag J auf der Ösenschellen-Linie (AKP_STR_K = Vorgabe), Neigung so, dass der gebogene SH (Hakenkloben im Abzughalter-Auge, 136,5 unter der
+// Stützrohrachse, Mitten 25) mit seinem geraden Stück parallel unter dem Stützrohr hängt und der FD in der Klemme sitzt. Rechenkern-Koordinaten
+// (x m ab Gleismitte zum Mast, y m über SO); überschreibt S1/us/ns/Sp/J/S0/clampSH/RH* in r.geo.
+function akpGebogen(g, akp) { if (!g?.gebogen || !g.J || !g.us || !g.FD || g.AKP_STR_K == null) return false;
+  const G = gbGeo(), ql = (G.Lc + 25) / 1000, hA = 0.13649, cg = Math.cos(G.ga), sg = Math.sin(G.ga);
+  const J = [g.J[0] + g.u[0] * (akp - g.AKP_STR_K), g.J[1] + g.u[1] * (akp - g.AKP_STR_K)];
+  const dx = g.FD[0] - J[0], dy = g.FD[1] - J[1], Rr = Math.hypot(dx, dy), ps = Math.atan2(dy, dx), k = hA + ql * sg;
+  if (k > Rr) return false;
+  const a1 = Math.asin(-k / Rr), cand = [a1 - ps, Math.PI - a1 - ps].map(f => Math.atan2(Math.sin(f), Math.cos(f))), fi = cand.reduce((x, y) => Math.abs(y) < Math.abs(x) ? y : x);
+  const Dv = [-Math.cos(fi), Math.sin(fi)], N = [Math.sin(fi), Math.cos(fi)], sC = dx * Dv[0] + dy * Dv[1] - 0.025 - ql * cg;
+  const C = [J[0] + Dv[0] * sC, J[1] + Dv[1] * sC], us = [-Dv[0], -Dv[1]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b, f) => [a[0] + b[0] * f, a[1] + b[1] * f];
+  const jq = dot(sub(g.J, g.S1), g.us), oS0 = dot(sub(g.S0, g.clampSH), g.us), oRH = g.RHs ? dot(sub(g.RHs, g.clampSH), g.us) : 0, nRH = g.RHs && g.RHb ? dot(sub(g.RHb, g.RHs), g.ns) : 0;
+  const S1 = add(J, us, -jq); Object.assign(g, { J, S1, us, ns: N, Sp: C, clampSH: C, S0: add(C, us, oS0), AKP_STR_K: akp, AKP_SH: dot(sub(S1, C), us), STR_K: dot(sub(S1, add(C, us, oS0)), us), STR_NEIG: Math.tan(fi) * 1000 });
+  if (g.RHs) { g.RHs = add(C, us, oRH); g.RHb = add(g.RHs, N, nRH); if (g.RHt) g.RH_L = Math.hypot(g.RHb[0] - g.RHt[0], g.RHb[1] - g.RHt[1]); }
+  return true; }
+function shGebogen(r, C0, FDw, usW, nsW, yW, dS) { const G = gbGeo(), { pts, pE, FDl, Lc, be, c10, s10 } = G, ql = Lc + 25;
   const sFD = Math.sign(usW.dot(FDw.clone().sub(C0))) || 1, Xa = usW.clone().multiplyScalar(-sFD);
   const Ra = basis(Xa, nsW.clone().cross(Xa), nsW), pa = [0, 0, dS === 55 ? 11.39 : 2.2];
   const A0 = V3(-25, 0, -134.29).applyMatrix4(Ra).add(C0.clone().sub(V3(...pa).applyMatrix4(Ra)));
@@ -56206,8 +56227,8 @@ function windTeile(g, r, shm, L, ax, usW, nsW, yW, dS) {
 // ---- Ausleger nach dem Ausleger-Berechnungstool (Rechenkern Ausleger.berechne, Ebs 30.01.01 / 30.05.01) ----
 // aus = „BF~FH~SH~Art~MVK~Kettenwerk~Bauart~Seite~Rsp~TS~UEH~R~Mastseite~Typ“ je Ausleger (Mastseite h = Ausleger zum hinteren Gleis, Gegenseite +y; Typ n = Ebs 30.04.01 niedrige Systemhöhe, versetzte Isolation, Bauhöhe BH 1,80 mit Beiseil 07.42.38, v = Ebs 30.02.01 versetzte Isolation; 2. Zeichen a/u = angelenkt/umgelenkt vorgegeben) (UEH/R + = Mast bogeninnen) (Art b = befahren, hz = hochgezogen; TS m = Tragseil über Gleismitte, sonst über FD – Ebs 30.01.01: r > 4000 und u = 0); Gelenke in Höhe der Befestigung ab1 (unten) / ab0 (oben).
 // Rechenkern-Koordinaten: x waagrecht von Gleismitte zum Mast, y über SO; hier y = Gleis (−y) + x, z = SO + y. Mastneigung aus der Verjüngung des Flachmasts.
-const AUSL = (new URLSearchParams(location.search).get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba, sd, rx, ts, ueh, rr, ms, ty] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
-  return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '', sd: Math.sign(n(sd)) || 0, rx: Math.sign(n(rx)) || 0, tm: ts === 'm', UEH: n(ueh) || 0, R: n(rr) || 0, h: ms === 'h', hs: /^H-?\d$/.test(ms || ''), hp: /^H(-?\d)$/.test(ms || '') ? +ms.slice(1) : 0, n: /^n/.test(ty || ''), v: /^v/.test(ty || ''), gb: /g/.test(ty || ''), ar: { a: 'an', u: 'um' }[(ty || '')[1]] || '' }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
+const AUSL = (new URLSearchParams(location.search).get('aus') || '').split(',').filter(Boolean).map(t => { const [bf, fh, sh, art, mvk, kw, ba, sd, rx, ts, ueh, rr, ms, ty, ak] = t.split('~'); const n = v => parseFloat((v || '').replace(',', '.'));
+  return { BF: n(bf), FH: n(fh), SH: n(sh), hz: art === 'hz', MVK: Math.abs(n(mvk)) || 3, kw: kw || 're100', ba: /^[abc]$/.test(ba || '') ? ba : '', sd: Math.sign(n(sd)) || 0, rx: Math.sign(n(rx)) || 0, tm: ts === 'm', UEH: n(ueh) || 0, R: n(rr) || 0, h: ms === 'h', hs: /^H-?\d$/.test(ms || ''), hp: /^H(-?\d)$/.test(ms || '') ? +ms.slice(1) : 0, n: /^n/.test(ty || ''), v: /^v/.test(ty || ''), gb: /g/.test(ty || ''), akp: n(ak) > 0 ? n(ak) : 0, ar: { a: 'an', u: 'um' }[(ty || '')[1]] || '' }; }).filter(a => isFinite(a.BF) && isFinite(a.FH));
 let AUSLR = [], WS_OX = 0, WS_RX = 0;
 // Mastneigung aus Ausrichten (Nutzer 2026-12-13): URL nt = quer zum Gleis [mm/m, + nach hinten vom Gleis weg], np = längs [mm/m, + Szenen-x].
 // Der Mast (Gruppen AUSL_MAST.neig) dreht um die Mastmitte auf MF; Fundament, Ankerbolzen und Gleis bleiben lotrecht.
@@ -56253,6 +56274,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
       BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.ar || (a.BF < 0 ? 'an' : 'um'), artVorgabe: 'auto',
       V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: a.gb ? 140 : 40,   /* 30.01.02: Stützrohr ~8° steigend, gebogener SH parallel darunter (aus Bl. 1 gemessen, Nutzer 2026-12-13) */ hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto', ...(a.n ? { niedrig: true, versetzt: true, BH: 1.8 } : a.v ? { versetzt: true } : {}), ...(a.gb ? { gebogen: true } : {}) };
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
+    if (a.gb && a.akp) r.akpOk = akpGebogen(r.geo, a.akp);   // AKP Stützrohr vorgegeben, Stützrohr parallel zum gebogenen SH
     const g = r.geo, dH = (g.Hu[0] - g.E[0]) * 1000, phi = sd && dH > 200 ? sd * Math.asin(Math.min(1, 150 / dH)) : 0, yH = yg + g.Hu[0] * 1000;
     r.bf = a.BF; AUSLR.push({ a, r, e, phi, sd });
     const P = q => { if (!q) return q; const t = (g.Hu[0] - q[0]) * 1000; return mir(V3(xs + t * Math.sin(phi), yH - t * Math.cos(phi), so + q[1] * 1000)); }, T = (q0, q1, d, mat) => q0 && q1 && (mat ? cyl : (l, ...a) => rohr(...a))('ausl', d / 2, P(q0), P(q1), 14, mat);
