@@ -544,11 +544,12 @@ const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && 
     return k ? k + (r ? r[0] : '') : (t.gb ?? /30\.01\.02/.test(a)) ? 'g' : ''; };   // g = gebogener Seitenhalter 05.96.31 (30.01.02); t.gb überschreibt (Nutzer 2026-12-13, N90-3: HS links)
   // Doppelausleger-Seite (sd) je Mastseite getrennt: Ausleger zum anderen Gleis zählen nicht mit
   // Ausleger an der Hängesäule (MGA, Nutzer 2026-12-13, N90-3): t.hs = MVK ab Hängesäule [m], t.pos = Lage vom Gleis aus (−1 links / 0 Mitte / +1 rechts)
+  // t.mvk = eigene MVK des Stützpunkts [m] (Nutzer 2026-12-13, N90-4: Ausleger zur Weiche 11 cm weiter weg als HG)
   // → eigenes Feld „H<pos>“, zählen nicht zum Doppelausleger am Mast; t.pos legt auch am Mast die Seite fest (links −1 = −x)
   const seite = (h0, hsM) => { const st = st0.filter(t => hsM ? !!t.hs : hint(t) === h0 && !t.hs), zwei = !hsM && st.length >= 2, tB = st.find(t => !isHz(t)), rxB = tB ? rxOf(tB) : 0, mitHz = st.some(isHz);
     return st.map((t, i) => { const hz = isHz(t), rsp = cf.rsp ? cf.rsp * kmX : -rxB || kmX, sd = !zwei ? 0 : t.pos ? Math.sign(t.pos) : !mitHz ? (i ? 1 : -1) : (hz ? 1 : -1) * rsp;
       const rx = rxOf(t);
-      return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', t.hs || mvkS(t), sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx, ...((gl => [gl?.mitte ? 'm' : '', gl?.UEH || 0, gl?.R || 0])(gleisLage(m, t))), t.hs ? 'H' + Math.sign(t.pos || 0) : h0 ? 'h' : '', typ(t), t.akpStr || ''].join('~').replace(/~+$/, ''); }); };
+      return [r3(t.sl[0] / 1000), r3(t.fhsh[0] - (hz ? 0.5 : 0)), t.fhsh[1] ?? 1.8, hz ? 'hz' : 'b', t.hs || t.mvk || mvkS(t), sys, /30\.0[15]\.01\s*([abc])\b/.exec(t.ausleger || '')?.[1] || '', sd, rx, ...((gl => [gl?.mitte ? 'm' : '', gl?.UEH || 0, gl?.R || 0])(gleisLage(m, t))), t.hs ? 'H' + Math.sign(t.pos || 0) : h0 ? 'h' : '', typ(t), t.akpStr || ''].join('~').replace(/~+$/, ''); }); };
   const L = [...seite(false), ...seite(true), ...seite(false, true)];
   const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null && !opt.ohneSo ? '&so=' + so : '') : ''; };
 // Kennzeichen in den Mastlisten: Mast hat in der 3D-Ansicht Ausleger (Winkelmast klauen.html: alle mit Stützpunktdaten, Flachmast: Testmaste AUSL3D) – Nutzer 2026-12-12
