@@ -55930,14 +55930,12 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
   const pd = P(g.PDG), asU = teil('as16', basis(uW, yW, nW), [0, 0, 0], pd); if (!asU) return;
   const El = asU([0, 0, 93]), ax55 = t => hole.clone().addScaledVector(sW, t).addScaledVector(zS, kSP[3] - kSP[2]);
   const Eu = t => ax55(t).addScaledVector(zS, -84), soll = (ro('DG') || 0) + 100;
-  let lo = Math.max(1000, L * 0.3), hi = L - 170, tE = hi;                                   // Augenschelle mindestens 170 vor dem Gelenk Ho
-  // Rechenkern: Diagonale von PDG zum Gelenk Ho (LDG = |PDG–Ho| + dgL) → Augenschelle an der Mastseite des Spitzenrohrs. Abstand ist je nach
-  // angelenkt/umgelenkt steigend oder fallend in t → von Ho aus abtasten, beste Übereinstimmung mit der Schnittlänge nehmen (Nutzer 2026-12-13: wie N89-12).
-  if (soll > 100) { let bE = Infinity; for (let t = hi; t >= lo; t -= 5) { const f = Math.abs(Eu(t).distanceTo(El) - soll); if (f < bE - 1e-6) { bE = f; tE = t; } } }
-  // Kopfstück so, dass die Iso-Mitte in der Flucht liegt (30.04.01) bzw. Richtwert SPR2 (30.02.01).
-  // Regel (Nutzer 2026-12-13): die Diagonale sitzt am Spitzenrohr immer auf der Mastseite des Isolators (wie N89-12) → Isolator samt U-Klemmstück
-  // mindestens 100 vor der Augenschelle (Drehklemmen-Seite); Kopfstück dafür kürzen (min. 150).
-  const sK = Math.max(150, Math.min(N4 && Math.abs(sWX) > 1e-6 ? Math.max(150, (xC - x2(gsA)) / sWX - 470) : (ro('SPR2') || 710), tE - gsA.clone().sub(hole).dot(sW) - 840 - 100));
+  // Regel (Nutzer 2026-12-15, Bl. 1 30.02.01 / 30.04.01): Augenschelle Pos. 44 immer direkt am Mast neben dem Gelenkstück Pos. 15 (170 vor dem
+  // Gelenk Ho) – nicht aus der Schnittlänge suchen (fand bei N89-24/26 eine Lage an der Spitze). Abweichung zur Rechnung steht in r.DG3D.
+  const tE = L - 170;
+  // Oberer Isolator wie in der Bauart: an der Drehklemmen-Seite, Kopfstück Pos. 18 = SPR2 aus der Rechnung (Richtwert 0,71 / Planung), auch bei
+  // 30.04.01 (keine Flucht mit den anderen Isolatoren); Isolator samt U-Klemmstück mindestens 100 vor der Augenschelle, Kopfstück min. 150.
+  const sK = Math.max(150, Math.min(ro('SPR2') || 710, tE - gsA.clone().sub(hole).dot(sW) - 840 - 100));
   r.ISO3D.sSPR = sK / 1000; r.ISO3D.isoEndeSPR = (gsA.clone().sub(hole).dot(sW) + sK + 840) / 1000; r.ISO3D.tDG = tE / 1000;
   const A1 = gsA.clone().addScaledVector(sW, sK), A2 = isoRohr(A1, sW, zS, d, 'iso14', 840), mX = sW.clone().negate();
   const gH = teil(kSP[1], basis(sW, zS.clone().cross(sW), zS), [50, 0, kSP[2]], Ho);
