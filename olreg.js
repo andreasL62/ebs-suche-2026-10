@@ -147,7 +147,7 @@ function shell() {
       <select id="rBs" aria-label="Baustelle"></select></div>
     <div class="rkwrow"><select id="rKw" class="rkwsel" aria-label="Kettenwerk / Abschnitt"></select><button type="button" class="iconbtn" id="rKwP" title="Lageplan dieses Kettenwerks (Anfang bis Ende)" hidden>Plan</button></div>
     <div class="rbar2">
-      <span class="rtin"><input id="rT" type="number" step="0.5" inputmode="decimal" placeholder="T" aria-label="Temperatur °C">°C</span>
+      <span class="rtin"><select id="rT" aria-label="Temperatur °C" title="Temperatur auswählen (−30 bis +70 °C)"><option value="">T</option>${tOpts()}</select>°C</span>
       <input id="rQ" type="search" placeholder="Mast suchen" aria-label="Suche">
       <select id="rFlt" aria-label="Filter"><option value="">alle</option><option value="open">offen</option><option value="nok">außer Tol.</option><option value="ok">i.O.</option></select>
     </div>
@@ -187,7 +187,7 @@ function head() {
   if (!B) return; sel.value = B.meta.id;
   q('#rSub').textContent = [B.meta.strecke, B.meta.bereich, B.meta.bauart].filter(Boolean).join(' · ');
   q('#rKw').innerHTML = '<option value="">alle Kettenwerke</option>' + B.kettenwerke.map(k => `<option value="${k.nr}">KW ${k.nr} – ${h(k.name)} (${k.von}–${k.bis})</option>`).join('');
-  q('#rKw').value = kwSel(); kwPBtn(); q('#rT').value = S.g.T || ''; S.g.Date = new Date().toISOString().slice(0, 10); q('#rDate').value = S.g.Date;   // Datum = heute (für die Fertigmeldung), keine Eingabe mehr q('#rName').value = S.g.Name || ''; nameLock();
+  q('#rKw').value = kwSel(); kwPBtn(); tSet(S.g.T); S.g.Date = new Date().toISOString().slice(0, 10); q('#rDate').value = S.g.Date;   // Datum = heute (für die Fertigmeldung), keine Eingabe mehr q('#rName').value = S.g.Name || ''; nameLock();
 }
 
 /* Soll-b-Maß je Stützpunkt (mit Korrekturen aus der App) für die zugeklappte Zeile */
@@ -479,6 +479,11 @@ function klChk(c, zm, sd) { if (!c.kl || zm == null) return null; const Z = Math
   return { up, dn, upOk, dnOk, hoch: upOk && (!dnOk || up <= dn), tief: dnOk && (!upOk || dn < up) }; }
 const klTxt = (c, v, sd) => { const k = c.kl && klChk(c, v, sd); return !k ? '' : k.ok ? '<span class="rklok">frei</span>'
   : `<span class="rklno">${k.hoch ? '↑ ' + cmK(k.up) : k.tief ? '↓ ' + cmK(k.dn) : 'keine freie Höhe'}</span>${k.hoch || k.tief ? '<br>→ ' + mtF(Math.round((v + (k.hoch ? k.up : -k.dn)) * 100) / 100) : ''}`; };
+// Temperatur als Auswahl (iPhone: Scrollrad, Nutzer 2026-12-15 – Zahlentastatur hat dort kein Minus): −30 … +70 °C in 1-K-Schritten
+const tOpts = () => Array.from({ length: 101 }, (_, i) => i - 30).map(v => `<option value="${v}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</option>`).join('');
+function tSet(v) { const el = q('#rT'); if (!el) return; const t = v === '' || v == null ? '' : String(num(v));
+  if (t && !el.querySelector(`option[value="${t}"]`)) el.add(new Option((num(t) > 0 ? '+' : '') + t.replace('-', '−').replace('.', ','), t));   // alter Wert (z. B. 12.5) bleibt wählbar
+  el.value = t; }
 const cmK = v => Math.round(v * 100) + ' cm';
 // 3D-Klauenprüfung (klauen.html, gleicher Code wie winkelmast-3d/klauen-pruefung.html) als Vollbild über der App
 const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: 'mga25' };

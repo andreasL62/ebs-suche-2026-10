@@ -23,6 +23,8 @@ body.regopen { overflow: hidden; }
 #reg .rtin { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 13px; }
 #reg .rbar2 input[type=number] { width: 58px; }
 #reg #rT:placeholder-shown { border-color: #d4a017; background: #fff7dc; }
+#reg select#rT { min-width: 4.2em; font-size: 16px; }
+#reg select#rT:has(option[value=""]:checked) { border-color: #d4a017; background: #fff7dc; }
 #reg .rhead input, #reg .rhead select { font-size: 16px; }
 @media (max-width: 600px) { #reg .rtitle { display: none; } #reg .rtabs { gap: 3px; } #reg .rtabs button { padding: 6px 8px; font-size: 13px; flex: 0 0 auto; } }
 #reg input, #reg select, #reg textarea { font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
