@@ -3,6 +3,24 @@
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
 
+/* Neuer Kollege (v223+): Admin zeigt QR-Codes (⚙ → Admin → „Codes für neuen Kollegen“). Gescannt öffnet sich die App mit
+   #olsync=… (Online-Abgleich: Datenbank-Adresse + Team-Code) bzw. #od=… (OneDrive-Freigabe-Link). Beides wird nur auf dem
+   Gerät gespeichert (localStorage) und sofort aus der Adresszeile entfernt. Derselbe Text geht auch zum Einfügen. */
+window.EBS_SETUP = function (t) {
+  const dec = s => { try { return decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))); } catch { return null; } };
+  const got = [], s = String(t || '');
+  const m1 = s.match(/olsync=([A-Za-z0-9+/=_-]+)/);
+  if (m1) { try { const o = JSON.parse(dec(m1[1]) || 'null');
+    if (o?.url && o?.code && /^https:\/\/[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)$/i.test(o.url)) {
+      localStorage.setItem('ebs2.sync', JSON.stringify({ url: o.url, code: o.code })); got.push('Online-Abgleich'); } } catch {} }
+  const m2 = s.match(/[#&?]od=([A-Za-z0-9+/=_-]+)/);
+  if (m2) { const l = dec(m2[1]); if (l && /^https:\/\//i.test(l)) { try { localStorage.setItem('ebs2.shareLink', l); got.push('OneDrive-Ordner'); } catch {} } }
+  return got;
+};
+(function () { const hs = location.hash; if (!/olsync=|od=/.test(hs)) return;
+  const got = window.EBS_SETUP(hs); try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  if (got.length) setTimeout(() => alert('Übernommen: ' + got.join(' und ') + '.\nNur auf diesem Gerät gespeichert.'), 300); })();
+
 // iPhone/iPad: Web-Apps dürfen dort deutlich weniger Arbeitsspeicher nutzen → kleinere Bilder
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const MAX_BG_PX = IOS ? 2e6 : 3e6;    // Pixelbudget Übersichtsbild (ganze Seite)
@@ -1578,7 +1596,8 @@ const LINK_KEY = 'ebs2.shareLink';
 window.EBS_LINK = () => { try { const v = localStorage.getItem(LINK_KEY) || ''; return /^https:\/\//i.test(v) ? v : ''; } catch { return ''; } };
 function showLink() { const v = window.EBS_LINK(), a = $('shareOpen'); a.hidden = !v; if (v) a.href = v; }
 $('shareLink').value = window.EBS_LINK(); showLink();
-$('shareLink').addEventListener('input', e => { const v = e.target.value.trim();
+$('shareLink').addEventListener('input', e => { let v = e.target.value.trim();
+  if (/[#&?]od=/.test(v) && window.EBS_SETUP(v).length) { v = window.EBS_LINK(); e.target.value = v; }
   try { if (/^https:\/\//i.test(v)) localStorage.setItem(LINK_KEY, v); else if (!v) localStorage.removeItem(LINK_KEY); } catch {}
   showLink(); });
 $('setupClose').onclick = () => { $('setup').hidden = true; };

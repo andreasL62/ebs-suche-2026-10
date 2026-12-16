@@ -986,11 +986,28 @@ async function admSetup() {
   const p1 = await askPin(`Admin einrichten für „${myN()}“ (gilt für alle Baustellen). Neue PIN aus mindestens 6 Ziffern – gut merken, sie steht nirgends.`, true); if (p1 == null) return;
   const bad = await admAll(p1, myN()); render();
   if (bad.length) alert('Auf ' + bad.length + ' Baustelle(n) ist schon jemand anderes Admin – dort nicht eingerichtet.'); }
+/* Codes für einen neuen Kollegen (nur Admin): 1 App-Adresse, 2 Online-Abgleich (Datenbank + Team-Code), 3 OneDrive-Freigabe-Link.
+   Die Codes entstehen auf dem Gerät aus den hier gespeicherten Zugängen (qr.js, offline) – nichts davon steht im Code oder im Netz. */
+function qrNeu() { if (!isAdm()) return;
+  const app = location.origin + location.pathname.replace(/index\.html$/, ''), b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const sy = syCfg(), od = window.EBS_LINK?.() || '';
+  const codes = [['1 · App', app, 'Mit der Kamera scannen → App öffnet sich → Teilen → „Zum Home-Bildschirm“ (Android: „App installieren“).'],
+    ['2 · Online-Abgleich', sy ? app + '#olsync=' + b64(JSON.stringify({ url: sy.url, code: sy.code })) : '', 'Datenbank-Adresse und Team-Code.'],
+    ['3 · OneDrive-Ordner', od ? app + '#od=' + b64(od) : '', 'Freigabe-Link für PDF, ebs-daten.bin und Baustellen-Dateien.']];
+  const w = document.createElement('div'); w.className = 'rpin rqrw'; w.setAttribute('role', 'dialog');
+  w.innerHTML = `<div class="rpinb rqrb"><h3>Codes für neuen Kollegen</h3>
+    <p class="rhint"><b>Nur vor Ort zeigen</b> – nicht fotografieren, nicht verschicken. Code 2 und 3 enthalten die Zugänge.</p>
+    <div class="rqrl">${codes.map(([t, u, x]) => `<figure class="rqrf"><figcaption><b>${t}</b></figcaption>${u ? EBS_QR.svg(u, 230) : '<p class="rnote">Auf diesem Gerät nicht eingerichtet.</p>'}<p class="rhint">${x}</p></figure>`).join('')}</div>
+    <p class="rhint"><b>iPhone:</b> erst Code 1 scannen und zum Home-Bildschirm legen. Für Code 2 und 3 in der Kamera auf den gelben Link lange drücken → „Link kopieren“ →
+      in der App vom Home-Bildschirm: Regul. → ⚙ → „Zugang einfügen“ → Übernehmen (der Home-Bildschirm hat eigene Daten, Safari zählt nicht).
+      <b>Android/PC:</b> Code scannen bzw. Link öffnen – die App übernimmt den Zugang selbst.</p>
+    <p class="rrow"><button type="button" class="primarybtn" data-x>Schließen</button></p></div>`;
+  REG.appendChild(w); w.querySelector('[data-x]').onclick = () => w.remove(); w.onclick = e => { if (e.target === w) w.remove(); }; }
 function admCard() { const a = admOf();
   return `<h3>Admin</h3><p class="rhint">${a ? (isAdm() ? `<b>Du bist Admin</b> (${h(a.n)} ★). Du gibst Namensänderungen frei (Reiter Meldung) und darfst auch fremde Haken entfernen.`
     : `Admin: <b>${h(a.n)} ★</b>. Namen ändern nur mit seiner Freigabe; Haken entfernen nur die eigenen.`)
     : 'Noch kein Admin. Wer Admin wird, gibt Namensänderungen frei und darf fremde Haken entfernen. Die anderen dürfen nur ihre eigenen Haken entfernen.'}</p>
-    <p class="rrow"><button type="button" class="secbtn" id="rAdm">${a ? (isAdm() ? 'Admin abmelden' : 'Als Admin anmelden (PIN)') : 'Admin einrichten'}</button></p>`
+    <p class="rrow"><button type="button" class="secbtn" id="rAdm">${a ? (isAdm() ? 'Admin abmelden' : 'Als Admin anmelden (PIN)') : 'Admin einrichten'}</button>${isAdm() ? '<button type="button" class="secbtn" id="rQr">Codes für neuen Kollegen</button>' : ''}</p>`
     + (isAdm() && syCfg() ? `<h3>Geräte der Kollegen</h3><div id="rOn"><p class="rhint">lädt …</p></div><p class="rrow"><button type="button" class="secbtn" id="rOnR">Aktualisieren</button></p>` : ''); }
 /* Haken: Pfad des Kontrollkästchens; Entfernen nur durch den, der ihn gesetzt hat, oder den Admin */
 function tickPath(t) { if (t.type !== 'checkbox') return null; if (t.dataset.beok) return 'be|' + t.dataset.beok; if (t.dataset.arok) return 'ar|' + t.dataset.arok;
@@ -1154,8 +1171,8 @@ REG.addEventListener('click', e => { const mvb = e.target.closest('[data-mv]'); 
     d.hidden = false;
     d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const kpb = e.target.closest('[data-kwp]'); if (kpb) { e.preventDefault(); showKwPlan(kpb.dataset.kwp); return; }
-  if (!B) return; const ct = e.target.closest('#rNameCh, #rAdm, [data-rq]');
-  if (ct) { e.preventDefault(); if (ct.id === 'rNameCh') nameChange(); else if (ct.id === 'rAdm') admSetup(); else rqDo(ct.dataset.rq, ct.dataset.ok === '1'); return; }
+  if (!B) return; const ct = e.target.closest('#rNameCh, #rAdm, #rQr, [data-rq]');
+  if (ct) { e.preventDefault(); if (ct.id === 'rNameCh') nameChange(); else if (ct.id === 'rAdm') admSetup(); else if (ct.id === 'rQr') qrNeu(); else rqDo(ct.dataset.rq, ct.dataset.ok === '1'); return; }
   const ar = e.target.closest('[data-ar]');
   if (ar) { e.preventDefault(); const st = ar.closest('.rstp'), key = st.dataset.key, P = ausAr(key, true), N = ausAr(key, false);
     ar.textContent = ar.textContent === P ? N : P; st.querySelector('[data-f="aus"]').dispatchEvent(new Event('input', { bubbles: true })); return; }
@@ -1333,13 +1350,15 @@ function syCode() { const a = crypto.getRandomValues(new Uint8Array(24)), z = 'a
 function syParse(t) { const m = String(t || '').match(/olsync=([A-Za-z0-9+/=_-]+)/); if (!m) return null; try { const o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); return o.url && o.code ? o : null; } catch { return null; } }
 function renderSync() { const el = q('#rSyC'); if (!el) return; const c = syCfg() || JSON.parse(localStorage.getItem(SYK + '.e') || '{}');
   el.innerHTML = `<h3>Online-Abgleich</h3><p class="rhint">Status: <b id="rSyS"></b></p>
-    <label class="rf">Zugang einfügen (vom Kollegen erhalten)<span class="rrow"><input id="rSyP" placeholder="Text mit olsync=… hier einfügen"><button type="button" class="secbtn" id="rSyPb">Übernehmen</button></span></label>
+    <label class="rf">Zugang einfügen (vom Kollegen erhalten)<span class="rrow"><input id="rSyP" placeholder="Text oder Link mit olsync=… / od=… einfügen"><button type="button" class="secbtn" id="rSyPb">Übernehmen</button></span></label>
     <label class="rf">Datenbank-Adresse<input id="rSyU" value="${h(c.url || '')}" placeholder="https://….europe-west1.firebasedatabase.app" autocomplete="off"></label>
     <label class="rf">Team-Code<span class="rrow"><input id="rSyK" value="${h(c.code || '')}" autocomplete="off"><button type="button" class="secbtn" id="rSyN">Neu</button></span></label>
     <p class="rrow"><button type="button" class="primarybtn" id="rSyOn">${syCfg() ? 'Neu verbinden' : 'Verbinden'}</button>${syCfg() ? '<button type="button" class="secbtn" id="rSyL">Zugang an Kollegen</button><button type="button" class="secbtn danger" id="rSyX">Trennen</button>' : ''}</p>
     <p class="rhint">Alle mit gleicher Adresse und gleichem Team-Code sehen sofort, was die anderen eintragen. Ohne Netz wird gesammelt und später gesendet (○ mit Zahl oben = wartende Einträge). Der Zugang wird nur auf diesem Gerät gespeichert, nicht in der App und nicht im Internet veröffentlicht. „Stand teilen“ bleibt als Weg ohne Netz. Neue Baustellen-Dateien und Suchdaten vom PC kommen über diesen Zugang automatisch (beim Öffnen der App).</p>`;
   q('#rSyN').onclick = () => { if (!q('#rSyK').value || confirm('Neuen Team-Code erzeugen? Alle Kollegen brauchen dann den neuen Zugang.')) q('#rSyK').value = syCode(); };
-  q('#rSyPb').onclick = () => { const o = syParse(q('#rSyP').value); if (!o) return alert('Kein gültiger Zugang (olsync=…) gefunden.'); q('#rSyU').value = o.url; q('#rSyK').value = o.code; q('#rSyOn').click(); };
+  q('#rSyPb').onclick = () => { const t = q('#rSyP').value, o = syParse(t), od = /[#&?]od=/.test(t) && window.EBS_SETUP?.(t.replace(/olsync=[^&#\s]*/, '')).length;
+    if (od) { const sl = document.getElementById('shareLink'); if (sl) sl.value = window.EBS_LINK(); if (!o) { q('#rSyP').value = ''; return alert('OneDrive-Freigabe-Link übernommen.'); } }
+    if (!o) return alert('Kein gültiger Zugang (olsync=…) gefunden.'); q('#rSyU').value = o.url; q('#rSyK').value = o.code; q('#rSyOn').click(); };
   q('#rSyOn').onclick = () => { const url = q('#rSyU').value.trim().replace(/\/+$/, ''), code = q('#rSyK').value.trim();
     if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebasedatabase\.app|firebaseio\.com)$/i.test(url)) return alert('Datenbank-Adresse prüfen (https://….firebasedatabase.app).');
     if (code.length < 20) return alert('Team-Code zu kurz (mind. 20 Zeichen) – „Neu“ tippen.');
