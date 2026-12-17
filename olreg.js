@@ -530,11 +530,11 @@ const AUSL3D = new Map([['N90-6', { rsp: 1 }]]);
 // opt.ohneSo: SO nicht anhängen (klauen.html bekommt so/so0 schon über soQ). Doppelausleger ohne AUSL3D-Eintrag: unbefahrener Ausleger gegenüber
 // der Radspanner-Seite des befahrenen (Nutzer 2026-12-11: „der Radspanner ist nicht in die Richtung des unbefahrenen Auslegers“), sonst Richtung steigende km.
 // Gleislage je Stützpunkt aus dem .olreg-Feld gleislage ({ Mast: { Gleis: { u [mm], r [m] } } }, Querprofil/Lageplan; ohne Eintrag u = 0, Gerade).
-// TS-Seitenlage (Ebs 30.01.01 Bemerkungen, Nutzer 2026-12-13): r > 4000 und u = 0 → TS über Gleismitte (±0), sonst und bei 2+ Auslegern TS über FD.
+// TS-Seitenlage (Ebs 30.01.01 Bemerkungen, Nutzer 2026-12-13): r > 4000 und u = 0 → TS über Gleismitte (±0), sonst und bei 2+ Auslegern am Mast TS über FD.
 const glKey = t => { const n = String(kwBy(t?.kw)?.name || ''); return /^Wvb/.test(n) ? 'Wvb' : (/^Gleis\s*(\d+)/.exec(n) || /Gl\.\s*(\d+)/.exec(t?.ausleger || '') || [])[1] || ''; };  // ohne KW: Gleis aus dem Auslegertext
-// Anzahl Ausleger = Ausleger am Mast zum selben Gleis (Überlappung/Nachspannung); Ausleger zu anderen Gleisen zählen nicht mit.
+// Anzahl Ausleger = alle Ausleger am Mast, auch zu anderen Gleisen (Nutzer 2026-12-17, OLA-Skill: „bei mehreren Auslegern am Mast TS immer über FD“).
 const gleisLage = (m, t) => { if (!B?.gleislage) return null; const gl = glKey(t), g = (gl && B.gleislage[m.id]?.[gl]) || {}, u = g.u || 0, r = g.r || 0,
-    n = (m.stp || []).filter(x => /30\.0[125]\.0\d/.test(x.ausleger || '') && glKey(x) === gl).length, ger = !r || r > 4000;
+    n = (m.stp || []).filter(x => /30\.0[1245]\.0\d/.test(x.ausleger || '')).length, ger = !r || r > 4000;
   const sg = g.seite === 'innen' ? 1 : g.seite === 'aussen' ? -1 : 0;  // Rechenkern: UEH/R + = Mast bogeninnen
   // t.tsFD = Tragseil über dem FD statt über Gleismitte (Nutzer 2026-12-13, N90-1 HS rechts Gl. 1: „TS über FD, nicht 0“)
   const v4 = /30\.04\.01/.test(t?.ausleger || '');   // 30.04.01: Tragseil immer über dem FD (Ebs 30.04.01 Bl. 1, Nutzer 2026-12-13)
