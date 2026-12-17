@@ -745,7 +745,7 @@ function renderStp() {
     if (fl && fl !== st) return;
     o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag nok">${endT}</span>` : ''}
       ${fp[m.id] ? `<span class="rtag nok">× ${h(fp[m.id])}</span>` : ''}<span class="rtag open" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m)}</span>
-      <span class="rtag" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m)}</span>${st !== 'open' ? `<span class="rtag ${st}">${st === 'ok' ? 'i.O.' : 'außer Tol.'}</span>` : ''}<span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span></summary><div class="rbody"></div><div class="rmzu"><button type="button" class="secbtn" data-mzu>▲ ${h(m.id)} schließen</button></div></details>`;
+      <span class="rtag" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m)}</span>${st !== 'open' ? `<span class="rtag ${st}">${st === 'ok' ? 'i.O.' : 'außer Tol.'}</span>` : ''}<span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
   });
   const k = kwObj();
   if (k && !qq) { const ext = id => !mast(id), fm = id => `<div class="rnote">${kwEnd(id)}: Mast ${id}${mastKm(id) != null ? ' (km ' + mastKm(id).toFixed(4).replace('.', ',') + ')' : ''} – außerhalb dieser Unterlagen</div>`;
@@ -758,14 +758,14 @@ function renderStp() {
   qa('#r-stp details[data-m]').forEach(d => d.addEventListener('toggle', () => { if (d.open) fillBody(d); allZu(); }));
   allZu();
 }
-/* Mast-Karten schließen (Nutzer 2026-12-17): unten in jeder offenen Karte „▲ … schließen“, bei mehreren offenen unten rechts „Alle schließen“ */
+/* Mast-Karten schließen (Nutzer 2026-12-17): offene Karte zeigt in der Mastzeile „▲ Zurück“ (Tipp auf die Zeile klappt zu wie auf),
+   bei mehreren offenen unten rechts „Alle schließen“ */
 function allZu() { let b = q('#rAllZu');
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'rAllZu'; b.className = 'rallzu'; b.hidden = true; REG.appendChild(b);
     b.onclick = () => { qa('#r-stp details[data-m][open]').forEach(d => { d.open = false; }); allZu(); q('#r-stp')?.scrollIntoView({ block: 'start' }); }; }
   const n = qa('#r-stp details[data-m][open]').filter(d => d.offsetParent !== null).length;
   b.hidden = n < 2; b.textContent = `▲ Alle ${n} schließen`; }
-REG.addEventListener('click', e => { const z = e.target.closest('[data-mzu]'); if (!z) return; const d = z.closest('details[data-m]'); if (!d) return;
-  d.open = false; allZu(); const sm = d.querySelector('summary'); if (sm.getBoundingClientRect().top < 0) sm.scrollIntoView({ block: 'start' }); });
+
 function fld(f, lab, r, sol, sf, tol, bv) { const kor = num(r[sf]) != null && num(r[sf]) !== bv, u = U[f], im = u.sg ? '' : ' inputmode="decimal"', w = 'rv' + (u.sg ? ' rvs' : '');
   return `<label class="rf">${lab}<span class="rrow"><span class="rpre">Ist</span><input type="text"${im} data-f="${f}" value="${h(fmtU(f, num(r[f])))}" class="${w}"><label class="rok"><input type="checkbox" data-f="ok_${f}" ${r['ok_' + f] ? 'checked' : ''}>i.O.</label></span>
   <span class="rrow rhint"><span class="rpre">Soll</span><input type="text"${im} data-f="${sf}" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"> ±${fmtU(f, tol).replace(/^[+-]/, '')} ${u.u}</span>${kor ? `<span class="rhint rkortxt">korrigiert – Stammdaten ${fmtU(f, bv, { unit: 1 })}</span>` : ''}<span class="rd" data-d="${f}"></span></label>`; }
