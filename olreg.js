@@ -1434,14 +1434,24 @@ async function renderOn() { const el = q('#rOn'); if (!el) return; const btn = q
   let o = null; try { const r = await fetch(onBase() + '.json'); if (r.ok) o = await r.json(); } catch {}
   if (!q('#rOn')) return;
   if (!o || !Object.keys(o).length) { el.innerHTML = '<p class="rhint">Keine Daten – offline oder noch kein Gerät gemeldet.</p>'; return; }
-  const L = Object.entries(o).map(([id, x]) => ({ id, ...x })).filter(x => x.t).sort((a, b) => b.t - a.t);
-  const top = Math.max(await runVer, ...L.map(x => +x.v || 0)), now = Date.now();
+  // Bereinigen (Nutzer 2026-12-17): dasselbe Gerät steht nach Löschen der Browserdaten / Home-Bildschirm statt Safari mit neuer Id mehrfach drin.
+  // Gleicher Name + gleicher Gerätetyp → nur der neueste Eintrag bleibt; Einträge älter als 14 Tage und ohne Zeit fliegen raus (in der Datenbank gelöscht).
+  const now = Date.now(), ALT = 14 * 864e5, seen = new Set(), weg = [];
+  const L = Object.entries(o).map(([id, x]) => ({ id, ...x })).sort((a, b) => (b.t || 0) - (a.t || 0)).filter(x => {
+    const k = (x.n || '').trim().toLowerCase() + '|' + (x.d || '');
+    if (x.id !== devId() && (!x.t || now - x.t > ALT || (x.n && seen.has(k)))) { weg.push(x.id); return false; }
+    if (x.n) seen.add(k); return true; });
+  if (weg.length) Promise.all(weg.map(id => fetch(`${onBase()}/${encodeURIComponent(id)}.json`, { method: 'DELETE' }).catch(() => {})));
+  const top = Math.max(await runVer, ...L.map(x => +x.v || 0));
   const ago = t => { const m = Math.round((now - t) / 60000); return m < 60 ? `vor ${m} Min.` : m < 2880 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tagen`; };
-  el.innerHTML = `<p class="rhint">Online = App in den letzten 5 Minuten offen. Version mit ✓ = neueste (v${top}). Nur Geräte mit eingerichtetem Online-Abgleich.</p>
-    <table class="rart"><thead><tr><th>Name</th><th>Gerät</th><th>Version</th><th>Zuletzt</th></tr></thead><tbody>${L.map(x => {
+  el.innerHTML = `<p class="rhint">Online = App in den letzten 5 Minuten offen. Version mit ✓ = neueste (v${top}). Nur Geräte mit eingerichtetem Online-Abgleich.
+    Doppelte Geräte (gleicher Name und Gerätetyp) und Einträge älter als 14 Tage werden entfernt${weg.length ? ` – eben ${weg.length} entfernt` : ''}. ✕ = Eintrag löschen.</p>
+    <table class="rart"><thead><tr><th>Name</th><th>Gerät</th><th>Version</th><th>Zuletzt</th><th></th></tr></thead><tbody>${L.map(x => {
       const on = now - x.t < 5 * 60000, cur = +x.v >= top;
       return `<tr><td>${h(x.n ? nmA(x.n) : '(o. Name)')}${x.id === devId() ? ' (du)' : ''}${x.b ? `<br><span class="rhint">${h(x.b)}</span>` : ''}</td><td>${h(x.d || '')}</td>
-        <td class="rd ${cur ? 'ok' : 'nok'}">${x.v ? 'v' + x.v : '?'} ${cur ? '✓' : '⚠ alt'}</td><td class="rd ${on ? 'ok' : ''}">${on ? '● online' : ago(x.t)}</td></tr>`; }).join('')}</tbody></table>`; }
+        <td class="rd ${cur ? 'ok' : 'nok'}">${x.v ? 'v' + x.v : '?'} ${cur ? '✓' : '⚠ alt'}</td><td class="rd ${on ? 'ok' : ''}">${on ? '● online' : ago(x.t)}</td><td>${x.id === devId() ? '' : `<button type="button" class="secbtn" data-ondel="${h(x.id)}" title="Eintrag löschen">✕</button>`}</td></tr>`; }).join('')}</tbody></table>`;
+  el.querySelectorAll('[data-ondel]').forEach(b => { b.onclick = async () => { if (!confirm('Diesen Geräte-Eintrag löschen? Meldet sich das Gerät wieder, erscheint es neu.')) return;
+    try { await fetch(`${onBase()}/${encodeURIComponent(b.dataset.ondel)}.json`, { method: 'DELETE' }); } catch {} renderOn(); }; }); }
 setTimeout(onPing, 3000);
 setInterval(onPing, 120000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onPing(); });
