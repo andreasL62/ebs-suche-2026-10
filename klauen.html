@@ -57001,7 +57001,21 @@ function update(cam) {
   drawAusl();
   if (POP.j >= 0) popShow();
   drawMGA();
+  try { massMGA(); } catch (err) { console.warn('Maß MGA', err); }
   if (cam) focus(); }
+// Maß Unterkante MGA-Träger bis Oberkante höchster Ausleger (Nutzer 2026-12-17): höchster Punkt aller Ausleger-Teile unter dem Träger
+// (Mastvorderkante bis Trägerende), Unterkante Träger an derselben Stelle (mit Mastneigung). Senkrechte Maßlinie in der Ebene „Maße“.
+function massMGA() { if (!MG || !M || !AUSLR.length) return; const c = MULTI.findIndex(x => /^mga/.test(x.typ)); if (c < 0) return;
+  const z = zOf(c), h = MG.P / 2, yA = -M.spanA(z) / 2, yE = yA - MG.L, gA = groups.ausl.g, gM = groups.mga.g;
+  gA.updateMatrixWorld(true); gM.updateMatrixWorld(true); const v = new THREE.Vector3(); let top = null;
+  gA.traverse(o => { const p = o.isMesh && o.geometry?.attributes?.position; if (!p) return;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y > yA || v.y < yE) continue; if (!top || v.z > top.z) top = v.clone(); } });
+  if (!top) return; const uk = V3(top.x, top.y, z - h).applyMatrix4(gM.matrixWorld), d = (uk.z - top.z) / 1000;
+  const col = d < 0.1 ? '#e0342c' : '#7bd88f', C = new THREE.Color(col), x = top.x + 120, a = V3(x, top.y, top.z), b = V3(x, top.y, uk.z), k = 25;
+  const pts = [top, a, V3(top.x, top.y, uk.z), b, a, b, a.clone().add(V3(-k, 0, -k)), a.clone().add(V3(k, 0, k)), b.clone().add(V3(-k, 0, -k)), b.clone().add(V3(k, 0, k))];
+  const ls = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: C, depthTest: false, transparent: true, opacity: .95 }));
+  ls.renderOrder = 998; groups.mass.g.add(ls);
+  MASSL.push({ p: a.clone().lerp(b, .5).add(V3(60, 0, 0)), t: `UK MGA – OK Ausleger ${d.toFixed(3).replace('.', ',')}`, col, cls: 'gross' }); massDom(); }
 // ---------- Mehrgleisausleger 3 Ebs 04.58.01 (L ≤ 8,00 m) mit Hängesäule 3 Ebs 04.58.04 (Nutzer 2026-12-13, Passow N90-1/N90-3: Bauart e / HS b1) ----------
 // URL mg=L~L_HS~Profil (m, m, mm), Einbauhöhe = MGA-Befestigung 04.54.18 (Mitte Rahmen = Drehbolzenachse). Träger zum Gleis (−y).
 // Maße aus 04.58.01 Bl. 1–3 / 04.58.04 / 04.54.18; Annahmen (Scan nicht eindeutig) im README ebs-04-58-mga.
