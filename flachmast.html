@@ -56086,12 +56086,26 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
   // schwenkt dafür in der Draufsicht um die senkrechte Gelenkachse; Einzelausleger mittig zum Mast, senkrecht zum Gleis (Nutzer 2026-12-10)
   // Gelenkabstand kommt aus dem Rechenkern (F: Einzelausleger 0,086 m = Gelenkbock 44 + Drehgelenk 42, Doppelausleger 0,147 m mit Träger 04.54.36/a)
   // Windsicherung: Öse zum Radspanner = weg vom unbefahrenen Ausleger (Nutzer 2026-12-11); ohne unbefahrenen Ausleger +x (Annahme)
+  // Drei und mehr Ausleger zu einer Seite am Doppelträger (Nutzer 2026-12-17, N90-3a): der längste (Auslegerrohr) sitzt mittig mit seinem Gelenkbock
+  // auf dem Doppelträger über den Doppelwinkeln, senkrecht zum Gleis; die anderen an den Gelenkböcken ±600: Blick vom Gleis zum Mast der angelenkte
+  // links, der umgelenkte rechts (vorn: links = −x; Gegenseite a.h gespiegelt: links = +x). Ohne angelenkten: unbefahrener behält seine Seite.
+  const mkE = (a, Sd) => { const { dop, MN } = Sd; return { system: 're100', kw: a.kw, MVK: a.MVK, MVKbef: Math.max(...AUSL.filter(b => !b.hs).map(b => b.MVK)), MN, /* Einbauhöhe: größte MVK am Mast (HG/Weiche), Geometrie je Gleis (Nutzer 2026-12-13) */ USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
+      BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.ar || (a.BF < 0 ? 'an' : 'um'), artVorgabe: 'auto',
+      V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto', ...(a.n ? { niedrig: true, versetzt: true, BH: 1.8 } : a.v ? { versetzt: true } : {}) }; };
+  const SDM = new Map();
+  SEI.forEach(Sd => { if (!Sd.dop || Sd.AS.length < 3) return; let best = null, bl = -1;
+    const art = new Map();
+    Sd.AS.forEach(a => { try { const r = Ausleger.berechne(mkE(a, Sd)), L = r.rohre.find(x => x.key === 'ALR')?.schnitt || 0; art.set(a, r.art); if (L > bl) { bl = L; best = a; } } catch {} });
+    if (!best) return; SDM.set(best, 0);
+    const o = Sd.AS.filter(b => b !== best), s0 = b => b.sd || (Sd.AS.indexOf(b) ? 1 : -1), li = b => b.h ? 1 : -1;
+    if (o.length === 2) { const an = o.filter(b => art.get(b) === 'an');
+      if (an.length === 1) { const v = o.find(b => b !== an[0]); SDM.set(an[0], li(an[0])); SDM.set(v, -li(an[0])); }
+      else { const u = o.find(b => b.hz) || o[0], v = o.find(b => b !== u), su = s0(u); SDM.set(u, su); SDM.set(v, -su); } }
+    else o.forEach(b => SDM.set(b, s0(b))); });
   AUSL.forEach((a, i) => { const Sd = SEI[a.h ? 1 : 0], { AS, dop, wS, MN } = Sd, j = AS.indexOf(a), iU = dop ? AS.findIndex(b => b.hz) : -1;
     WS_OX = iU >= 0 ? -(AS[iU].sd || (iU ? 1 : -1)) : 0; WS_RX = a.rx;
-    const sd = dop ? (a.sd || (j ? 1 : -1)) : 0, xs = sd * 600 + xN, yg = -(wS / 2 + a.MVK * 1000), mir = v => a.h && v ? V3(v.x, -v.y, v.z) : v;
-    const e = { system: 're100', kw: a.kw, MVK: a.MVK, MVKbef: Math.max(...AUSL.filter(b => !b.hs).map(b => b.MVK)), MN, /* Einbauhöhe: größte MVK am Mast (HG/Weiche), Geometrie je Gleis (Nutzer 2026-12-13) */ USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
-      BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.ar || (a.BF < 0 ? 'an' : 'um'), artVorgabe: 'auto',
-      V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto', ...(a.n ? { niedrig: true, versetzt: true, BH: 1.8 } : a.v ? { versetzt: true } : {}) };
+    const sd = dop ? (SDM.has(a) ? SDM.get(a) : (a.sd || (j ? 1 : -1))) : 0, xs = sd * 600 + xN, yg = -(wS / 2 + a.MVK * 1000), mir = v => a.h && v ? V3(v.x, -v.y, v.z) : v;
+    const e = mkE(a, Sd);
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
     // 30.02.01 angelenkt (Nutzer 2026-12-15, N90-2a Gl. 5, MVK 2,59): Abzughalter muss auf der FD-Seite vor dem U-Klemmstück des Stützrohr-Isolators
     // sitzen (Kopfstück 0,15 + U-Klemmstück + Isolator 13.07.12 + U-Klemmstück + 100 Luft ≈ AKP SH 0,84). Reicht der Platz nicht, Stützrohr am Auslegerrohr
