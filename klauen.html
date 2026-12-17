@@ -56273,7 +56273,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
     if (a.hs) { const HG = hsGeo(); if (!HG) return; const mid = !a.hp, xh = a.hp * 600, yB = mid ? HG.yF - 42 : HG.yW - 44;
       dop = !mid; sd = 0; zU0 = HG.zs[0] + (mid ? 170 : 0); zO0 = HG.zs[1] + (mid ? 170 : 0);
       const Bu = neigP(V3(xh, yB, zU0)), Bo = neigP(V3(xh, yB, zO0)), fW = zw => HG.yF + zw * NEIG.t / 1000;
-      zUw = Bu.z; zOw = Bo.z; xs = Bu.x; MN = NEIG.t; yg = fW(so) - a.MVK * 1000; MVKe = a.MVK - (mid ? 0 : 0.012);
+      zUw = Bu.z; zOw = Bo.z; xs = Bu.x; MN = NEIG.t; yg = fW(so) - a.MVK * 1000; MVKe = a.MVK + (mid ? 0.057 : 0);   // Isolator-Lasche genau im Drehgelenk (Mitte am Gelenkbock 05.98.35-1, außen 05.98.50) – Nutzer 2026-12-17, vorher 57 / 12 mm Lücke
       gB = () => V3(xh, yB, 0); bk = null; }
     const e = { system: 're100', kw: a.kw, MVK: MVKe, MVKbef: a.hs ? 0 : Math.max(...AUSL.filter(b => !b.hs).map(b => b.MVK)), MN, USG: (zUw - so) / 1000, EH: (zOw - zUw) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
       BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.ar || (a.BF < 0 ? 'an' : 'um'), artVorgabe: 'auto',
