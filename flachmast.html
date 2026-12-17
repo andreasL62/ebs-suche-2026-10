@@ -56089,10 +56089,12 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
   // Drei und mehr Ausleger zu einer Seite am Doppelträger (Nutzer 2026-12-17, N90-3a): der längste (Auslegerrohr) sitzt mittig mit seinem Gelenkbock
   // auf dem Doppelträger über den Doppelwinkeln, senkrecht zum Gleis; die anderen an den Gelenkböcken ±600: Blick vom Gleis zum Mast der angelenkte
   // links, der umgelenkte rechts (vorn: links = −x; Gegenseite a.h gespiegelt: links = +x). Ohne angelenkten: unbefahrener behält seine Seite.
-  const mkE = (a, Sd) => { const { dop, MN } = Sd; return { system: 're100', kw: a.kw, MVK: a.MVK, MVKbef: Math.max(...AUSL.filter(b => !b.hs).map(b => b.MVK)), MN, /* Einbauhöhe: größte MVK am Mast (HG/Weiche), Geometrie je Gleis (Nutzer 2026-12-13) */ USG: (fu.z - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
+  const mkE = (a, Sd, mid) => { const { MN } = Sd, dop = Sd.dop && !mid, dz = mid ? MID_DZ : 0; return { system: 're100', kw: a.kw, MVK: a.MVK, MVKbef: Math.max(...AUSL.filter(b => !b.hs).map(b => b.MVK)), MN, /* Einbauhöhe: größte MVK am Mast (HG/Weiche), Geometrie je Gleis (Nutzer 2026-12-13) */ USG: (fu.z + dz - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
       BF: a.BF, BT: a.tm ? 0 : null, R: a.R, UEH: a.UEH, festpunkt: false, seitenzugModus: 'neigung', shNeig: 147.7, artManuell: a.ar || (a.BF < 0 ? 'an' : 'um'), artVorgabe: 'auto',
       V: { re100: 52.7, re200_100: 30.4, re200_120: 34.9 }[a.kw] || 52.7, strNeig: 40, hochgezogen: a.hz, anhub: 0.5, bauart: a.ba || (a.hz ? 'a' : 'auto'), LSH: 'auto', MT: AM.MT || 'F', doppel: dop, aH: 'auto', ...(a.n ? { niedrig: true, versetzt: true, BH: 1.8 } : a.v ? { versetzt: true } : {}) }; };
-  const SDM = new Map();
+  // Mittlerer Ausleger: eigener Gelenkbock 05.98.35-1 direkt am Mast mit Klauen, 170 über dem Doppelträger (über den Doppelwinkeln, Nutzer 2026-12-17;
+  // 170 wie an der Hängesäule angenommen), Gelenkabstand wie Einzelausleger.
+  const MID_DZ = 170, SDM = new Map();
   SEI.forEach(Sd => { if (!Sd.dop || Sd.AS.length < 3) return; let best = null, bl = -1;
     const art = new Map();
     Sd.AS.forEach(a => { try { const r = Ausleger.berechne(mkE(a, Sd)), L = r.rohre.find(x => x.key === 'ALR')?.schnitt || 0; art.set(a, r.art); if (L > bl) { bl = L; best = a; } } catch {} });
@@ -56105,7 +56107,8 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
   AUSL.forEach((a, i) => { const Sd = SEI[a.h ? 1 : 0], { AS, dop, wS, MN } = Sd, j = AS.indexOf(a), iU = dop ? AS.findIndex(b => b.hz) : -1;
     WS_OX = iU >= 0 ? -(AS[iU].sd || (iU ? 1 : -1)) : 0; WS_RX = a.rx;
     const sd = dop ? (SDM.has(a) ? SDM.get(a) : (a.sd || (j ? 1 : -1))) : 0, xs = sd * 600 + xN, yg = -(wS / 2 + a.MVK * 1000), mir = v => a.h && v ? V3(v.x, -v.y, v.z) : v;
-    const e = mkE(a, Sd);
+    const mid = SDM.get(a) === 0, dopA = dop && !mid, dz = mid ? MID_DZ : 0;
+    const e = mkE(a, Sd, mid);
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
     // 30.02.01 angelenkt (Nutzer 2026-12-15, N90-2a Gl. 5, MVK 2,59): Abzughalter muss auf der FD-Seite vor dem U-Klemmstück des Stützrohr-Isolators
     // sitzen (Kopfstück 0,15 + U-Klemmstück + Isolator 13.07.12 + U-Klemmstück + 100 Luft ≈ AKP SH 0,84). Reicht der Platz nicht, Stützrohr am Auslegerrohr
@@ -56118,7 +56121,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
     r.bf = a.BF; AUSLR.push({ a, r, e, phi, sd });
     const P = q => { if (!q) return q; const t = (g.Hu[0] - q[0]) * 1000; return mir(V3(xs + t * Math.sin(phi), yH - t * Math.cos(phi), so + q[1] * 1000)); }, T = (q0, q1, d, mat) => q0 && q1 && (mat ? cyl : (l, ...a) => rohr(...a))('ausl', d / 2, P(q0), P(q1), 14, mat);
     // Gelenke am Gelenkbock (Steg des Trägers bzw. Grundplatte) und senkrechte Drehachsen
-    for (const [q, zz] of [[g.Hu, fu.z], [g.Ho, fo.z]]) { const p = P(q), B = neigP(mir(AM.gelenkB(zz, xs - xN, dop))); if (AM.bock) { const gA = groups.ausl.g, n0 = gA.children.length; AM.bock(zz, xs - xN, dop);
+    for (const [q, zz] of [[g.Hu, fu.z + dz], [g.Ho, fo.z + dz]]) { const p = P(q), B = neigP(mir(AM.gelenkB(zz, xs - xN, dopA))); if (AM.bock) { const gA = groups.ausl.g, n0 = gA.children.length; AM.bock(zz, xs - xN, dopA, mid);
         gA.children.slice(n0).forEach(o => { if (a.h) o.applyMatrix4(SM); if (NEIG.t || NEIG.p) o.applyMatrix4(NEIG_M); }); }
       const v4 = !!(g.versetzt && teilGeo('gg09b'));
       if (v4 && q === g.Ho && (r.HoA = drehAuge(B, p))) continue;
@@ -56278,6 +56281,10 @@ function massKnopf() { const mb = document.createElement('button'); mb.type = 'b
 const AUSL_MAST = { ok: () => !!M, MT: 'F', so: () => SOZ ?? 630, face: z => -M.w(z) / 2,
   hoehen: () => { const fo = BF.find(f => f.k === 'ab0'), fu = BF.find(f => f.k === 'ab1'); return fo && fu ? { zo: fo.z, zu: fu.z, dop: !!(fo.dop || fu.dop) } : null; },
   gelenkB: (z, xs, dop) => V3(xs, -M.w(z) / 2 - (dop ? 61 : 0) - 44, z),
+  // mittlerer von drei Auslegern (ausleger-3d.js, mid): Gelenkbock 05.98.35-1 direkt am Steg mit 2 Klauen, 170 über dem Doppelträger
+  // (gezeichnet wie der Einzel-Gelenkbock 180 x 110, Nutzer 2026-12-17 N90-3a)
+  bock: (z, xs, dop, mid) => { if (!mid) return; const yO = -M.w(z) / 2, yT = yO + M.U.b; gbock(0, yO, z, 1, 0, 'ausl');
+    for (const sx of [-1, 1]) klaueS(KLT[klTyp(M.p)], sx, z, yO - 16, yT, MAT_KLAUE); },
   neig: ['stiel', 'blech', 'fuss', 'bef', 'klaue', 'sperr'] };   // Gruppen, die mit der Mastneigung (nt/np) kippen
 const fmz = z => (z / 1000).toFixed(z % 10 ? 3 : 2).replace('.', ',');
 // Bedienung wie die Klauen-Prüfung am Winkelmast: aktive Befestigung oben (Höhe, ±, Status, höher/tiefer anbauen, nächste freie Höhe, Sperrbereiche)
