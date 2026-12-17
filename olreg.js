@@ -489,6 +489,13 @@ const cmK = v => Math.round(v * 100) + ' cm';
 const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: 'mga25' };
 // Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
 // sd = 'M': ganzer Mast (z = Liste typ~Höhe~Schlüssel, z2 = aktiver Schlüssel) – alle Befestigungen gleichzeitig, Korrekturen übernehmbar
+/* 3D-Ansicht: solange nichts geändert ist, nur „← Zurück“ (kein Übernehmen/Verwerfen, Nutzer 2026-12-17). Geändert = werte() aus dem
+   iframe weicht vom ersten Stand nach dem Laden ab; dann erscheinen „✓ Übernehmen“ und „✕ Verwerfen“. */
+function k3dWatch(d, get) { const ok = d.querySelector('.rkl3dok'), no = d.querySelector('.rkl3dno'); if (!ok || !no) return; let s0 = null;
+  const set = ch => { ok.hidden = !ch; no.textContent = ch ? '✕ Verwerfen' : '← Zurück'; no.title = ch ? 'Änderungen verwerfen' : 'Zurück (nichts geändert)'; };
+  set(false);
+  const t = setInterval(() => { if (!d.isConnected) return clearInterval(t); let w = null; try { w = get(); } catch {} if (!w) return;
+    const j = JSON.stringify(w); if (s0 == null) s0 = j; set(j !== s0); }, 400); }
 function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
   const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (mid ? neigQ(mast(mid)) : '') + (mid ? mgaQ(mast(mid)) : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid) + (mid ? auslPar(mast(mid), { alle: true, ohneSo: true }) : '')
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
@@ -498,7 +505,7 @@ function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 
   d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();
   if (M3) d.querySelector('.rkl3dok').onclick = () => { let w = null; try { w = d.querySelector('iframe').contentWindow.__kl?.werte?.(); } catch {}
     d.remove(); const m = mast(mid); if (!w || !m) return; let n = 0; if ('so' in w) { n += soPut(m, w.so); delete w.so; } if ('hsu' in w) { n += hsPut(m, w.hsu, w.hso); delete w.hsu; delete w.hso; } for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
-  document.body.appendChild(d); }
+  document.body.appendChild(d); if (M3) k3dWatch(d, () => d.querySelector('iframe').contentWindow.__kl?.werte?.()); }
 // Rahmenflachmast 04.01.01–06 (Profil U100…U160) als 3D-Modell (flachmast.html, Quelle winkelmast-3d/tools/flachmast-src.js)
 const fmProf = m => (/^U\s*(100|120|140|160)\b/.exec(m?.profil || '') || [])[1];
 const fm3dBtn = m => fmProf(m) && m.ml ? `<button type="button" class="rfm3d" data-fm3d="${h(m.id)}" title="Rahmenflachmast 3D (Fuß, Kopf, Fundament, Mastnummer)">3D</button>` : '';
@@ -577,7 +584,7 @@ function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove
   d.querySelector('.rkl3dx, .rkl3dno').onclick = () => d.remove();
   if (b) d.querySelector('.rkl3dok').onclick = () => { let w = null; try { w = d.querySelector('iframe').contentWindow.__fm?.werte?.(); } catch {}
     d.remove(); if (!w) return; let n = 0; for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
-  document.body.appendChild(d); }
+  document.body.appendChild(d); if (b) k3dWatch(d, () => d.querySelector('iframe').contentWindow.__fm?.werte?.()); }
 // 3D-Ansicht des ganzen Mastes ohne Umweg über die Bestückung: Winkelmast → klauen.html (alle Befestigungen), Rahmenflachmast → flachmast.html
 const hat3d = m => !!(m && m.ml && (klMast(m) || fmProf(m)));
 function mast3d(id) { const m = mast(id); if (!m) return false; const c = klMast(m);

@@ -342,3 +342,4 @@ body.regopen { overflow: hidden; }
 .rqrf { margin: 0; flex: 1 1 230px; max-width: 260px; text-align: center; }
 .rqrf svg { width: 100%; height: auto; max-width: 240px; background: #fff; border-radius: 6px; }
 .rqrf .rhint { text-align: left; }
+.rkl3db button[hidden] { display: none; }
