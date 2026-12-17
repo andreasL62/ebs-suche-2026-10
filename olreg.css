@@ -343,3 +343,10 @@ body.regopen { overflow: hidden; }
 .rqrf svg { width: 100%; height: auto; max-width: 240px; background: #fff; border-radius: 6px; }
 .rqrf .rhint { text-align: left; }
 .rkl3db button[hidden] { display: none; }
+
+/* Mast-Karte schließen / alle schließen */
+.rmzu { padding: 0 12px 12px; display: flex; justify-content: flex-end; }
+.rmzu .secbtn { padding: 6px 12px; font-size: 13px; }
+#reg .rallzu { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 60; height: 38px; padding: 0 16px; border-radius: 19px; border: 0;
+  background: #1f5f3a; color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
+#reg .rallzu[hidden] { display: none; }

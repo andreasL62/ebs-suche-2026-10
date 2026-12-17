@@ -168,7 +168,7 @@ function shell() {
   fldUp();
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   q('#rBs').onchange = e => e.target.value === '' ? null : loadBs(e.target.value);
-  q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+  q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); allZu(); };
   q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); render(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
   q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
@@ -745,7 +745,7 @@ function renderStp() {
     if (fl && fl !== st) return;
     o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag nok">${endT}</span>` : ''}
       ${fp[m.id] ? `<span class="rtag nok">× ${h(fp[m.id])}</span>` : ''}<span class="rtag open" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m)}</span>
-      <span class="rtag" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m)}</span>${st !== 'open' ? `<span class="rtag ${st}">${st === 'ok' ? 'i.O.' : 'außer Tol.'}</span>` : ''}<span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span></summary><div class="rbody"></div></details>`;
+      <span class="rtag" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m)}</span>${st !== 'open' ? `<span class="rtag ${st}">${st === 'ok' ? 'i.O.' : 'außer Tol.'}</span>` : ''}<span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span></summary><div class="rbody"></div><div class="rmzu"><button type="button" class="secbtn" data-mzu>▲ ${h(m.id)} schließen</button></div></details>`;
   });
   const k = kwObj();
   if (k && !qq) { const ext = id => !mast(id), fm = id => `<div class="rnote">${kwEnd(id)}: Mast ${id}${mastKm(id) != null ? ' (km ' + mastKm(id).toFixed(4).replace('.', ',') + ')' : ''} – außerhalb dieser Unterlagen</div>`;
@@ -755,8 +755,17 @@ function renderStp() {
   if (!qq) kwH = ks ? `<div class="rcard rpad" data-kwr="${h(ks)}"></div>` : `<details class="rcard rkwall"><summary><b>Kettenwerke · Radspanner</b><span class="rtag">${B.kettenwerke.length}</span></summary><div class="rpad">${kwNote()}${B.kettenwerke.map(k => `<div class="rcard rpad" data-kwr="${k.nr}"></div>`).join('')}</div></details>`;
   q('#r-stp').innerHTML = mbCard() + kwH + (o || '<p class="rhint">Keine Treffer.</p>');
   qa('#r-stp [data-kwr]').forEach(kwRow);
-  qa('#r-stp details[data-m]').forEach(d => d.addEventListener('toggle', () => { if (d.open) fillBody(d); }));
+  qa('#r-stp details[data-m]').forEach(d => d.addEventListener('toggle', () => { if (d.open) fillBody(d); allZu(); }));
+  allZu();
 }
+/* Mast-Karten schließen (Nutzer 2026-12-17): unten in jeder offenen Karte „▲ … schließen“, bei mehreren offenen unten rechts „Alle schließen“ */
+function allZu() { let b = q('#rAllZu');
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'rAllZu'; b.className = 'rallzu'; b.hidden = true; REG.appendChild(b);
+    b.onclick = () => { qa('#r-stp details[data-m][open]').forEach(d => { d.open = false; }); allZu(); q('#r-stp')?.scrollIntoView({ block: 'start' }); }; }
+  const n = qa('#r-stp details[data-m][open]').filter(d => d.offsetParent !== null).length;
+  b.hidden = n < 2; b.textContent = `▲ Alle ${n} schließen`; }
+REG.addEventListener('click', e => { const z = e.target.closest('[data-mzu]'); if (!z) return; const d = z.closest('details[data-m]'); if (!d) return;
+  d.open = false; allZu(); const sm = d.querySelector('summary'); if (sm.getBoundingClientRect().top < 0) sm.scrollIntoView({ block: 'start' }); });
 function fld(f, lab, r, sol, sf, tol, bv) { const kor = num(r[sf]) != null && num(r[sf]) !== bv, u = U[f], im = u.sg ? '' : ' inputmode="decimal"', w = 'rv' + (u.sg ? ' rvs' : '');
   return `<label class="rf">${lab}<span class="rrow"><span class="rpre">Ist</span><input type="text"${im} data-f="${f}" value="${h(fmtU(f, num(r[f])))}" class="${w}"><label class="rok"><input type="checkbox" data-f="ok_${f}" ${r['ok_' + f] ? 'checked' : ''}>i.O.</label></span>
   <span class="rrow rhint"><span class="rpre">Soll</span><input type="text"${im} data-f="${sf}" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"> ±${fmtU(f, tol).replace(/^[+-]/, '')} ${u.u}</span>${kor ? `<span class="rhint rkortxt">korrigiert – Stammdaten ${fmtU(f, bv, { unit: 1 })}</span>` : ''}<span class="rd" data-d="${f}"></span></label>`; }
