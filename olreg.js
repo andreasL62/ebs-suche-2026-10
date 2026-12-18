@@ -152,7 +152,7 @@ function shell() {
       <select id="rFlt" aria-label="Filter"><option value="">alle</option><option value="open">offen</option><option value="nok">außer Tol.</option><option value="ok">i.O.</option></select>
     </div>
     </div>
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav>
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav><button type="button" class="rbabtn" id="rBa3d" title="Bauarten nach Ebs 30.00.21–23 im 3D ansehen">Bauarten 3D</button>
     <button type="button" class="rgrip" id="rGrip" aria-label="Kopfzeilen ein- oder ausklappen" title="Baustelle, Kettenwerk und Temperatur ein-/ausklappen"></button>
   </div>
   <div class="rmain">
@@ -168,6 +168,7 @@ function shell() {
   fldUp();
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   q('#rBs').onchange = e => e.target.value === '' ? null : loadBs(e.target.value);
+  q('#rBa3d').onclick = baViewer;
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); allZu(); };
   q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); render(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
@@ -514,7 +515,7 @@ const BA_SYS = {
     a2: ['1200 < r ≤ 4000', '30.03.01/a', '30.05.01/a', 4.8], b2: ['1200 < r ≤ 4000', '30.03.01/a', '30.05.01/a', 4], a3: ['700 < r ≤ 1200', '30.03.01/a', '30.05.01/a', 4.6], b3: ['700 < r ≤ 1200', '30.03.01/a', '30.05.01/a', 3.8] },
     'SH 400 · a: BH 1800, hochgezogen 600 · b: BH 750, hochgezogen 450 · FD 450 auseinander'] };
 const baList = m => { const o = new Map(); for (const t of m?.stp || []) if (/^30\.00\.2\d$/.test(t.sys || '') && t.bauart) { const k = t.sys + '|' + t.bauart; if (!o.has(k)) o.set(k, [t.sys, t.bauart, []]); o.get(k)[2].push(t.ausleger || ''); } return [...o.values()]; };
-const ba3dOk = m => !!(m?.ml && (klMast(m) || fmProf(m)) && baList(m).length);
+const ba3dOk = m => false && !!(m?.ml && (klMast(m) || fmProf(m)) && baList(m).length);   // Nutzer 2026-12-18: kein 3D mehr an den Masten
 const baInfo = m => { const mvk = m.mvk?.[0]; return baList(m).map(([sy, ba, au]) => { const T = BA_SYS[sy], r = T?.[1][ba];
   const kopf = `<b>3 Ebs ${h(sy)} Bauart ${h(ba)}</b>${T ? ' – ' + h(T[0]) : ''}`, aus = `<div class="rhint">${au.map(h).join(' · ')}</div>`;
   if (!r) return `<div class="rba3dz">${kopf}<div>Bauart ${h(ba)} steht nicht in der Tabelle des Blatts.</div>${aus}</div>`;
@@ -527,6 +528,55 @@ function bauart3d(id) { const m = mast(id); if (!m) return; D3_NUR = true; try {
     setTimeout(() => { try { fr.contentDocument.getElementById('ganz')?.click(); } catch {} }, 600); } catch {} });   // ganzer Mast mit Auslegern statt Befestigung
   const b = document.createElement('div'); b.className = 'rba3di'; b.innerHTML = `<div class="rba3dk">Mast ${h(m.id)} · Bauart <span>▾</span></div><div class="rba3db">${baInfo(m)}<div class="rhint">Ausleger mit den Werten vom Mast. Nur Anzeige.</div></div>`;
   b.querySelector('.rba3dk').onclick = () => b.classList.toggle('zu'); d.appendChild(b); }
+// ---------- Bauarten 3D (Nutzer 2026-12-18): Muster-Winkelmast / Muster-Flachmast ohne Mastdaten, Bauart nach Ebs 30.00.21–23 genau auswählbar,
+// nur zum Ansehen (kein Bedienfeld, keine Maße/Rohrlängen). Standardwerte: FH 5,50 (Regelhöhe), Wechselfeld FD 450 auseinander (je 225 um
+// Gleismitte, befahrener FD zum Mast), Gelenke unten FH − 0,26 (MVK ≤ 3,80) bzw. FH − 0,64, Befestigungsabstand Sba 2,01 / 2,39, SO 0,63 über MF.
+// SH je Bauart aus dem Blatt: 30.00.21 a/c SH 1,80, TS hochgezogen 0,30 höher; b/d SH 1,60, TS 0,70 höher (0,90 bei MVK ≤ 3,20); hochgezogener FD 0,50 über FH.
+// 30.00.22 / 30.00.23: Maße aus den Blättern abgelesen (Annahme, siehe BA_STD).
+const BA_STD = {   // [SH befahren, TS hochgezogen höher als TS befahren, FD hochgezogen über FH, Annahme?]
+  '30.00.21': ba => /^[ac]/.test(ba) ? [1.8, 0.3, 0.5] : [1.6, 0.7, 0.5],
+  '30.00.22': ba => [1.8, 0.5, 0.5, 1],                                   // Annahme: Blatt nennt nur FD 450 / Anordnung nach 07.24.22
+  '30.00.23': ba => /^a/.test(ba) ? [0.4, 0.6, 0.5, 1] : [0.4, 0.45, 0.5, 1] };   // SH 400, hochgezogen 600/450; FD hochgezogen +0,50 wie im 3D
+const BA_R = { 'r > 4000': [0], '1200 < r ≤ 4000': [0, 4000, 3000, 2000, 1500], '700 < r ≤ 1200': [1200, 1000, 800] };
+const BA_FM = ['U100', 'U120', 'U140', 'U160'], BA_FMH = [7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 12];
+const BA_WM = { '600x800': [7, 7.5, 8, 8.5, 9, 9.5, 10, 11, 12.5, 14], '800x1000': [8, 8.5, 9, 10, 11, 12.5, 14], '1000x1250': [12.5, 14, 16] };
+const BV = { sys: '30.00.21', ba: 'b1', mt: 'W', sp: '600x800', h: 9, fp: 'U140', fh: 9, mvk: 3, r: 0, u: 0, in: 1 };
+function baUrl() { const T = BA_SYS[BV.sys], row = T[1][BV.ba], std = BA_STD[BV.sys](BV.ba), FH = 5.5, mvk = BV.mvk, so = 0.63;
+  const [shB, dTs, hFd] = std, dTs2 = BV.sys === '30.00.21' && /^[bd]/.test(BV.ba) && mvk <= 3.2 ? 0.9 : dTs, shH = r3(shB + dTs2 - hFd);
+  const usg = FH - (mvk <= 3.8 ? 0.26 : 0.64), eh = mvk <= 3.8 ? 2.01 : 2.39, zU = r3(so + usg), zO = r3(so + usg + eh);
+  const gb = /30\.01\.02/.test(row[1]), bb = (/\/([ab])$/.exec(row[1]) || [])[1] || '', bh = (/\/([ab])$/.exec(row[2]) || [])[1] || '';
+  const R = BV.r ? BV.in * BV.r : 0, U = BV.r ? BV.in * BV.u : 0;
+  const aus = [[-0.225, FH, shB, 'b', mvk, 're100', bb, -1, 1, '', U, R, '', gb ? 'g' : ''], [0.225, FH, shH, 'hz', mvk, 're100', bh, 1, 1, '', U, R, '', '']]
+    .map(a => a.join('~').replace(/~+$/, '')).join(',');
+  if (BV.mt === 'W') return `klauen.html?sp=${BV.sp}&h=${BV.h}&t=dop&b=${encodeURIComponent(`dop~${zO}~ab0,dop~${zU}~ab1`)}&a=ab0&so=${so}&aus=${encodeURIComponent(aus)}`;
+  const b = [['Ausl. oben', zO, 'ab0'], ['Ausl. unten', zU, 'ab1']].map(([l, v, k]) => [encodeURIComponent(l), v, k, 'd'].join('~')).join(',');
+  return `flachmast.html?p=${BV.fp}&h=${BV.fh}&b=${encodeURIComponent(b)}&a=ab0&so=${so}&aus=${encodeURIComponent(aus)}`; }
+function baViewer() { document.getElementById('rKl3d')?.remove(); const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv rba3dv rbavw';
+  const opt = (l, v) => l.map(x => `<option value="${h(String(Array.isArray(x) ? x[0] : x))}"${String(Array.isArray(x) ? x[0] : x) === String(v) ? ' selected' : ''}>${h(String(Array.isArray(x) ? x[1] : x))}</option>`).join('');
+  const form = () => { const T = BA_SYS[BV.sys]; if (!T[1][BV.ba]) BV.ba = Object.keys(T[1])[0]; const row = T[1][BV.ba];
+    const mv = []; for (let x = 2.5; x <= row[3] + 1e-9; x += 0.1) mv.push(r3(x)); if (!mv.includes(BV.mvk)) BV.mvk = mv.includes(3) ? 3 : mv[mv.length - 1];
+    const rs = BA_R[row[0]] || [0]; if (!rs.includes(BV.r)) BV.r = rs[0]; if (!BV.r) BV.u = 0;
+    if (BV.mt === 'W' && !BA_WM[BV.sp].includes(BV.h)) BV.h = BA_WM[BV.sp].includes(9) ? 9 : BA_WM[BV.sp][0];
+    return `<label>Blatt<select data-b="sys">${opt(Object.keys(BA_SYS).map(k => [k, k]), BV.sys)}</select></label>
+      <label>Bauart<select data-b="ba">${opt(Object.keys(T[1]), BV.ba)}</select></label>
+      <label>Mast<select data-b="mt">${opt([['W', 'Winkelmast'], ['F', 'Flachmast']], BV.mt)}</select></label>
+      ${BV.mt === 'W' ? `<label>Fuß<select data-b="sp">${opt(Object.keys(BA_WM), BV.sp)}</select></label><label>Höhe<select data-b="h">${opt(BA_WM[BV.sp].map(x => [x, mtF(x) + ' m']), BV.h)}</select></label>`
+        : `<label>Profil<select data-b="fp">${opt(BA_FM, BV.fp)}</select></label><label>Höhe<select data-b="fh">${opt(BA_FMH.map(x => [x, mtF(x) + ' m']), BV.fh)}</select></label>`}
+      <label>MVK<select data-b="mvk">${opt(mv.map(x => [x, mtF(x) + ' m']), BV.mvk)}</select></label>
+      <label>Gleis<select data-b="r">${opt(rs.map(x => [x, x ? 'Bogen r ' + x : 'Gerade']), BV.r)}</select></label>
+      ${BV.r ? `<label>u<select data-b="u">${opt([0, 20, 40, 60, 80, 100, 120, 140, 160].map(x => [x, x + ' mm']), BV.u)}</select></label><label>Mast<select data-b="in">${opt([[1, 'bogeninnen'], [-1, 'bogenaußen']], BV.in)}</select></label>` : ''}`; };
+  const info = () => { const T = BA_SYS[BV.sys], r = T[1][BV.ba], a = BA_STD[BV.sys](BV.ba)[3];
+    return `<b>3 Ebs ${h(BV.sys)} Bauart ${h(BV.ba)}</b> – ${h(T[0])}<div>${h(r[0])} · befahren Ebs ${h(r[1])} · hochgezogen Ebs ${h(r[2])} · einsetzbar bis MVK ${mtF(r[3])}</div><div class="rhint">${h(T[2])}</div>
+      <div class="rhint">Standard: FH 5,50 · Wechselfeld 450 · SO 0,63 über MF${a ? ' · SH/Höhen aus dem Blatt abgelesen (Annahme)' : ''}. Nur Anzeige, keine Maße.</div>`; };
+  const draw = () => { d.querySelector('.rbaf').innerHTML = form(); d.querySelector('.rba3db').innerHTML = info(); const fr = d.querySelector('iframe'), u = baUrl(); if (fr.dataset.u === u) return; fr.dataset.u = u; fr.src = u; };
+  d.innerHTML = `<div class="rbaf"></div><iframe title="Bauarten 3D"></iframe><button type="button" class="rkl3dx" title="Schließen">✕</button><div class="rba3di"><div class="rba3dk">Bauart <span>▾</span></div><div class="rba3db"></div></div>`;
+  d.querySelector('.rkl3dx').onclick = () => d.remove(); d.querySelector('.rba3dk').onclick = () => d.querySelector('.rba3di').classList.toggle('zu');
+  d.querySelector('.rbaf').onchange = e => { const k = e.target.dataset.b; if (!k) return; const v = e.target.value; BV[k] = ['sys', 'ba', 'mt', 'sp', 'fp'].includes(k) ? v : +v; draw(); };
+  const fr = d.querySelector('iframe'); fr.addEventListener('load', () => { try { const st = fr.contentDocument.createElement('style');
+    st.textContent = 'aside,#massBtn,#massL{display:none!important}#app{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}';
+    fr.contentDocument.head.appendChild(st); const g = fr.contentWindow.__kl?.groups || fr.contentWindow.__fm?.groups; if (g?.mass) g.mass.g.visible = false;
+    fr.contentWindow.dispatchEvent(new Event('resize')); setTimeout(() => { try { fr.contentDocument.getElementById('ganz')?.click(); } catch {} }, 600); } catch {} });
+  document.body.appendChild(d); draw(); }
 function kl3d(sp, hm, ew, sd, z, z2) { if (D3_AUS && !D3_NUR) return; q('#rKl3d')?.remove(); const M3 = sd === 'M' && !D3_NUR, mid = MB.m;
   const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (mid ? neigQ(mast(mid)) : '') + (mid ? mgaQ(mast(mid)) : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid) + (mid ? auslPar(mast(mid), { alle: true, ohneSo: true }) : '')
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
