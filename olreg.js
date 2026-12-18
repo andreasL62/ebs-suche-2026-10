@@ -236,7 +236,7 @@ function soPut(m, w) { const d0 = soD0(B.bestueckung?.[m.id]), p = `so|${m.id}`;
 // Kollisionen an einem Mast (Schlüssel der Befestigungen, deren Klauen/Winkel eine Diagonale oder eine andere Befestigung treffen)
 const kollKeys = m => { const c = klMast(m); return c || fmProf(m) ? mastHs(m).filter(([, v, sd, key]) => klBadK(m, c, v, sd, key)) : []; };
 // nach Änderung von SO/MF: neu entstandene Kollisionen melden und auf Wunsch gleich die 3D-Ansicht des Mastes öffnen
-function soKoll(m, vor) { const neu = kollKeys(m).filter(x => !vor.has(x[3])); if (!neu.length) return;
+function soKoll(m, vor) { const neu = kollKeys(m).filter(x => !vor.has(x[3])); if (!neu.length || D3_AUS) return;
   if (!confirm(`SO/MF geändert – an Mast ${m.id} ${neu.length > 1 ? 'kollidieren jetzt' : 'kollidiert jetzt'}:\n${neu.map(([l, v]) => `${l} ${mtF(v)} m v. MF`).join('\n')}\n\nIn der 3D-Ansicht bearbeiten?`)) return;
   if (!klMast(m)) { fm3d(m.id, neu[0][3]); return; }
   const el = qa('#r-stp [data-kl]').find(x => { const p = x.dataset.kl.split('|'); return p[0] === m.id && p[3] === neu[0][3]; }); el?.click(); }
@@ -496,7 +496,10 @@ function k3dWatch(d, get) { const ok = d.querySelector('.rkl3dok'), no = d.query
   set(false);
   const t = setInterval(() => { if (!d.isConnected) return clearInterval(t); let w = null; try { w = get(); } catch {} if (!w) return;
     const j = JSON.stringify(w); if (s0 == null) s0 = j; set(j !== s0); }, 400); }
-function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
+// 3D-Ansicht Winkelmast (klauen.html) und Rahmenflachmast (flachmast.html) abgeschaltet (Nutzer 2026-12-18): Knöpfe weg, Aufrufe tun nichts.
+// Zum Wiedereinschalten D3_AUS = false.
+const D3_AUS = true;
+function kl3d(sp, hm, ew, sd, z, z2) { if (D3_AUS) return; q('#rKl3d')?.remove(); const M3 = sd === 'M', mid = MB.m;
   const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (mid ? neigQ(mast(mid)) : '') + (mid ? mgaQ(mast(mid)) : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid) + (mid ? auslPar(mast(mid), { alle: true, ohneSo: true }) : '')
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
@@ -508,7 +511,7 @@ function kl3d(sp, hm, ew, sd, z, z2) { q('#rKl3d')?.remove(); const M3 = sd === 
   document.body.appendChild(d); if (M3) k3dWatch(d, () => d.querySelector('iframe').contentWindow.__kl?.werte?.()); }
 // Rahmenflachmast 04.01.01–06 (Profil U100…U160) als 3D-Modell (flachmast.html, Quelle winkelmast-3d/tools/flachmast-src.js)
 const fmProf = m => (/^U\s*(100|120|140|160)\b/.exec(m?.profil || '') || [])[1];
-const fm3dBtn = m => fmProf(m) && m.ml ? `<button type="button" class="rfm3d" data-fm3d="${h(m.id)}" title="Rahmenflachmast 3D (Fuß, Kopf, Fundament, Mastnummer)">3D</button>` : '';
+const fm3dBtn = m => !D3_AUS && fmProf(m) && m.ml ? `<button type="button" class="rfm3d" data-fm3d="${h(m.id)}" title="Rahmenflachmast 3D (Fuß, Kopf, Fundament, Mastnummer)">3D</button>` : '';
 // Bleche am Rahmenflachmast (Höhe über MF in mm, wie 1 Ebs 04.01.01–06): Kopfblech 200, Bindebleche ab 700 unter OK alle 500 (unterstes 550 oder 800 über MF),
 // Fuß-Bindeblech Mitte 300 (U160: 0–300) und Fuß-Winkel. Klaue 04.54.07 (50 breit) fasst hinter die Flanschspitze → Achse ≥ 25 mm vom Blech, sonst Kollision.
 const FMB = {}; function fmBl(m) { const p = +fmProf(m), H = Math.round(m.ml * 1000), k = p + '|' + H; if (FMB[k]) return FMB[k];
@@ -575,8 +578,8 @@ const auslPar = (m, opt = {}) => { const cf = AUSL3D.get(m?.id) || (opt.alle && 
   const A = bA(m), so = S.so?.[m.id] ?? soD0(A); return L.length ? '&aus=' + encodeURIComponent(L.join(',')) + (so != null && !opt.ohneSo ? '&so=' + so : '') : ''; };
 // Kennzeichen in den Mastlisten: Mast hat in der 3D-Ansicht Ausleger (Winkelmast klauen.html: alle mit Stützpunktdaten, Flachmast: Testmaste AUSL3D) – Nutzer 2026-12-12
 const aus3d = m => { try { return !!(klMast(m) ? auslPar(m, { alle: 1 }) : fmProf(m) && m.ml && auslPar(m, { alle: 1 })); } catch { return false; } };
-const aus3dTag = m => aus3d(m) ? '<span class="raus3d" title="Ausleger in der 3D-Ansicht">Ausl. 3D</span>' : '';
-function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
+const aus3dTag = m => !D3_AUS && aus3d(m) ? '<span class="raus3d" title="Ausleger in der 3D-Ansicht">Ausl. 3D</span>' : '';
+function fm3d(id, key) { if (D3_AUS) return; const m = mast(id); if (!m) return; q('#rKl3d')?.remove(); const hs = mastHs(m);
   const zs = fmSeiten(m), b = hs.map(([l, v, sd, k]) => [encodeURIComponent(l), v, k, sd + (zs && /^ab/.test(k) ? 'z' : '')].join('~')).join(',');
   const u = `flachmast.html?p=U${fmProf(m)}&h=${encodeURIComponent(m.ml)}&m=${encodeURIComponent(m.id)}` + (/^0?1\.06/.test(m.ebs04 || '') ? '&s=1' : '') + (fmGleise(m) ? '&g=' + encodeURIComponent(fmGleise(m)) : '') + auslPar(m, { alle: 1 }) + neigQ(m) + (b ? `&b=${encodeURIComponent(b)}&a=${encodeURIComponent(key || hs.find(x => fmBad(m, x[1], x[2]))?.[3] || '')}` : '');
   const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv';
@@ -586,7 +589,7 @@ function fm3d(id, key) { const m = mast(id); if (!m) return; q('#rKl3d')?.remove
     d.remove(); if (!w) return; let n = 0; for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
   document.body.appendChild(d); if (b) k3dWatch(d, () => d.querySelector('iframe').contentWindow.__fm?.werte?.()); }
 // 3D-Ansicht des ganzen Mastes ohne Umweg über die Bestückung: Winkelmast → klauen.html (alle Befestigungen), Rahmenflachmast → flachmast.html
-const hat3d = m => !!(m && m.ml && (klMast(m) || fmProf(m)));
+const hat3d = m => !D3_AUS && !!(m && m.ml && (klMast(m) || fmProf(m)));
 function mast3d(id) { const m = mast(id); if (!m) return false; const c = klMast(m);
   if (!c) { if (!fmProf(m) || !m.ml) return false; fm3d(id); return true; }
   const hs = mastHs(m), rr = hs.filter(x => x[2] === 'r').sort((x, y) => x[1] - y[1]);
@@ -1182,7 +1185,7 @@ REG.addEventListener('click', e => { const mvb = e.target.closest('[data-mv]'); 
   const klb = e.target.closest('[data-kl]'); if (klb) { const [id, v, sd, key] = klb.dataset.kl.split('|'), m = mast(id); if (!m) return;
     Object.assign(MB, { m: id, sp: mbSp(m), h: String(m.ml), ew: mbEw(m) || MB.ew, z: mtF(+v), sd, key: key || '', from: id, open: true }); q('#rMbB').innerHTML = mbBody(); const d = q('#rMb');
     // Tipp auf Kollision/Korrektur (Liste oder Karte) = gleich 3D-Mast; die Karte bleibt dabei zu, wenn aus der Liste getippt
-    const k3t = klb.dataset.k3d ? klb : qa('#rMbB [data-k3d]').find(x => x.dataset.kl?.split('|')[3] === key) || q('#rMbB [data-k3d]');
+    const k3t = D3_AUS ? null : klb.dataset.k3d ? klb : qa('#rMbB [data-k3d]').find(x => x.dataset.kl?.split('|')[3] === key) || q('#rMbB [data-k3d]');
     if (k3t) { if (!klb.dataset.k3d) MB.open = false; else d.hidden = false; kl3d(...k3t.dataset.k3d.split('|')); return; }
     d.hidden = false;
     d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
