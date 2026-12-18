@@ -168,6 +168,9 @@ function shell() {
   fldUp();
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   q('#rBs').onchange = e => e.target.value === '' ? null : loadBs(e.target.value);
+  // Bauarten 3D vorerst nur auf freigeschalteten Geräten (Nutzer 2026-12-18): einmal mit …/?ba3d=1 öffnen = an, ?ba3d=0 = aus. Für alle: BA3D_ALLE = true.
+  const BA3D_ALLE = false; try { const p = new URLSearchParams(location.search).get('ba3d'); if (p === '1') localStorage.setItem('ebs2.ba3d', '1'); if (p === '0') localStorage.removeItem('ebs2.ba3d'); } catch {}
+  q('#rBa3d').hidden = !(BA3D_ALLE || localStorage.getItem('ebs2.ba3d') === '1');
   q('#rBa3d').onclick = baViewer;
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); allZu(); };
   q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); render(); };
