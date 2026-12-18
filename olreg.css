@@ -113,6 +113,7 @@ body.regopen { overflow: hidden; }
 #rLp .rlph { display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--panel); border-bottom: 3px solid var(--accent); }
 #rLp .rlph b { font-size: 17px; } #rLp .rlph .rhint { flex: 1; }
 #rLp .rlph .iconbtn { min-width: 40px; height: 38px; justify-content: center; font-size: 15px; padding: 0 10px; display: inline-flex; align-items: center; }
+#rLp .rlph .iconbtn[hidden] { display: none; }
 #rLp .rlpw { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: #fff; display: flex; }
 #rLp img { flex: 0 0 auto; width: auto; max-width: none; height: auto; margin: auto; display: block; cursor: zoom-out; }
 #rLp img.rfit { flex: 1 1 auto; width: 100%; max-width: 100%; cursor: zoom-in; }
@@ -170,6 +171,7 @@ body.regopen { overflow: hidden; }
 #rKp .rlph { display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--panel); border-bottom: 3px solid var(--accent); }
 #rKp .rlph { flex-wrap: wrap; } #rKp .rlph b { font-size: 17px; flex: 1; min-width: 0; } #rKp .rlph .rhint { order: 9; flex: 1 0 100%; }
 #rKp .rlph .iconbtn { min-width: 40px; height: 38px; justify-content: center; font-size: 15px; padding: 0 10px; display: inline-flex; align-items: center; }
+#rKp .rlph .iconbtn[hidden] { display: none; }
 #rKp .rlpw { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: #fff; }
 #rKp .rkpi { position: relative; height: 100%; width: auto; }
 #rKp .rkpi img { display: block; height: 100%; width: 100%; max-width: none; }
