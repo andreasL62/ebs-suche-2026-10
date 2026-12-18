@@ -366,8 +366,12 @@ body.regopen { overflow: hidden; }
 
 /* Bauarten 3D (Nutzer 2026-12-18): Auswahl oben, 3D darunter */
 #reg button.rbabtn { margin: 6px 0 0 6px; padding: 4px 12px; border-radius: 8px; border: 1px solid currentColor; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-.rbavw { display: flex; flex-direction: column; }
-.rbavw iframe { flex: 1; height: auto; min-height: 0; }
-.rbavw .rbaf { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 50px 6px 8px; background: #1d2228; color: #e8eaed; font: 13px system-ui, sans-serif; }
-.rbavw .rbaf label { display: flex; align-items: center; gap: 4px; }
-.rbavw .rbaf select { font: inherit; padding: 3px 4px; border-radius: 6px; background: #2a3038; color: #e8eaed; border: 1px solid #3a4048; }
+.rbavw iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rbavw .rbaf { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 52px); right: 8px; z-index: 3; width: min(250px, 70vw); max-height: calc(100% - 120px); overflow: auto;
+  background: rgba(20,24,30,.9); color: #e8eaed; border-radius: 10px; padding: 6px 8px; font: 13px system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+.rbavw .rbak { font-weight: 600; cursor: pointer; padding: 2px 0 4px; }
+.rbavw .rbaf.zu .rbag { display: none; }
+.rbavw .rbaf.zu .rbak span { display: inline-block; transform: rotate(-90deg); }
+.rbavw .rbag label { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 3px 0; }
+.rbavw .rbag select { font: inherit; padding: 3px 4px; border-radius: 6px; background: #2a3038; color: #e8eaed; border: 1px solid #3a4048; max-width: 150px; }
+.rbavw .rbag label > span { color: #aab; }
