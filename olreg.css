@@ -350,3 +350,16 @@ body.regopen { overflow: hidden; }
 #reg .rallzu { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 60; height: 38px; padding: 0 16px; border-radius: 19px; border: 0;
   background: #1f5f3a; color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
 #reg .rallzu[hidden] { display: none; }
+
+/* Bauart 3D (Nutzer 2026-12-18): Knopf in der Mastkarte, 3D nur zum Ansehen mit Bauart-Kasten unten links */
+#reg button.rba3d { margin: 6px 0 2px; padding: 5px 12px; border-radius: 8px; border: 1px solid currentColor; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.rba3dv .rkl3dx { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); right: 6px; }
+@media (min-width: 821px) { .rba3dv .rkl3dx { top: 12px; right: 12px; } }
+.rba3di { position: absolute; left: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); max-width: min(560px, calc(100% - 16px)); max-height: 45vh; overflow: auto; background: rgba(22,26,31,.9); color: #e8eaed; border: 1px solid #3a4048; border-radius: 10px; font: 13px/1.35 system-ui, sans-serif; }
+.rba3di .rba3dk { padding: 7px 10px; font-weight: 700; cursor: pointer; }
+.rba3di .rba3db { padding: 0 10px 8px; }
+.rba3di.zu .rba3db { display: none; }
+.rba3di.zu .rba3dk span { display: inline-block; transform: rotate(-90deg); }
+.rba3di .rba3dz { padding: 6px 0; border-top: 1px solid #3a4048; }
+.rba3di .rhint { color: #aab1b9; font-size: 12px; }
+.rba3di .rklno { color: #ff6b5e; font-weight: 700; }
