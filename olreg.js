@@ -535,7 +535,8 @@ function bauart3d(id) { const m = mast(id); if (!m) return; D3_NUR = true; try {
 // Systeme 3 Ebs 30.00.01/11/14/21/22/23/31/34 (Tabellen aus den Blättern, ebs_2026_10 S. 4334–4341). Auswahl oben rechts im Kasten, nur zulässige Kombinationen:
 // Blatt → Festpunkt → Radius → angelenkt/umgelenkt (ergibt die Bauart) → MVK bis „einsetzbar bis“. Parallelfelder: dazu befahren/unbefahren.
 // angelenkt/umgelenkt wie Rechenkern (BAUART_TAB/NIEDRIG_TAB): a, c, f, g angelenkt (FD zum Mast, im Bogen Mast bogenaußen), b, d, e, h umgelenkt.
-// Parallelfeld 30.00.21/23: a/c befahrener FD vom Mast weg (umgelenkt), b/d zum Mast (angelenkt) – aus den Zeichnungen.
+// Parallelfeld 30.00.21: a/d befahrener FD vom Mast weg (umgelenkt), b/c zum Mast (angelenkt) – Skizzen im Blatt nachgeprüft 2026-12-18 (Lage FD zur Gleismitte am b-Maß).
+// Parallelfeld 30.00.23: a/c vom Mast weg, b/d zum Mast (frühere Angabe, nicht nachgeprüft).
 // Standard: FH 5,50, Gelenke unten FH − 0,26 (MVK ≤ 3,80) bzw. − 0,64, Sba 2,01/2,39, SO 0,63 über MF, b-Maß Gerade 0,40 / Bogen 0,30, Parallelfeld 450 auseinander.
 const R4 = 'r > 4000', R12 = '1200 < r ≤ 4000', R7 = '700 < r ≤ 1200', R18 = '180 < r ≤ 700', R3 = '300 < r ≤ 700';
 const BA_RW = { [R4]: [0], [R12]: [4000, 3000, 2000, 1500], [R7]: [1200, 1000, 800], [R18]: [700, 500, 300, 200], [R3]: [700, 500, 400] };
@@ -553,9 +554,9 @@ const BA_T = {
   '30.00.34': { t: 'Geerdete Einzelstützpunkte SH ≤ 1,30', kw: ['re100', 're200_100'], sh: [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3], sh0: 1.0, ty: 'n', anMin: 3.4, n: 'BH 1,80',
     rows: [[R4, 'a', 5.5, 'an'], [R4, 'b', 5.4, 'um'], [R12, 'a', 5.2, 'an'], [R12, 'b', 5.1, 'um'], [R7, 'a', 5.3, 'an'], [R7, 'b', 5.1, 'um'], [R18, 'a', 5.3, 'an'], [R18, 'b', 5.0, 'um']]
       .map(([r, b, m, a], i) => ['o', r, b, '30.04.01/' + (i === 7 ? 'b' : 'a'), '', m, a]) },
-  '30.00.21': { t: 'Stützpunkte des dreifeldrigen Parallelfeldes', kw: ['re100', 're200_100'], par: 1, n: 'a/c: SH 1,80, TS hochgezogen 0,30 höher · b/d: SH 1,60, TS hochgezogen 0,70 höher (0,90 bei MVK ≤ 3,20) · FD hochgezogen 0,50 über FH (Re 200: 0,60 bei a1 > 55 m)',
+  '30.00.21': { t: 'Stützpunkte des dreifeldrigen Parallelfeldes', kw: ['re100', 're200_100'], par: 1, frei: 1, n: 'a/c: SH 1,80, TS hochgezogen 0,30 höher · b/d: SH 1,60, TS hochgezogen 0,70 höher (0,90 bei MVK ≤ 3,20) · FD hochgezogen 0,50 über FH (Re 200: 0,60 bei a1 > 55 m)',
     rows: [[R4, 'a1', 'a', 'a', 4.9], [R4, 'b1', 'a', 'a', 4.0], [R4, 'c1', 'a', 'a', 5.1], [R4, 'd1', 'a', 'a', 4.0], [R12, 'a2', 'a', 'a', 4.8], [R12, 'b2', 'a', 'a', 4.0], [R12, 'c2', 'a', 'a', 4.9], [R12, 'd2', 'a', 'a', 4.0],
-      [R7, 'a3', 'b', 'a', 4.6], [R7, 'b3', 'a', 'a', 4.0], [R7, 'c3', 'a', 'a', 4.8], [R7, 'd3', 'b', 'a', 4.0]].map(([r, b, x, y, m]) => ['', r, b, '30.01.01/' + x, '30.05.01/' + y, m, /^[ac]/.test(b) ? 'um' : 'an']) },
+      [R7, 'a3', 'b', 'a', 4.6], [R7, 'b3', 'a', 'a', 4.0], [R7, 'c3', 'a', 'a', 4.8], [R7, 'd3', 'b', 'a', 4.0]].map(([r, b, x, y, m]) => ['', r, b, '30.01.01/' + x, '30.05.01/' + y, m, /^[ad]/.test(b) ? 'um' : 'an']) },
   '30.00.22': { t: 'Stützpunkte des 5-feldrigen Parallelfeldes', kw: ['re100', 're200_100'], par: 1, frei: 1, n: 'Anordnung nach Ebs 07.24.22 · SH 1,80 / TS hochgezogen 0,50 höher (Lesart Blatt, Annahme) · hochgezogen mit 30.01.01: FD 0,15 über FH',
     rows: [['a', '30.01.01/a', '30.05.01/a', 4.0], ['b', '30.01.02/b', '30.01.01/b', 4.6], ['c', '30.01.01/b', '30.01.01/b', 4.6], ['d', '30.01.01/a', '30.05.01/a', 4.6],
       ['e', '30.01.01/a', '30.05.01/a', 4.8], ['f', '30.01.02/a', '30.01.01/a', 4.8], ['g', '30.01.01/a', '30.01.01/a', 4.8], ['h', '30.01.01/a', '30.05.01/a', 4.0]].map(([b, x, y, m]) => ['', R7, b, x, y, m, '']) },
@@ -564,11 +565,11 @@ const BA_T = {
 const BA_FM = ['U100', 'U120', 'U140', 'U160'], BA_FMH = [7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 12];
 const BA_WM = { '600x800': [7, 7.5, 8, 8.5, 9, 9.5, 10, 11, 12.5, 14], '800x1000': [8, 8.5, 9, 10, 11, 12.5, 14], '1000x1250': [12.5, 14, 16] };
 const BV = { sys: '30.00.01', fp: 'o', rb: R4, art: 'an', ba: '', aus: 'beide', kw: 're100', sh: 1.8, mvk: 3, r: 0, u: 0, mt: 'W', sp: '600x800', h: 9, fpr: 'U140', fh: 9 };
-// aktuelle Auswahl auf zulässige Werte bringen, Ergebniszeile der Tabelle
+// aktuelle Auswahl auf zulässige Werte bringen, Ergebniszeile der Tabelle (frei: bei Radiuswechsel gleicher Buchstabe, a1 → a2)
 function baFix() { const T = BA_T[BV.sys], uniq = a => [...new Set(a)];
   const fps = uniq(T.rows.map(r => r[0])); if (!fps.includes(BV.fp)) BV.fp = fps[0];
   let rs = T.rows.filter(r => r[0] === BV.fp); const rbs = uniq(rs.map(r => r[1])); if (!rbs.includes(BV.rb)) BV.rb = rbs[0]; rs = rs.filter(r => r[1] === BV.rb);
-  if (T.frei) { if (!rs.some(r => r[2] === BV.ba)) BV.ba = rs[0][2]; } else { const ar = uniq(rs.map(r => r[6])); if (!ar.includes(BV.art)) BV.art = ar[0]; BV.ba = rs.find(r => r[6] === BV.art)[2]; }
+  if (T.frei) { if (!rs.some(r => r[2] === BV.ba)) BV.ba = (rs.find(r => r[2][0] === (BV.ba || '')[0]) || rs[0])[2]; } else { const ar = uniq(rs.map(r => r[6])); if (!ar.includes(BV.art)) BV.art = ar[0]; BV.ba = rs.find(r => r[6] === BV.art)[2]; }
   const row = rs.find(r => r[2] === BV.ba); if (!T.kw.includes(BV.kw)) BV.kw = T.kw[0]; if (T.sh && !T.sh.includes(BV.sh)) BV.sh = T.sh0 ?? T.sh[0];
   const mmin = T.anMin && row[6] === 'an' ? T.anMin : 2.5, mv = []; for (let x = mmin; x <= row[5] + 1e-9; x += 0.1) mv.push(r3(x)); if (!mv.includes(BV.mvk)) BV.mvk = mv.includes(3) ? 3 : mv[mv.length - 1];
   const rr = T.nurGerade ? [0] : BA_RW[BV.rb]; if (!rr.includes(BV.r)) BV.r = rr[0]; if (!BV.r) BV.u = 0;
@@ -599,7 +600,7 @@ function baViewer() { document.getElementById('rKl3d')?.remove(); const d = docu
       ${sel('sys', Object.keys(BA_T).map(k => [k, k]), 'Blatt')}
       ${fps[0] ? sel('fp', fps.map(f => [f, f === 'm' ? 'mit Festpunkt' : 'ohne Festpunkt']), 'Festpunkt') : ''}
       ${sel('rb', rbs.map(r => [r, r]), 'Radius')}
-      ${T.frei ? sel('ba', rs.map(r => [r[2], r[2]]), 'Bauart') : sel('art', ars.map(a => [a, a === 'an' ? 'angelenkt' : 'umgelenkt']), 'Seitenhalter')}
+      ${T.frei ? sel('ba', rs.map(r => [r[2], r[2] + (r[6] ? (r[6] === 'an' ? ' – angelenkt' : ' – umgelenkt') : '')]), 'Bauart') : sel('art', ars.map(a => [a, a === 'an' ? 'angelenkt' : 'umgelenkt']), 'Seitenhalter')}
       ${T.par ? sel('aus', [['beide', 'befahren + unbefahren'], ['bef', 'nur befahren'], ['hoch', 'nur unbefahren']], 'Ausleger') : ''}
       ${sel('kw', T.kw.map(k => [k, KW[k]]), 'Kettenwerk')}
       ${T.sh ? sel('sh', T.sh.map(x => [x, m(x)]), 'SH') : ''}
