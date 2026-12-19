@@ -152,7 +152,7 @@ function shell() {
       <select id="rFlt" aria-label="Filter"><option value="">alle</option><option value="open">offen</option><option value="nok">außer Tol.</option><option value="ok">i.O.</option></select>
     </div>
     </div>
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav><button type="button" class="rbabtn" id="rBa3d" title="Bauarten nach Ebs 30.00.21–23 im 3D ansehen">Bauarten 3D</button>
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav>
     <button type="button" class="rgrip" id="rGrip" aria-label="Kopfzeilen ein- oder ausklappen" title="Baustelle, Kettenwerk und Temperatur ein-/ausklappen"></button>
   </div>
   <div class="rmain">
@@ -168,10 +168,6 @@ function shell() {
   fldUp();
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   q('#rBs').onchange = e => e.target.value === '' ? null : loadBs(e.target.value);
-  // Bauarten 3D vorerst nur auf freigeschalteten Geräten (Nutzer 2026-12-18): einmal mit …/?ba3d=1 öffnen = an, ?ba3d=0 = aus. Für alle: BA3D_ALLE = true.
-  const BA3D_ALLE = false; try { const p = new URLSearchParams(location.search).get('ba3d'); if (p === '1') localStorage.setItem('ebs2.ba3d', '1'); if (p === '0') localStorage.removeItem('ebs2.ba3d'); } catch {}
-  q('#rBa3d').hidden = !(BA3D_ALLE || localStorage.getItem('ebs2.ba3d') === '1');
-  q('#rBa3d').onclick = baViewer;
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); allZu(); };
   q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); render(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
@@ -531,98 +527,6 @@ function bauart3d(id) { const m = mast(id); if (!m) return; D3_NUR = true; try {
     setTimeout(() => { try { fr.contentDocument.getElementById('ganz')?.click(); } catch {} }, 600); } catch {} });   // ganzer Mast mit Auslegern statt Befestigung
   const b = document.createElement('div'); b.className = 'rba3di'; b.innerHTML = `<div class="rba3dk">Mast ${h(m.id)} · Bauart <span>▾</span></div><div class="rba3db">${baInfo(m)}<div class="rhint">Ausleger mit den Werten vom Mast. Nur Anzeige.</div></div>`;
   b.querySelector('.rba3dk').onclick = () => b.classList.toggle('zu'); d.appendChild(b); }
-// ---------- Bauarten 3D (Nutzer 2026-12-18): Muster-Winkelmast / Muster-Flachmast ohne Mastdaten, nur zum Ansehen (kein Bedienfeld, keine Maße).
-// Systeme 3 Ebs 30.00.01/11/14/21/22/23/31/34 (Tabellen aus den Blättern, ebs_2026_10 S. 4334–4341). Auswahl oben rechts im Kasten, nur zulässige Kombinationen:
-// Blatt → Festpunkt → Radius → angelenkt/umgelenkt (ergibt die Bauart) → MVK bis „einsetzbar bis“. Parallelfelder: dazu befahren/unbefahren.
-// angelenkt/umgelenkt wie Rechenkern (BAUART_TAB/NIEDRIG_TAB): a, c, f, g angelenkt (FD zum Mast, im Bogen Mast bogenaußen), b, d, e, h umgelenkt.
-// Parallelfeld 30.00.21: a/d befahrener FD vom Mast weg (umgelenkt), b/c zum Mast (angelenkt) – Skizzen im Blatt nachgeprüft 2026-12-18 (Lage FD zur Gleismitte am b-Maß).
-// Parallelfeld 30.00.23: a/c vom Mast weg, b/d zum Mast (frühere Angabe, nicht nachgeprüft).
-// Standard: FH 5,50, Gelenke unten FH − 0,26 (MVK ≤ 3,80) bzw. − 0,64, Sba 2,01/2,39, SO 0,63 über MF, b-Maß Gerade 0,40 / Bogen 0,30, Parallelfeld 450 auseinander.
-const R4 = 'r > 4000', R12 = '1200 < r ≤ 4000', R7 = '700 < r ≤ 1200', R18 = '180 < r ≤ 700', R3 = '300 < r ≤ 700';
-const BA_RW = { [R4]: [0], [R12]: [4000, 3000, 2000, 1500], [R7]: [1200, 1000, 800], [R18]: [700, 500, 300, 200], [R3]: [700, 500, 400] };
-// Zeile: [Festpunkt o/m/'', Radius, Bauart, Ausleger befahren, Ausleger hochgezogen | '', bis MVK, an/um | '']
-const baEinzel = (au, lim, mitFp, h1 = 'c', h2 = 'c') => { const L = 'abcdefgh', AN = 'acfg', rad = [R4, R4, R12, R12, R7, R7, R18, R18];
-  const z = (fp, n) => [...L].map((b, i) => [fp, fp === 'm' && i > 5 ? R3 : rad[i], b + n, au + '/' + (i === 7 ? (fp === 'm' ? h2 : h1) : lim[fp][1][i] || 'a'), '', lim[fp][0][i], AN.includes(b) ? 'an' : 'um']);
-  return [...z('o', mitFp ? '1' : ''), ...(mitFp ? z('m', '2') : [])]; };
-const BA_T = {
-  '30.00.01': { t: 'Einzelstützpunkte Gerade und Bogen', kw: ['re100', 're200_100'], sh: [1.8], rows: baEinzel('30.01.01', { o: [[5.1, 4.9, 4.9, 4.8, 4.6, 4.8, 4.6, 4.4], ['a', 'a', 'a', 'a', 'b', 'a', 'a', 'c']], m: [[5.1, 4.9, 4.9, 4.8, 4.6, 4.8, 4.6, 3.8], ['b', 'b', 'b', 'b', 'b', 'b', 'b', 'c']] }, true) },
-  '30.00.11': { t: 'Einzelstützpunkte 1,80 > SH ≥ 1,30 (Re 200)', kw: ['re200_100'], sh: [1.3, 1.4, 1.5, 1.6, 1.7], sh0: 1.5, rows: baEinzel('30.01.01', { o: [[5.1, 4.9, 4.9, 4.8, 4.6, 4.8, 4.6, 4.4], ['a', 'a', 'a', 'a', 'b', 'a', 'a', 'c']], m: [[5.1, 4.9, 4.9, 4.8, 4.6, 4.8, 4.6, 3.8], ['b', 'b', 'b', 'b', 'b', 'b', 'b', 'c']] }, true) },
-  '30.00.14': { t: 'Einzelstützpunkte SH < 1,30 (niedrige Systemhöhe)', kw: ['re100', 're200_100'], sh: [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2], sh0: 1.0, ty: 'l', n: 'BH 1,80 bei 0,6 < SH < 1,30 · BH 1,00 bei SH ≤ 0,6',
-    rows: baEinzel('30.03.01', { o: [[5.1, 4.9, 4.9, 4.8, 4.6, 4.8, 4.5, 3.8], ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'b']] }, false, 'b') },
-  '30.00.31': { t: 'Geerdete Einzelstützpunkte (versetzte Isolation)', kw: ['re100', 're200_100'], sh: [1.3, 1.4, 1.5, 1.6, 1.7, 1.8], sh0: 1.8, ty: 'v', anMin: 3.4,
-    rows: baEinzel('30.02.01', { o: [[5.3, 5.2, 5.0, 4.9, 4.9, 5.1, 5.1, 4.9], ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'b']], m: [[5.3, 5.2, 5.0, 4.9, 4.9, 5.1, 5.1, 3.8], ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'b']] }, true, 'b', 'b') },
-  '30.00.34': { t: 'Geerdete Einzelstützpunkte SH ≤ 1,30', kw: ['re100', 're200_100'], sh: [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3], sh0: 1.0, ty: 'n', anMin: 3.4, n: 'BH 1,80',
-    rows: [[R4, 'a', 5.5, 'an'], [R4, 'b', 5.4, 'um'], [R12, 'a', 5.2, 'an'], [R12, 'b', 5.1, 'um'], [R7, 'a', 5.3, 'an'], [R7, 'b', 5.1, 'um'], [R18, 'a', 5.3, 'an'], [R18, 'b', 5.0, 'um']]
-      .map(([r, b, m, a], i) => ['o', r, b, '30.04.01/' + (i === 7 ? 'b' : 'a'), '', m, a]) },
-  '30.00.21': { t: 'Stützpunkte des dreifeldrigen Parallelfeldes', kw: ['re100', 're200_100'], par: 1, frei: 1, n: 'a/c: SH 1,80, TS hochgezogen 0,30 höher · b/d: SH 1,60, TS hochgezogen 0,70 höher (0,90 bei MVK ≤ 3,20) · FD hochgezogen 0,50 über FH (Re 200: 0,60 bei a1 > 55 m)',
-    rows: [[R4, 'a1', 'a', 'a', 4.9], [R4, 'b1', 'a', 'a', 4.0], [R4, 'c1', 'a', 'a', 5.1], [R4, 'd1', 'a', 'a', 4.0], [R12, 'a2', 'a', 'a', 4.8], [R12, 'b2', 'a', 'a', 4.0], [R12, 'c2', 'a', 'a', 4.9], [R12, 'd2', 'a', 'a', 4.0],
-      [R7, 'a3', 'b', 'a', 4.6], [R7, 'b3', 'a', 'a', 4.0], [R7, 'c3', 'a', 'a', 4.8], [R7, 'd3', 'b', 'a', 4.0]].map(([r, b, x, y, m]) => ['', r, b, '30.01.01/' + x, '30.05.01/' + y, m, /^[ad]/.test(b) ? 'um' : 'an']) },
-  '30.00.22': { t: 'Stützpunkte des 5-feldrigen Parallelfeldes', kw: ['re100', 're200_100'], par: 1, frei: 1, n: 'Anordnung nach Ebs 07.24.22 · SH 1,80 / TS hochgezogen 0,50 höher (Lesart Blatt, Annahme) · hochgezogen mit 30.01.01: FD 0,15 über FH',
-    rows: [['a', '30.01.01/a', '30.05.01/a', 4.0], ['b', '30.01.02/b', '30.01.01/b', 4.6], ['c', '30.01.01/b', '30.01.01/b', 4.6], ['d', '30.01.01/a', '30.05.01/a', 4.6],
-      ['e', '30.01.01/a', '30.05.01/a', 4.8], ['f', '30.01.02/a', '30.01.01/a', 4.8], ['g', '30.01.01/a', '30.01.01/a', 4.8], ['h', '30.01.01/a', '30.05.01/a', 4.0]].map(([b, x, y, m]) => ['', R7, b, x, y, m, '']) },
-  '30.00.23': { t: 'Dreifeldriges Parallelfeld in der Geraden, niedrige Systemhöhe', kw: ['re100', 're200_100'], par: 1, ty: 'l', n: 'SH 0,40 · a: BH 1,80, TS hochgezogen 0,60 höher · b: BH 0,75, TS hochgezogen 0,45 höher · FD hochgezogen im 3D 0,50 (Blatt 0,60)',
-    rows: [[R4, 'a1', 4.9], [R4, 'b1', 4.0], [R12, 'a2', 4.8], [R12, 'b2', 4.0], [R7, 'a3', 4.6], [R7, 'b3', 3.8]].map(([r, b, m]) => ['', r, b, '30.03.01/a', '30.05.01/a', m, /^a/.test(b) ? 'um' : 'an']), nurGerade: 1 } };
-const BA_FM = ['U100', 'U120', 'U140', 'U160'], BA_FMH = [7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 12];
-const BA_WM = { '600x800': [7, 7.5, 8, 8.5, 9, 9.5, 10, 11, 12.5, 14], '800x1000': [8, 8.5, 9, 10, 11, 12.5, 14], '1000x1250': [12.5, 14, 16] };
-const BV = { sys: '30.00.01', fp: 'o', rb: R4, art: 'an', ba: '', aus: 'beide', kw: 're100', sh: 1.8, mvk: 3, r: 0, u: 0, mt: 'W', sp: '600x800', h: 9, fpr: 'U140', fh: 9 };
-// aktuelle Auswahl auf zulässige Werte bringen, Ergebniszeile der Tabelle (frei: bei Radiuswechsel gleicher Buchstabe, a1 → a2)
-function baFix() { const T = BA_T[BV.sys], uniq = a => [...new Set(a)];
-  const fps = uniq(T.rows.map(r => r[0])); if (!fps.includes(BV.fp)) BV.fp = fps[0];
-  let rs = T.rows.filter(r => r[0] === BV.fp); const rbs = uniq(rs.map(r => r[1])); if (!rbs.includes(BV.rb)) BV.rb = rbs[0]; rs = rs.filter(r => r[1] === BV.rb);
-  if (T.frei) { if (!rs.some(r => r[2] === BV.ba)) BV.ba = (rs.find(r => r[2][0] === (BV.ba || '')[0]) || rs[0])[2]; } else { const ar = uniq(rs.map(r => r[6])); if (!ar.includes(BV.art)) BV.art = ar[0]; BV.ba = rs.find(r => r[6] === BV.art)[2]; }
-  const row = rs.find(r => r[2] === BV.ba); if (!T.kw.includes(BV.kw)) BV.kw = T.kw[0]; if (T.sh && !T.sh.includes(BV.sh)) BV.sh = T.sh0 ?? T.sh[0];
-  const mmin = T.anMin && row[6] === 'an' ? T.anMin : 2.5, mv = []; for (let x = mmin; x <= row[5] + 1e-9; x += 0.1) mv.push(r3(x)); if (!mv.includes(BV.mvk)) BV.mvk = mv.includes(3) ? 3 : mv[mv.length - 1];
-  const rr = T.nurGerade ? [0] : BA_RW[BV.rb]; if (!rr.includes(BV.r)) BV.r = rr[0]; if (!BV.r) BV.u = 0;
-  if (!BA_WM[BV.sp].includes(BV.h)) BV.h = BA_WM[BV.sp].includes(9) ? 9 : BA_WM[BV.sp][0];
-  return { T, row, fps, rbs, rs, mv, rr }; }
-function baUrl() { const { T, row } = baFix(), FH = 5.5, mvk = BV.mvk, so = 0.63, an = (row[6] || 'an') === 'an', lt = l => (/\/([abc])$/.exec(l) || [])[1] || '';
-  const usg = FH - (mvk <= 3.8 ? 0.26 : 0.64), eh = mvk <= 3.8 ? 2.01 : 2.39, zU = r3(so + usg), zO = r3(so + usg + eh);
-  const R = BV.r ? (an ? -1 : 1) * BV.r : 0, U = BV.r ? (an ? -1 : 1) * BV.u : 0;   // angelenkt: Mast bogenaußen, umgelenkt: bogeninnen (Vorzeichen + = Mast bogeninnen)
-  const tyB = (gb, a) => (T.ty || 'x') + (a ? 'a' : 'u') + (gb ? 'g' : '');
-  const tok = a => a.join('~').replace(/~+$/, ''); let aus = [];
-  if (!T.par) { const b = (BV.r ? 0.3 : 0.4) * (an ? -1 : 1); aus = [tok([r3(b), FH, BV.sh, 'b', mvk, BV.kw, lt(row[3]), 0, 1, '', U, R, '', tyB(false, an)])]; }
-  else { const s21 = BV.sys === '30.00.21', ba = BV.ba, bB = an ? -0.225 : 0.225;
-    const shB = BV.sys === '30.00.23' ? 0.4 : s21 && /^[bd]/.test(ba) ? 1.6 : 1.8, dTs = BV.sys === '30.00.23' ? (/^a/.test(ba) ? 0.6 : 0.45) : s21 ? (/^[bd]/.test(ba) ? (mvk <= 3.2 ? 0.9 : 0.7) : 0.3) : 0.5;
-    const hz05 = /^30\.05/.test(row[4]), hFd = hz05 ? 0.5 : 0.15, shH = r3(shB + dTs - hFd);
-    const bef = tok([bB, FH, shB, 'b', mvk, BV.kw, lt(row[3]), -1, 1, '', U, R, '', tyB(/30\.01\.02/.test(row[3]), an)]);
-    const hoch = hz05 ? tok([-bB, FH, shH, 'hz', mvk, BV.kw, lt(row[4]), 1, 1, '', U, R, '', '']) : tok([-bB, r3(FH + hFd), shH, 'b', mvk, BV.kw, lt(row[4]), 1, 1, '', U, R, '', 'x' + (an ? 'u' : 'a')]);
-    aus = BV.aus === 'bef' ? [bef] : BV.aus === 'hoch' ? [hoch] : [bef, hoch]; }
-  const dop = aus.length > 1, A = encodeURIComponent(aus.join(','));
-  if (BV.mt === 'W') { const t = dop ? 'dop' : 'aus'; return `klauen.html?sp=${BV.sp}&h=${BV.h}&t=${t}&b=${encodeURIComponent(`${t}~${zO}~ab0,${t}~${zU}~ab1`)}&a=ab0&so=${so}&aus=${A}`; }
-  const b = [['Ausl. oben', zO, 'ab0'], ['Ausl. unten', zU, 'ab1']].map(([l, v, k]) => [encodeURIComponent(l), v, k, dop ? 'd' : 'b'].join('~')).join(',');
-  return `flachmast.html?p=${BV.fpr}&h=${BV.fh}&b=${encodeURIComponent(b)}&a=ab0&so=${so}&aus=${A}`; }
-function baViewer() { document.getElementById('rKl3d')?.remove(); const d = document.createElement('div'); d.id = 'rKl3d'; d.className = 'rkl3dv rba3dv rbavw';
-  const opt = (l, v) => l.map(x => { const [k, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${h(String(k))}"${String(k) === String(v) ? ' selected' : ''}>${h(String(t))}</option>`; }).join('');
-  const sel = (k, l, lab) => l.length > 1 ? `<label>${lab}<select data-b="${k}">${opt(l, BV[k])}</select></label>` : `<label>${lab}<span>${h(String((Array.isArray(l[0]) ? l[0][1] : l[0]) ?? ''))}</span></label>`;
-  const KW = { re100: 'Re 100', re200_100: 'Re 200' }, m = v => mtF(v) + ' m';
-  const form = () => { const { T, row, fps, rbs, rs, mv, rr } = baFix(), ars = [...new Set(rs.map(r => r[6]))];
-    return `<div class="rbak">Auswahl <span>▾</span></div><div class="rbag">
-      ${sel('sys', Object.keys(BA_T).map(k => [k, k]), 'Blatt')}
-      ${fps[0] ? sel('fp', fps.map(f => [f, f === 'm' ? 'mit Festpunkt' : 'ohne Festpunkt']), 'Festpunkt') : ''}
-      ${sel('rb', rbs.map(r => [r, r]), 'Radius')}
-      ${T.frei ? sel('ba', rs.map(r => [r[2], r[2] + (r[6] ? (r[6] === 'an' ? ' – angelenkt' : ' – umgelenkt') : '')]), 'Bauart') : sel('art', ars.map(a => [a, a === 'an' ? 'angelenkt' : 'umgelenkt']), 'Seitenhalter')}
-      ${T.par ? sel('aus', [['beide', 'befahren + unbefahren'], ['bef', 'nur befahren'], ['hoch', 'nur unbefahren']], 'Ausleger') : ''}
-      ${sel('kw', T.kw.map(k => [k, KW[k]]), 'Kettenwerk')}
-      ${T.sh ? sel('sh', T.sh.map(x => [x, m(x)]), 'SH') : ''}
-      ${sel('mvk', mv.map(x => [x, m(x)]), 'MVK')}
-      ${sel('r', rr.map(x => [x, x ? 'r ' + x : 'Gerade']), 'Gleis')}
-      ${BV.r ? sel('u', [0, 20, 40, 60, 80, 100, 120, 140, 160].map(x => [x, x + ' mm']), 'u') : ''}
-      ${sel('mt', [['W', 'Winkelmast'], ['F', 'Flachmast']], 'Mast')}
-      ${BV.mt === 'W' ? sel('sp', Object.keys(BA_WM), 'Fuß') + sel('h', BA_WM[BV.sp].map(x => [x, m(x)]), 'Höhe') : sel('fpr', BA_FM, 'Profil') + sel('fh', BA_FMH.map(x => [x, m(x)]), 'Höhe')}</div>`; };
-  const info = () => { const { T, row } = baFix(), an = row[6] === 'an';
-    return `<b>3 Ebs ${h(BV.sys)} Bauart ${h(row[2])}</b> – ${h(T.t)}<div>${h(row[1])}${row[0] ? ' · ' + (row[0] === 'm' ? 'mit' : 'ohne') + ' Festpunkt' : ''}${row[6] ? ' · ' + (an ? 'angelenkt' : 'umgelenkt') : ''} · befahren Ebs ${h(row[3])}${row[4] ? ' · hochgezogen Ebs ' + h(row[4]) : ''} · einsetzbar bis MVK ${mtF(row[5])}</div>
-      ${BV.r && row[6] ? `<div>Mast ${an ? 'bogenaußen' : 'bogeninnen'}</div>` : ''}${T.n ? `<div class="rhint">${h(T.n)}</div>` : ''}
-      <div class="rhint">Standard: FH 5,50 · b ${T.par ? '±0,225 (450 auseinander)' : BV.r ? '0,30' : '0,40'} · SO 0,63 über MF. Nur Anzeige, keine Maße.</div>`; };
-  const draw = () => { d.querySelector('.rbaf').innerHTML = form(); d.querySelector('.rba3db').innerHTML = info(); const fr = d.querySelector('iframe'), u = baUrl(); if (fr.dataset.u === u) return; fr.dataset.u = u; fr.src = u; };
-  d.innerHTML = `<iframe title="Bauarten 3D"></iframe><button type="button" class="rkl3dx" title="Schließen">✕</button><div class="rbaf"></div><div class="rba3di"><div class="rba3dk">Bauart <span>▾</span></div><div class="rba3db"></div></div>`;
-  d.querySelector('.rkl3dx').onclick = () => d.remove(); d.querySelector('.rba3dk').onclick = () => d.querySelector('.rba3di').classList.toggle('zu');
-  d.querySelector('.rbaf').onclick = e => { if (e.target.closest('.rbak')) d.querySelector('.rbaf').classList.toggle('zu'); };
-  d.querySelector('.rbaf').onchange = e => { const k = e.target.dataset.b; if (!k) return; const v = e.target.value; BV[k] = ['sys', 'fp', 'rb', 'art', 'ba', 'aus', 'kw', 'mt', 'sp', 'fpr'].includes(k) ? v : +v; draw(); };
-  const fr = d.querySelector('iframe'); fr.addEventListener('load', () => { try { const st = fr.contentDocument.createElement('style');
-    st.textContent = 'aside,#massBtn,#massL{display:none!important}#app{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}';
-    fr.contentDocument.head.appendChild(st); const g = fr.contentWindow.__kl?.groups || fr.contentWindow.__fm?.groups; if (g?.mass) g.mass.g.visible = false;
-    fr.contentWindow.dispatchEvent(new Event('resize')); setTimeout(() => { try { fr.contentDocument.getElementById('ganz')?.click(); } catch {} }, 600); } catch {} });
-  document.body.appendChild(d); draw(); }
 function kl3d(sp, hm, ew, sd, z, z2) { if (D3_AUS && !D3_NUR) return; q('#rKl3d')?.remove(); const M3 = sd === 'M' && !D3_NUR, mid = MB.m;
   const u = `klauen.html?sp=${encodeURIComponent(sp)}&h=${encodeURIComponent(hm)}&e=${encodeURIComponent(ew)}` + (mid ? `&m=${encodeURIComponent(mid)}` : '') + (mid && faGeg(mast(mid)) ? '&fg=1' : '') + (mid && rspLinks(mast(mid)) ? '&sl=1' : '') + (mid && B.abfSeite?.[mid] === 'b' ? '&rb=1' : '') + (mid && fmGleise(mast(mid)) ? '&g=' + encodeURIComponent(fmGleise(mast(mid))) : '') + (mid && beidV(mast(mid)) ? '&gs=' + (beidV(mast(mid))[1][2] >= 2 ? 'dop' : 'aus') : '') + (mid ? neigQ(mast(mid)) : '') + (mid ? mgaQ(mast(mid)) : '') + (M3 ? `&b=${encodeURIComponent(z)}&a=${encodeURIComponent(z2 || '')}` + soQ(mid) + (mid ? auslPar(mast(mid), { alle: true, ohneSo: true }) : '')
     : `&t=${K3T[sd] || 'aus'}&z=${encodeURIComponent(z)}` + (z2 ? `&z2=${encodeURIComponent(z2)}` : ''));
