@@ -1,16 +1,21 @@
 :root {
-  --bg: #f3f5f8; --panel: #ffffff; --text: #1b2430; --muted: #5d6b7c; --line: #dde3ea;
-  --accent: #1f7a4a; --accent-ink: #ffffff; --mark: #ffe066; --mark-ink: #1b2430; --stage: #c9d0d8;
+/* Optik Tag/Nacht (Nutzer 2026-12-19): Tag = hell, Schwarz + Signalgelb; Nacht = dunkel, Signal-Orange.
+   Umschaltung automatisch nach Sonnenauf-/untergang (index.html), ☀/☾ hält fest. */
+  --bg: #f4f4f1; --panel: #ffffff; --text: #111111; --muted: #555b61; --line: #cfcfc8;
+  --accent: #1d1d1b; --accent-ink: #ffcc00; --mark: #ffcc00; --mark-ink: #111111; --stage: #d6d6cf;
+  --rand: 2px solid #1d1d1b; --knopf: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #12161c; --panel: #1b2129; --text: #e6ebf1; --muted: #9aa7b6; --line: #2b333d;
-    --accent: #6aa5ec; --accent-ink: #0d1420; --mark: #f2c94c; --mark-ink: #111111; --stage: #0b0e12;
+    --bg: #0f1216; --panel: #161a20; --text: #e8ecf1; --muted: #8b96a3; --line: #262c35;
+    --accent: #ff8a3d; --accent-ink: #1a0d03; --mark: #ff8a3d; --mark-ink: #1a0d03; --stage: #0a0c0f;
+    --rand: 1px solid #2c333d; --knopf: #181c22;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #12161c; --panel: #1b2129; --text: #e6ebf1; --muted: #9aa7b6; --line: #2b333d;
-  --accent: #6aa5ec; --accent-ink: #0d1420; --mark: #f2c94c; --mark-ink: #111111; --stage: #0b0e12;
+  --bg: #0f1216; --panel: #161a20; --text: #e8ecf1; --muted: #8b96a3; --line: #262c35;
+  --accent: #ff8a3d; --accent-ink: #1a0d03; --mark: #ff8a3d; --mark-ink: #1a0d03; --stage: #0a0c0f;
+  --rand: 1px solid #2c333d; --knopf: #181c22;
 }
 
 * { box-sizing: border-box; }
@@ -275,6 +280,16 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padd
 .modesw button { flex: 1; border: 0; background: var(--bg); color: var(--text); padding: 9px 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
 .modesw button + button { border-left: 1px solid var(--accent); }
 .modesw button.on { background: var(--accent); color: var(--accent-ink); cursor: default; }
+.modesw button.tnbtn { flex: 0 0 52px; font-size: 18px; padding: 6px 4px; line-height: 1; }
+.modesw button.tnbtn small { display: block; font-size: 9px; font-weight: 700; letter-spacing: .5px; color: var(--muted); margin-top: 2px; }
+/* Tag: kräftige Ränder, gut lesbar in der Sonne */
+:root[data-theme="light"] .modesw { border: var(--rand); }
+:root[data-theme="light"] .modesw button.on { background: #ffcc00; color: #111; }
+:root[data-theme="light"] .modesw button + button { border-left: var(--rand); }
+:root[data-theme="light"] input[type=search], :root[data-theme="light"] input[type=text], :root[data-theme="light"] .tocrow { border: var(--rand); }
+:root[data-theme="light"] .etabs button { border: 2px solid #1d1d1b; }
+:root[data-theme="light"] .etabs button.on { background: #1d1d1b; color: #ffcc00; }
+:root[data-theme="light"] .ptitle .nr { background: #ffcc00; color: #111; padding: 0 6px; border-radius: 5px; }
 .etabs { display: flex; gap: 4px; max-width: 980px; margin: 0 auto 8px; overflow-x: auto; }
 .etabs button { border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 6px 14px; border-radius: 16px; font-size: 14px; white-space: nowrap; cursor: pointer; }
 .etabs button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -324,3 +339,4 @@ body.ovl .tocbar { padding-top: 10px; }
 .badge.ersb.miss:hover { background: transparent; color: var(--muted); }
 .chip.ungall { background: transparent; color: #c0392b; border-color: #d9534f; font-weight: 600; flex-basis: 100%; text-align: left; }
 .chip.ungall.on { background: #d9534f; color: #fff; }
+:root[data-theme="dark"] .badge.warnb { color: #ff8a80; border-color: #ff8a80; }

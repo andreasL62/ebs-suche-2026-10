@@ -141,7 +141,7 @@ function openEbs(nr) {
 function shell() {
   REG.innerHTML = `
   <div class="rhead">
-    <nav class="modesw" aria-label="Bereich"><button type="button" id="rClose" title="Zur EBS-Suche">EBS-Suche</button><button type="button" class="on" aria-current="page">Regulieren</button></nav>
+    <nav class="modesw" aria-label="Bereich"><button type="button" class="tnbtn" data-tn title="Tag/Nacht: Auto nach Sonnenauf-/untergang, antippen = festhalten">☀<small>AUTO</small></button><button type="button" id="rClose" title="Zur EBS-Suche">EBS-Suche</button><button type="button" class="on" aria-current="page">Regulieren</button></nav>
     <div class="rcoll">
     <div class="rrow1"><span id="rSyD" class="rsyd" hidden></span>
       <select id="rBs" aria-label="Baustelle"></select></div>

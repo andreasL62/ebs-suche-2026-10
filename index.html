@@ -14,10 +14,30 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="olreg.css">
+<script>
+/* Tag/Nacht (Nutzer 2026-12-19): Auto nach Sonnenauf-/untergang, fest gerechnet für Mitte Deutschland (51,2° N, 10,4° O),
+   ohne GPS/Internet. ☀/☾-Knopf: Auto → Tag fest → Nacht fest → Auto. Speicher: ebs2.tn = '' | 'tag' | 'nacht'. */
+(function () {
+  function sonne(d) { var lat = 51.2, lon = 10.4, rad = Math.PI / 180, n = Math.floor((d - Date.UTC(d.getFullYear(), 0, 0)) / 864e5), g = 2 * Math.PI / 365 * (n - 1);
+    var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var dek = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dek)) - Math.tan(lat * rad) * Math.tan(dek)) / rad, m = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    return [m + (720 - 4 * (lon + ha) - eq) * 6e4, m + (720 - 4 * (lon - ha) - eq) * 6e4]; }
+  function fest() { try { return localStorage.getItem('ebs2.tn') || ''; } catch (e) { return ''; } }
+  function tag() { var f = fest(); if (f) return f === 'tag'; var t = Date.now(), s = sonne(new Date()); return t >= s[0] && t < s[1]; }
+  function setzen() { var t = tag(), f = fest(), r = document.documentElement; r.setAttribute('data-theme', t ? 'light' : 'dark');
+    var mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = t ? '#1d1d1b' : '#0f1216';
+    var b = document.querySelectorAll('[data-tn]'); for (var i = 0; i < b.length; i++) b[i].innerHTML = (t ? '☀' : '☾') + '<small>' + (f ? 'FEST' : 'AUTO') + '</small>'; }
+  window.ebsTagNacht = setzen; setzen();
+  document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('[data-tn]')) return; var f = fest(), n = f === '' ? 'tag' : f === 'tag' ? 'nacht' : '';
+    try { if (n) localStorage.setItem('ebs2.tn', n); else localStorage.removeItem('ebs2.tn'); } catch (x) {} setzen(); });
+  document.addEventListener('DOMContentLoaded', setzen); document.addEventListener('visibilitychange', setzen); setInterval(setzen, 60000);
+})();
+</script>
 </head>
 <body>
 <header class="bar">
-  <nav class="modesw" aria-label="Bereich"><button type="button" class="on" aria-current="page">EBS-Suche</button><button type="button" id="regBtn" title="Oberleitung regulieren (Baustellen, Messwerte, Fertigmeldung)">Regulieren</button></nav>
+  <nav class="modesw" aria-label="Bereich"><button type="button" class="tnbtn" data-tn title="Tag/Nacht: Auto nach Sonnenauf-/untergang, antippen = festhalten">☀<small>AUTO</small></button><button type="button" class="on" aria-current="page">EBS-Suche</button><button type="button" id="regBtn" title="Oberleitung regulieren (Baustellen, Messwerte, Fertigmeldung)">Regulieren</button></nav>
   <nav class="etabs" aria-label="EBS-Suche"><button type="button" class="on" id="eSearch">Suche</button><button type="button" id="tocBtn" title="Inhalt wie im Zeichnungsverzeichnis (Lesezeichen)">Inhalt</button><button type="button" id="dataBtn" title="Daten auf diesem Gerät">Daten</button><button type="button" id="filterBtn" title="Filter: Bauarten und Gültigkeitsvermerke">Filter</button><button type="button" id="sortBtn" title="Beste ↓: meiste Treffer zuerst · Seite ↓: Reihenfolge der PDF">Beste ↓</button><button type="button" id="fuzzyBtn" title="Ähnlich: findet auch Wörter mit Lesefehlern der Texterkennung · Exakt: nur genau geschriebene Wörter">Ähnlich</button></nav>
   <div class="searchrow">
     <div class="qwrap">
