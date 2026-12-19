@@ -1342,7 +1342,10 @@ function exportXlsx() {
 /* ---------- Öffnen / Schließen ---------- */
 /* Gewählter Bereich (EBS-Suche / Regulieren) bleibt beim nächsten Start erhalten */
 const MODE = 'ebs2.mode', setMode = m => { try { localStorage.setItem(MODE, m); } catch {} };
-async function open() { REG.hidden = false; document.body.classList.add('regopen'); setMode('reg');
+async function open() {
+  // Inhalt/Daten/Filter liegen über Regulieren (z-index 15/20) → vorher schließen (Nutzer 2026-12-19: Regulieren sprang nicht um)
+  try { if (typeof closeViews === 'function') closeViews(); const su = document.getElementById('setup'); if (su) su.hidden = true; } catch {}
+  REG.hidden = false; document.body.classList.add('regopen'); setMode('reg');
   if (!REG.firstChild) { shell(); await refreshList(); let id = null; try { id = localStorage.getItem(LAST); } catch {}
     if (id && list.some(b => b.id === id)) await loadBs(id); else if (list[0]) await loadBs(list[0].id); else { head(); render(); } } }
 function close() { REG.hidden = true; document.body.classList.remove('regopen'); setMode('ebs'); }

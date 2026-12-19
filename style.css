@@ -340,3 +340,6 @@ body.ovl .tocbar { padding-top: 10px; }
 .chip.ungall { background: transparent; color: #c0392b; border-color: #d9534f; font-weight: 600; flex-basis: 100%; text-align: left; }
 .chip.ungall.on { background: #d9534f; color: #fff; }
 :root[data-theme="dark"] .badge.warnb { color: #ff8a80; border-color: #ff8a80; }
+/* Ganze App nicht zoombar (Nutzer 2026-12-19, Tablet). Zeichnungen zoomen weiter über die eigene Zwei-Finger-Geste im Viewer.
+   iPhone: gesturestart-Sperre in app.js; Android: viewport user-scalable=no + touch-action. */
+html, body { touch-action: pan-x pan-y; }
