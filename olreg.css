@@ -371,3 +371,15 @@ body.regopen { overflow: hidden; }
 :root[data-theme="dark"] #reg { --so: #4fd1c5; }
 :root[data-theme="dark"] #reg .rdone { color: #4ade80; }
 :root[data-theme="dark"] .rfm3d { color: #8fc19a; border-color: #8fc19a; }
+
+/* Gesamtpläne LP/QP als PDF (2026-12-21) */
+#reg .rkwrow #rGes { display: contents; } #reg .rkwrow #rGes[hidden] { display: none; }
+#rPg { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; }
+#rPg[hidden] { display: none; }
+#rPg .rlph { display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--panel); border-bottom: 3px solid var(--accent); }
+#rPg .rlph b { font-size: 17px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rPg .rlph select { height: 38px; max-width: 34vw; } #rPg .rlph select[hidden] { display: none; }
+#rPg .rlph .iconbtn { min-width: 40px; height: 38px; justify-content: center; font-size: 15px; padding: 0 10px; display: inline-flex; align-items: center; }
+#rPg .rpgw { flex: 1; position: relative; overflow: hidden; background: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
+#rPg canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#rPg .rpgl { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); color: #555; font-weight: 700; } #rPg .rpgl[hidden] { display: none; }
