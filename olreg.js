@@ -1183,7 +1183,7 @@ function showLp(id, view) {
 /* Download-Knöpfe (Nutzer 2026-12-21): .olreg `downloads` = [{t: Knopftext, url: OneDrive-Freigabelink}] → öffnet die freigegebene Datei
    (z. B. Lageplan/Querprofile gesamt) zum Ansehen oder Herunterladen. Links stehen nur in der Baustellendatei, nie im Code. */
 function dlBtns() { const g = q('#rDl'); if (!g) return; const a = (B?.downloads || []).filter(x => /^https:\/\//.test(x.url || ''));
-  g.innerHTML = a.map(x => `<a class="iconbtn" href="${h(x.url)}" target="_blank" rel="noopener" title="${h(x.t)} öffnen / herunterladen">⤓ ${h(x.t)}</a>`).join(''); g.hidden = !a.length; }
+  g.innerHTML = a.map(x => `<a class="iconbtn" href="${h(x.url)}" target="_blank" rel="noopener" title="${h(x.t)} öffnen / herunterladen">⤓ <span class="rlg">${h(x.t)}</span><span class="rsm">${h(x.k || (/^lage/i.test(x.t) ? 'LP' : /^quer/i.test(x.t) ? 'QP' : x.t))}</span></a>`).join(''); g.hidden = !a.length; }
 /* Lageplan-Streifen je Kettenwerk (kwPlan[nr] = {img, w, h, bl, m: [[Mast, x/w, y/h]], fehlt}); Mast antippen = zur Mastkarte */
 function kwPBtn() { const b = q('#rKwP'); if (b) b.hidden = !(kwSel() && B?.kwPlan?.[kwSel()]); }
 function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k) return;

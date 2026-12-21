@@ -375,3 +375,5 @@ body.regopen { overflow: hidden; }
 /* Download-Knöpfe Gesamtpläne (2026-12-21) */
 #reg .rkwrow #rDl { display: contents; } #reg .rkwrow #rDl[hidden] { display: none; }
 #reg .rkwrow #rDl a.iconbtn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+#reg .rkwrow select.rkwsel { min-width: 120px; }   /* Smartphone: Kettenwerk-Auswahl bleibt sichtbar, Knöpfe kurz „⤓ LP / ⤓ QP“ (2026-12-21) */
+@media (max-width: 430px) { #reg .rkwrow .iconbtn { padding: 0 8px; } }
