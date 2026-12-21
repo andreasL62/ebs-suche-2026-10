@@ -162,7 +162,7 @@ body.regopen { overflow: hidden; }
 
 /* Hinweis bei automatisch geladener Baustellen-Datei (verteil.js) */
 .rtoast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 520px);
-  padding: 10px 14px; border-radius: 10px; background: #1f5f3a; color: #fff; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  padding: 10px 14px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
 .rtoast[hidden] { display: none; }
 
 /* Lageplan-Streifen je Kettenwerk: Höhe füllt das Fenster, quer wischen; „Ganz“ = ganze Breite */
@@ -350,7 +350,7 @@ body.regopen { overflow: hidden; }
 #reg details[data-m] > summary .rmzu { display: none; margin-left: auto; padding: 2px 10px; border-radius: 12px; border: 1px solid var(--line); font-size: .85em; font-weight: 600; white-space: nowrap; }
 #reg details[data-m][open] > summary .rmzu { display: inline-block; }
 #reg .rallzu { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 60; height: 38px; padding: 0 16px; border-radius: 19px; border: 0;
-  background: #1f5f3a; color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
+  background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
 #reg .rallzu[hidden] { display: none; }
 
 /* Bauart 3D (Nutzer 2026-12-18): Knopf in der Mastkarte, 3D nur zum Ansehen mit Bauart-Kasten unten links */
