@@ -26,7 +26,7 @@
   function fest() { try { return localStorage.getItem('ebs2.tn') || ''; } catch (e) { return ''; } }
   function tag() { var f = fest(); if (f) return f === 'tag'; var t = Date.now(), s = sonne(new Date()); return t >= s[0] && t < s[1]; }
   function setzen() { var t = tag(), f = fest(), r = document.documentElement; r.setAttribute('data-theme', t ? 'light' : 'dark');
-    var mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = t ? '#1d1d1b' : '#0f1216';
+    var mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = t ? '#0b5ed7' : '#0c1517';
     var b = document.querySelectorAll('[data-tn]'); for (var i = 0; i < b.length; i++) b[i].innerHTML = (t ? '☀' : '☾') + '<small>' + (f ? 'FEST' : 'AUTO') + '</small>'; }
   window.ebsTagNacht = setzen; setzen();
   document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('[data-tn]')) return; var f = fest(), n = f === '' ? 'tag' : f === 'tag' ? 'nacht' : '';

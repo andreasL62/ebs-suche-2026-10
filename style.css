@@ -1,21 +1,22 @@
 :root {
 /* Optik Tag/Nacht (Nutzer 2026-12-19): Tag = hell, Schwarz + Signalgelb; Nacht = dunkel, Signal-Orange.
    Umschaltung automatisch nach Sonnenauf-/untergang (index.html), ☀/☾ hält fest. */
-  --bg: #f4f4f1; --panel: #ffffff; --text: #111111; --muted: #555b61; --line: #cfcfc8;
-  --accent: #1d1d1b; --accent-ink: #ffcc00; --mark: #ffcc00; --mark-ink: #111111; --stage: #d6d6cf;
-  --rand: 2px solid #1d1d1b; --knopf: #ffffff;
+  /* Tag = T2 Signalblau (Nutzer 2026-12-21) */
+  --bg: #eef3f8; --panel: #ffffff; --text: #0f1b2b; --muted: #52627a; --line: #cdd8e5;
+  --accent: #0b5ed7; --accent-ink: #ffffff; --mark: #ffd84d; --mark-ink: #1b1b1b; --stage: #d5dfeb;
+  --rand: 1px solid #b9c8da; --knopf: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1216; --panel: #161a20; --text: #e8ecf1; --muted: #8b96a3; --line: #262c35;
-    --accent: #ff8a3d; --accent-ink: #1a0d03; --mark: #ff8a3d; --mark-ink: #1a0d03; --stage: #0a0c0f;
-    --rand: 1px solid #2c333d; --knopf: #181c22;
+    --bg: #0c1517; --panel: #122125; --text: #e1f1ef; --muted: #86a3a0; --line: #1f3337;
+    --accent: #2dd4bf; --accent-ink: #04201c; --mark: #2dd4bf; --mark-ink: #04201c; --stage: #071012;
+    --rand: 1px solid #22393d; --knopf: #13252a;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f1216; --panel: #161a20; --text: #e8ecf1; --muted: #8b96a3; --line: #262c35;
-  --accent: #ff8a3d; --accent-ink: #1a0d03; --mark: #ff8a3d; --mark-ink: #1a0d03; --stage: #0a0c0f;
-  --rand: 1px solid #2c333d; --knopf: #181c22;
+  --bg: #0c1517; --panel: #122125; --text: #e1f1ef; --muted: #86a3a0; --line: #1f3337;
+  --accent: #2dd4bf; --accent-ink: #04201c; --mark: #2dd4bf; --mark-ink: #04201c; --stage: #071012;
+  --rand: 1px solid #22393d; --knopf: #13252a;
 }
 
 * { box-sizing: border-box; }
@@ -46,7 +47,7 @@ a { color: var(--accent); }
 .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .badge { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .badge.warnb { border-color: #d9534f; color: #c0392b; font-weight: 600; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge.warnb { color: #ff8a80; border-color: #ff8a80; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge.warnb { color: #fca5a5; border-color: #fca5a5; } }
 
 /* Filter */
 #filters { max-width: 980px; margin: 6px auto 0; font-size: 14px; }
@@ -284,12 +285,12 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padd
 .modesw button.tnbtn small { display: block; font-size: 9px; font-weight: 700; letter-spacing: .5px; color: var(--muted); margin-top: 2px; }
 /* Tag: kräftige Ränder, gut lesbar in der Sonne */
 :root[data-theme="light"] .modesw { border: var(--rand); }
-:root[data-theme="light"] .modesw button.on { background: #ffcc00; color: #111; }
+:root[data-theme="light"] .modesw button.on { background: #0b5ed7; color: #fff; }
 :root[data-theme="light"] .modesw button + button { border-left: var(--rand); }
 :root[data-theme="light"] input[type=search], :root[data-theme="light"] input[type=text], :root[data-theme="light"] .tocrow { border: var(--rand); }
-:root[data-theme="light"] .etabs button { border: 2px solid #1d1d1b; }
-:root[data-theme="light"] .etabs button.on { background: #1d1d1b; color: #ffcc00; }
-:root[data-theme="light"] .ptitle .nr { background: #ffcc00; color: #111; padding: 0 6px; border-radius: 5px; }
+:root[data-theme="light"] .etabs button { border: 1px solid #b9c8da; }
+:root[data-theme="light"] .etabs button.on { background: #0b5ed7; color: #fff; border-color: #0b5ed7; }
+:root[data-theme="light"] .ptitle .nr { background: #ffd84d; color: #1b1b1b; padding: 0 6px; border-radius: 5px; }
 .etabs { display: flex; gap: 4px; max-width: 980px; margin: 0 auto 8px; overflow-x: auto; }
 .etabs button { border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 6px 14px; border-radius: 16px; font-size: 14px; white-space: nowrap; cursor: pointer; }
 .etabs button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -339,7 +340,7 @@ body.ovl .tocbar { padding-top: 10px; }
 .badge.ersb.miss:hover { background: transparent; color: var(--muted); }
 .chip.ungall { background: transparent; color: #c0392b; border-color: #d9534f; font-weight: 600; flex-basis: 100%; text-align: left; }
 .chip.ungall.on { background: #d9534f; color: #fff; }
-:root[data-theme="dark"] .badge.warnb { color: #ff8a80; border-color: #ff8a80; }
+:root[data-theme="dark"] .badge.warnb { color: #fca5a5; border-color: #fca5a5; }
 /* Ganze App nicht zoombar (Nutzer 2026-12-19, Tablet). Zeichnungen zoomen weiter über die eigene Zwei-Finger-Geste im Viewer.
    iPhone: gesturestart-Sperre in app.js; Android: viewport user-scalable=no + touch-action. */
 html, body { touch-action: pan-x pan-y; }

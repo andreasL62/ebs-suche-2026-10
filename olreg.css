@@ -142,8 +142,8 @@ body.regopen { overflow: hidden; }
 }
 /* v43: Best. – Werte von Schienenoberkante (Ausl. SO, SO/MF) farbig */
 #reg { --so: #0e7490; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg { --so: #4fd1c5; } }
-:root[data-theme="dark"] #reg { --so: #4fd1c5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg { --so: #93c5fd; } }
+:root[data-theme="dark"] #reg { --so: #93c5fd; }
 #reg table.rbet td:nth-child(3), #reg table.rbet td:nth-child(4), #reg table.rbet th:nth-child(3), #reg table.rbet th:nth-child(4) { color: var(--so); }
 /* v45: Name gesperrt + „ändern“ */
 #reg .rnmw { display: flex; gap: 6px; align-items: center; }
@@ -190,8 +190,8 @@ body.regopen { overflow: hidden; }
 /* Grüner Haken „reguliert“ in der Mastzeile */
 #reg .rdone { color: #1a7f37; font-weight: 700; font-size: 20px; line-height: 1; margin-left: auto; }
 #reg .rdone:empty { display: none; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg .rdone { color: #4ade80; } }
-:root[data-theme="dark"] #reg .rdone { color: #4ade80; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg .rdone { color: #86efac; } }
+:root[data-theme="dark"] #reg .rdone { color: #86efac; }
 /* „Mein Gerät“ (Prüfer/Trupp, Import, Ordner) oben unter ⚙ */
 #reg .rmain > .rdev { max-width: 1100px; margin: 0 auto 8px; }
 #reg .rdev[hidden] { display: none; }
@@ -368,8 +368,8 @@ body.regopen { overflow: hidden; }
 
 
 /* Nacht fest/auto auch bei hell eingestelltem Gerät (Tag/Nacht 2026-12-19) */
-:root[data-theme="dark"] #reg { --so: #4fd1c5; }
-:root[data-theme="dark"] #reg .rdone { color: #4ade80; }
+:root[data-theme="dark"] #reg { --so: #93c5fd; }
+:root[data-theme="dark"] #reg .rdone { color: #86efac; }
 :root[data-theme="dark"] .rfm3d { color: #8fc19a; border-color: #8fc19a; }
 
 /* Download-Knöpfe Gesamtpläne (2026-12-21) */
@@ -377,3 +377,6 @@ body.regopen { overflow: hidden; }
 #reg .rkwrow #rDl a.iconbtn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
 #reg .rkwrow select.rkwsel { min-width: 120px; }   /* Smartphone: Kettenwerk-Auswahl bleibt sichtbar, Knöpfe kurz „⤓ LP / ⤓ QP“ (2026-12-21) */
 @media (max-width: 430px) { #reg .rkwrow .iconbtn { padding: 0 8px; } }
+/* Nacht (N2 Petrol, 2026-12-21): Hinweise und leeres T-Feld nicht hell-gelb, sonst blendet es */
+:root[data-theme="dark"] #reg .rnote { background: #2a2510; color: #f2dc9a; }
+:root[data-theme="dark"] #reg select#rT:has(option[value=""]:checked), :root[data-theme="dark"] #reg #rT:placeholder-shown { background: #2a2510; border-color: #d4a017; color: #f2dc9a; }
