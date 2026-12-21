@@ -1176,8 +1176,7 @@ function showLp(id, view) {
   const V = w.querySelector('#rLpV'); V.hidden = !alt; V.textContent = view === 'qp' ? 'Lageplan' : 'Querprofil';
   const d3 = hat3d(mast(id)); w.querySelector('#rLp3').hidden = !d3;
   w.querySelector('#rLpT').textContent = id;
-  const wt = view === 'lp' && qp ? 'Querprofil' : d3 ? '3D' : view === 'qp' && lp ? 'Lageplan' : '';
-  w.querySelector('#rLpS').textContent = (view === 'qp' ? `Querprofil${o.bl ? ' Bl. ' + o.bl : ''}` : `Lageplan Bl. ${o.bl}`) + (wt ? ' · Bild antippen = ' + wt : '');
+  w.querySelector('#rLpS').textContent = '';   // kein Hinweistext neben der Mastnummer (Nutzer 2026-12-21: Wechsel per Antippen ist bekannt)
   w.hidden = false; I.onload?.();
 }
 /* Download-Knöpfe (Nutzer 2026-12-21): .olreg `downloads` = [{t: Knopftext, url: OneDrive-Freigabelink}] → öffnet die freigegebene Datei
