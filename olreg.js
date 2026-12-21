@@ -145,7 +145,7 @@ function shell() {
     <div class="rcoll">
     <div class="rrow1"><span id="rSyD" class="rsyd" hidden></span>
       <select id="rBs" aria-label="Baustelle"></select></div>
-    <div class="rkwrow"><select id="rKw" class="rkwsel" aria-label="Kettenwerk / Abschnitt"></select><button type="button" class="iconbtn" id="rKwP" title="Lageplan dieses Kettenwerks (Anfang bis Ende)" hidden>Plan</button><span id="rGes" hidden></span></div>
+    <div class="rkwrow"><select id="rKw" class="rkwsel" aria-label="Kettenwerk / Abschnitt"></select><button type="button" class="iconbtn" id="rKwP" title="Lageplan dieses Kettenwerks (Anfang bis Ende)" hidden>Plan</button><span id="rDl" hidden></span></div>
     <div class="rbar2">
       <span class="rtin"><select id="rT" aria-label="Temperatur °C" title="Temperatur auswählen (−30 bis +70 °C)"><option value="">T</option>${tOpts()}</select>°C</span>
       <input id="rQ" type="search" placeholder="Mast suchen" aria-label="Suche">
@@ -171,7 +171,6 @@ function shell() {
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); allZu(); };
   q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); render(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
-  q('#rGes').onclick = e => { const b = e.target.closest('[data-ges]'); if (b) showGesamt(+b.dataset.ges); };
   q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
   q('#rFlt').onchange = renderStp;
 /* Griff-Strich unter den Reitern: Baustelle, Kettenwerk, Temperatur/Suche ein-/ausklappen (nur per Antippen, nicht beim Scrollen) */
@@ -188,7 +187,7 @@ function head() {
   if (!B) return; sel.value = B.meta.id;
   q('#rSub').textContent = [B.meta.strecke, B.meta.bereich, B.meta.bauart].filter(Boolean).join(' · ');
   q('#rKw').innerHTML = '<option value="">alle Kettenwerke</option>' + B.kettenwerke.map(k => `<option value="${k.nr}">KW ${k.nr} – ${h(k.name)} (${k.von}–${k.bis})</option>`).join('');
-  q('#rKw').value = kwSel(); kwPBtn(); gesBtns(); tSet(S.g.T); S.g.Date = new Date().toISOString().slice(0, 10); q('#rDate').value = S.g.Date;   // Datum = heute (für die Fertigmeldung), keine Eingabe mehr q('#rName').value = S.g.Name || ''; nameLock();
+  q('#rKw').value = kwSel(); kwPBtn(); dlBtns(); tSet(S.g.T); S.g.Date = new Date().toISOString().slice(0, 10); q('#rDate').value = S.g.Date;   // Datum = heute (für die Fertigmeldung), keine Eingabe mehr q('#rName').value = S.g.Name || ''; nameLock();
 }
 
 /* Soll-b-Maß je Stützpunkt (mit Korrekturen aus der App) für die zugeklappte Zeile */
@@ -1181,81 +1180,10 @@ function showLp(id, view) {
   w.querySelector('#rLpS').textContent = (view === 'qp' ? `Querprofil${o.bl ? ' Bl. ' + o.bl : ''}` : `Lageplan Bl. ${o.bl}`) + (wt ? ' · Bild antippen = ' + wt : '');
   w.hidden = false; I.onload?.();
 }
-/* Gesamtpläne (Nutzer 2026-12-21): .olreg `gesamt` = [{t: Knopftext, name, bl: [Blattnamen], pdf: base64}] → Knopf je Eintrag neben „Plan“.
-   Eigene PDF-Ansicht (pdf.js): Verschieben mit einem Finger, Zoom mit zwei Fingern / Mausrad / Doppeltipp / + −.
-   Gerendert wird immer nur der sichtbare Ausschnitt in Bildschirmgröße → in jeder Zoomstufe scharf, auch auf dem iPhone. */
-function gesBtns() { const g = q('#rGes'); if (!g) return; const a = B?.gesamt || [];
-  g.innerHTML = a.map((x, i) => `<button type="button" class="iconbtn" data-ges="${i}" title="${h(x.name || x.t)}">${h(x.t)}</button>`).join(''); g.hidden = !a.length; }
-const PG = { docs: {} };
-async function showGesamt(i) {
-  const e = B?.gesamt?.[i]; if (!e || !window.pdfjsLib) return;
-  let w = document.getElementById('rPg');
-  if (!w) { w = document.createElement('div'); w.id = 'rPg'; w.setAttribute('role', 'dialog');
-    w.innerHTML = `<div class="rlph"><b id="rPgT"></b><select id="rPgS" aria-label="Blatt"></select><button type="button" class="iconbtn" id="rPgM" aria-label="Verkleinern">−</button><button type="button" class="iconbtn" id="rPgP" aria-label="Vergrößern">+</button><button type="button" class="iconbtn" id="rPgF" title="Ganzes Blatt">Ganz</button><button type="button" class="iconbtn" id="rPgX" aria-label="Schließen">✕</button></div><div class="rpgw" id="rPgW"><canvas id="rPgC"></canvas><span class="rpgl" id="rPgL"></span></div>`;
-    REG.appendChild(w); pgInit(w); }
-  w.hidden = false; w.querySelector('#rPgT').textContent = e.t;
-  const L = w.querySelector('#rPgL'); L.textContent = 'lädt …'; L.hidden = false;
-  const key = B.meta.id + '#' + i;
-  try {
-    if (!PG.docs[key]) { const bin = atob(e.pdf), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
-      PG.docs[key] = await pdfjsLib.getDocument({ data: u }).promise; }
-    PG.doc = PG.docs[key];
-    const S2 = w.querySelector('#rPgS'), n = PG.doc.numPages;
-    S2.innerHTML = Array.from({ length: n }, (_, k) => `<option value="${k + 1}">${h(e.bl?.[k] || 'Seite ' + (k + 1))}</option>`).join(''); S2.hidden = n < 2;
-    await pgPage(1);
-  } catch (err) { L.textContent = 'PDF lässt sich nicht öffnen: ' + (err?.message || err); L.hidden = false; }
-}
-async function pgPage(n) { PG.page = await PG.doc.getPage(n); document.getElementById('rPgS').value = n; pgFit(); }
-function pgFit() { const W = document.getElementById('rPgW'), v = PG.page.getViewport({ scale: 1 }), cw = W.clientWidth, ch = W.clientHeight;
-  PG.z = PG.zf = Math.min(cw / v.width, ch / v.height); PG.ox = (cw - v.width * PG.z) / 2; PG.oy = (ch - v.height * PG.z) / 2; pgDraw(); }
-function pgClamp() { const W = document.getElementById('rPgW'), v = PG.page.getViewport({ scale: 1 }), cw = W.clientWidth, ch = W.clientHeight;
-  PG.z = Math.min(Math.max(PG.z, PG.zf * 0.8), 12);
-  const pw = v.width * PG.z, ph = v.height * PG.z, m = 60;   // Blatt bleibt mindestens 60 px im Bild
-  PG.ox = Math.min(Math.max(PG.ox, m - pw), cw - m); PG.oy = Math.min(Math.max(PG.oy, m - ph), ch - m); }
-function pgShow() { const C = document.getElementById('rPgC'), r = PG.r; if (!r) return; const k = PG.z / r.z;   // bis zum Neuzeichnen: altes Bild verschoben/skaliert
-  C.style.transform = `translate(${PG.ox - r.ox * k}px,${PG.oy - r.oy * k}px) scale(${k})`; }
-function pgSoon() { clearTimeout(PG.tm); PG.tm = setTimeout(pgDraw, 180); }
-async function pgDraw() {
-  const W = document.getElementById('rPgW'), C = document.getElementById('rPgC'); if (!PG.page || !W) return;
-  pgClamp(); const cw = W.clientWidth, ch = W.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2.5), z = PG.z, ox = PG.ox, oy = PG.oy;
-  const off = document.createElement('canvas'); off.width = Math.round(cw * dpr); off.height = Math.round(ch * dpr);
-  const ctx = off.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, off.width, off.height);
-  try { PG.task?.cancel(); } catch {}
-  const t = PG.task = PG.page.render({ canvasContext: ctx, viewport: PG.page.getViewport({ scale: z * dpr }), transform: [1, 0, 0, 1, ox * dpr, oy * dpr] });
-  try { await t.promise; } catch { return; }   // abgebrochen → neuer Auftrag läuft
-  if (t !== PG.task) return;
-  C.width = off.width; C.height = off.height; C.style.width = cw + 'px'; C.style.height = ch + 'px';
-  C.getContext('2d').drawImage(off, 0, 0); PG.r = { z, ox, oy }; pgShow();
-  document.getElementById('rPgL').hidden = true; }
-function pgZoom(f, x, y) { const z2 = Math.min(Math.max(PG.z * f, PG.zf * 0.8), 12); f = z2 / PG.z;
-  PG.ox = x - (x - PG.ox) * f; PG.oy = y - (y - PG.oy) * f; PG.z = z2; pgClamp(); pgShow(); pgSoon(); }
-function pgInit(w) {
-  const W = w.querySelector('#rPgW'), mitte = () => [W.clientWidth / 2, W.clientHeight / 2];
-  w.querySelector('#rPgX').onclick = () => { w.hidden = true; };
-  w.querySelector('#rPgF').onclick = () => PG.page && pgFit();
-  w.querySelector('#rPgP').onclick = () => PG.page && pgZoom(2, ...mitte());
-  w.querySelector('#rPgM').onclick = () => PG.page && pgZoom(0.5, ...mitte());
-  w.querySelector('#rPgS').onchange = e => pgPage(+e.target.value);
-  const P = new Map(); let last = null, tap = 0;
-  const xy = e => { const r = W.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const lage = () => { const a = [...P.values()]; if (a.length === 1) return { x: a[0][0], y: a[0][1], d: 0 };
-    return { x: (a[0][0] + a[1][0]) / 2, y: (a[0][1] + a[1][1]) / 2, d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) }; };
-  W.addEventListener('pointerdown', e => { if (!PG.page) return; W.setPointerCapture?.(e.pointerId); P.set(e.pointerId, xy(e)); last = lage();
-    if (P.size === 1) PG.dn = { t: Date.now(), x: last.x, y: last.y, mv: false }; else if (PG.dn) PG.dn.mv = true; });
-  W.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, xy(e)); const n = lage();
-    if (P.size >= 2 && last.d && n.d) { const f = n.d / last.d, z2 = Math.min(Math.max(PG.z * f, PG.zf * 0.8), 12), g = z2 / PG.z;
-      PG.ox = n.x - (last.x - PG.ox) * g; PG.oy = n.y - (last.y - PG.oy) * g; PG.z = z2; }
-    else { PG.ox += n.x - last.x; PG.oy += n.y - last.y; }
-    if (PG.dn && Math.hypot(n.x - PG.dn.x, n.y - PG.dn.y) > 8) PG.dn.mv = true;
-    last = n; pgClamp(); pgShow(); });
-  const up = e => { if (!P.delete(e.pointerId)) return; last = P.size ? lage() : null;
-    if (!P.size) { const d = PG.dn; PG.dn = null;
-      if (d && !d.mv && Date.now() - d.t < 300) { if (Date.now() - tap < 350) { tap = 0; pgZoom(2.5, d.x, d.y); return; } tap = Date.now(); }   // Doppeltipp = hineinzoomen
-      pgSoon(); } };
-  W.addEventListener('pointerup', up); W.addEventListener('pointercancel', up);
-  W.addEventListener('wheel', e => { if (!PG.page) return; e.preventDefault(); const [x, y] = xy(e); pgZoom(Math.exp(-e.deltaY * 0.0015), x, y); }, { passive: false });
-  window.addEventListener('resize', () => { if (!w.hidden && PG.page) pgSoon(); });
-}
+/* Download-Knöpfe (Nutzer 2026-12-21): .olreg `downloads` = [{t: Knopftext, url: OneDrive-Freigabelink}] → öffnet die freigegebene Datei
+   (z. B. Lageplan/Querprofile gesamt) zum Ansehen oder Herunterladen. Links stehen nur in der Baustellendatei, nie im Code. */
+function dlBtns() { const g = q('#rDl'); if (!g) return; const a = (B?.downloads || []).filter(x => /^https:\/\//.test(x.url || ''));
+  g.innerHTML = a.map(x => `<a class="iconbtn" href="${h(x.url)}" target="_blank" rel="noopener" title="${h(x.t)} öffnen / herunterladen">⤓ ${h(x.t)}</a>`).join(''); g.hidden = !a.length; }
 /* Lageplan-Streifen je Kettenwerk (kwPlan[nr] = {img, w, h, bl, m: [[Mast, x/w, y/h]], fehlt}); Mast antippen = zur Mastkarte */
 function kwPBtn() { const b = q('#rKwP'); if (b) b.hidden = !(kwSel() && B?.kwPlan?.[kwSel()]); }
 function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k) return;
