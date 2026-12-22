@@ -694,7 +694,7 @@ function korAll(m) { const c = klMast(m); if (!c) return 0; let n = 0;
   for (const [, v, sd, key] of mastHs(m)) { const k = klChk(c, v, sd); if (!k || k.ok || !(k.hoch || k.tief)) continue; n += setKor(m, key, Math.round((v + (k.hoch ? k.up : -k.dn)) * 100) / 100); }
   return n; }
 // Mastnummer zweizeilig wie auf dem Hochkant-Mastschild (Ebs 14.03.40): Teil vor dem letzten „-“ oben, Rest darunter
-const mNr2 = id => { const i = id.lastIndexOf('-'); return i > 0 ? `${h(id.slice(0, i))}<br>${h(id.slice(i + 1))}` : h(id); };
+const mNr2 = id => { const i = id.lastIndexOf('-'); return i > 0 ? `${h(id.slice(0, i))}-<br>${h(id.slice(i + 1))}` : h(id); };
 // FA-Zelle in der Liste: ohne Korrektur die Mitte (rot, wenn ein Winkel kollidiert), sonst beide Winkel einzeln
 function faCell(m, c, v0, i, kv) { if (isFP(m)) return `<span class="rfat">FP</span>${kv(S.kl?.[m.id]?.['fa' + i] ?? v0, 'f', 'fa' + i, v0)}`;
   const k = S.kl?.[m.id] || {}, tK = 'fa' + i + 't', fK = 'fa' + i + 'f', T0 = r3(v0 + FA_D), F0 = r3(v0 - FA_D);

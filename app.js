@@ -1615,7 +1615,7 @@ function syncView() {
   const v = !$('toc').hidden ? 'toc' : !$('setup').hidden ? 'data' : $('filters').open ? 'filter' : 'search';
   document.body.classList.toggle('ovl', v !== 'search');
   for (const [b, w] of [['eSearch', 'search'], ['tocBtn', 'toc'], ['dataBtn', 'data']]) $(b).classList.toggle('on', v === w);
-  $('filterBtn').classList.toggle('sel', v === 'filter');
+  $('filterBtn').classList.toggle('on', v === 'filter');
   document.documentElement.style.setProperty('--hdr', Math.round(document.querySelector('header.bar').getBoundingClientRect().bottom) + 'px');
 }
 new MutationObserver(syncView).observe($('toc'), { attributes: true, attributeFilter: ['hidden'] });
