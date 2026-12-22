@@ -1615,7 +1615,7 @@ function syncView() {
 new MutationObserver(syncView).observe($('toc'), { attributes: true, attributeFilter: ['hidden'] });
 new MutationObserver(syncView).observe($('setup'), { attributes: true, attributeFilter: ['hidden'] });
 new MutationObserver(syncView).observe($('filters'), { attributes: true, attributeFilter: ['open'] });
-window.addEventListener('resize', syncView);
+window.addEventListener('resize', syncView); new ResizeObserver(syncView).observe(document.querySelector('header.bar'));   // Kopfhöhe ändert sich beim Drehen, Seite darunter rückt mit
 function closeViews(keep) {
   if (keep !== 'toc' && !$('toc').hidden) { T.path = []; if (history.state?.toc) history.back(); else closeToc(); }
   if (keep !== 'data' && S.pages.length) $('setup').hidden = true;

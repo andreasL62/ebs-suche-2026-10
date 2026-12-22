@@ -364,7 +364,35 @@ html, body { touch-action: pan-x pan-y; }
 .vbar button { height: 44px; min-width: 44px; }
 #gotoWin .pad button { height: 44px; }
 .modesw button { min-height: 44px; }
-/* Nacht: Zeichnung und Vorschaubilder abgedunkelt, Fundstellen darüber bleiben hell; „Teilen“ nimmt weiter das Original */
-:root[data-theme="dark"] #sheet::before { content: ""; position: absolute; inset: 0; z-index: 1; background: #000; opacity: .35; pointer-events: none; }
+/* Nacht: EBS-Zeichnung und Vorschaubilder als helle Linien auf dunkel (nur Anzeige, „Teilen“ nimmt das Original). hue-rotate hält farbige Linien bei ihrer Farbe */
+:root[data-theme="dark"] #sheet { background: #0e0e0e; }
+:root[data-theme="dark"] #sheet canvas { filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(.9); }
+:root[data-theme="dark"] .thumb { filter: invert(1) hue-rotate(180deg) brightness(2.2); }   /* verkleinerte Linien sind blass, deshalb kräftiger */
+:root[data-theme="dark"] #hl div.active { outline-color: #ff5a3c; }
 :root[data-theme="dark"] #hl, :root[data-theme="dark"] #rl { z-index: 2; }
-:root[data-theme="dark"] .thumb { opacity: .65; }
+/* v258: alle Bildschirmgrößen. Ränder links/rechts für die Kameraaussparung am iPhone quer */
+:root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
+.bar, #list, #tocList, .tocbar, .setupbox, #filters[open] .fbody, #guide { padding-left: max(16px, var(--sl)); padding-right: max(16px, var(--sr)); }
+.vbar { padding-left: max(10px, var(--sl)); padding-right: max(10px, var(--sr)); }
+#gotoWin { right: max(12px, var(--sr)); }
+.badge.ersb { max-width: 100%; white-space: normal; }
+/* Breit (Tablet quer, Notebook, PC): Suchfeld und Ebs-Nummer nebeneinander */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+  .bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px) minmax(0, 360px) minmax(0, 1fr); }
+  .bar > * { grid-column: 2 / 4; margin-left: 0; margin-right: 0; min-width: 0; }
+  .bar > .searchrow { grid-column: 2; }
+  .bar > .numrow { grid-column: 3; margin-top: 0; margin-left: 8px; }
+}
+/* Handy quer: wenig Höhe, deshalb auch die beiden Knopfreihen nebeneinander und die Zeichnung mit nur einer Leiste */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+  .bar { grid-template-columns: minmax(0, 1fr) minmax(0, 420px) minmax(0, 560px) minmax(0, 1fr); padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 4px; }
+  .bar > .modesw { grid-column: 2; margin-bottom: 6px; }
+  .bar > .etabs { grid-column: 3; margin: 0 0 6px 8px; gap: 3px; }
+  .etabs button { padding: 6px 5px; font-size: 13px; }
+  .meta { margin-top: 3px; }
+  .vbar { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; gap: 4px; }
+  .vtools { gap: 4px; }
+  .vbar button { padding: 0 6px; min-width: 40px; font-size: 13.5px; }
+  #vTitle { flex: 1 1 84px; }
+  #gotoWin { bottom: 6px; padding-bottom: 6px; } #gotoHead { padding: 2px 0; } #gotoInput { padding: 4px; margin-bottom: 4px; } #gotoMsg { margin: 0; } #gotoWin .pad { gap: 4px; }
+}
