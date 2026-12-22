@@ -161,13 +161,10 @@ function shell() {
         <label>Prüfer / Trupp<span class="rnmw"><input id="rName"><button type="button" class="iconbtn" id="rNameCh" hidden>ändern</button></span></label>
         <label class="iconbtn rfile" title="Baustelle importieren (.olreg)">Import<input type="file" id="rImp" hidden></label>
         <a id="rFolder" class="iconbtn rfile" target="_blank" rel="noopener" title="OneDrive-Ordner mit den Baustellen-Dateien öffnen" hidden>Ordner</a>
-      </div><label class="rku"><input type="checkbox" id="rKu">Kopfleiste unten (einhändig)</label></div>
+      </div></div>
     <section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
   q('#rClose').onclick = close;
-  // Einhändig: Kopfleiste auf Wunsch unten (nur dieses Gerät, Standard = oben)
-  const ku = q('#rKu'), kuSet = on => REG.classList.toggle('runten', on); ku.checked = localStorage.getItem('ebs2.kopfunten') === '1'; kuSet(ku.checked);
-  ku.onchange = () => { try { ku.checked ? localStorage.setItem('ebs2.kopfunten', '1') : localStorage.removeItem('ebs2.kopfunten'); } catch { } kuSet(ku.checked); };
-  if (window.ResizeObserver) new ResizeObserver(() => REG.style.setProperty('--kopfh', q('.rhead').offsetHeight + 'px')).observe(q('.rhead'));
+  try { localStorage.removeItem('ebs2.kopfunten'); } catch { }   // Schalter aus v255 entfällt, Kopf bleibt oben
   const fldUp = () => { const lk = window.EBS_LINK?.() || '', fo = q('#rFolder'); fo.hidden = !lk; if (lk) fo.href = lk; };   // OneDrive-Ordner-Knopf nur mit hinterlegtem Link
   fldUp();
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
