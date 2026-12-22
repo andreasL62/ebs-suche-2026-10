@@ -58,10 +58,10 @@ body.regopen { overflow: hidden; }
 #reg .rf { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); gap: 2px; }
 #reg .rf > b { font-size: 13px; color: var(--text); }
 #reg .rrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-#reg .rok { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: #1a7f37; white-space: nowrap; }
+#reg .rok { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--gut); white-space: nowrap; }
 #reg .rsoll { width: 74px !important; padding: 3px 6px !important; font-size: 13px !important; }
 #reg .rd { font-size: 12px; font-weight: 600; }
-#reg .rd.ok, #reg b.ok { color: #1a7f37; } #reg .rd.nok, #reg b.nok { color: #c0392b; }
+#reg .rd.ok, #reg b.ok { color: var(--gut); } #reg .rd.nok, #reg b.nok { color: var(--schlecht); }
 #reg .rhint { font-size: 12px; color: var(--muted); }
 #reg .rnote { background: #fff1c9; color: #6b4c00; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; }
 #reg table { border-collapse: collapse; width: 100%; font-size: 13px; }
@@ -123,7 +123,7 @@ body.regopen { overflow: hidden; }
 #reg .rprl .rmg { font-size: 12px; padding: 2px 8px; min-height: 0; }
 #reg .rsyok { background: #e6f4ea; color: #1a5e2a; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; }
 #reg .rsyd { font-size: 13px; font-weight: 700; padding: 0 4px; white-space: nowrap; }
-#reg .rsyd.on { color: #1a7f37; } #reg .rsyd.off { color: var(--muted); } #reg .rsyd.err { color: #c62828; }
+#reg .rsyd.on { color: var(--gut); } #reg .rsyd.off { color: var(--muted); } #reg .rsyd.err { color: var(--schlecht); }
 .rprl { margin-top: 6px; font-size: 13px; }
 .rprl td:nth-child(2) { text-align: right; }
 .rsomf { white-space: nowrap; }
@@ -158,7 +158,7 @@ body.regopen { overflow: hidden; }
 #reg .rpinb p { margin: 0 0 10px; }
 #reg .rpinb label { display: block; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
 #reg .rpinb input { display: block; width: 100%; margin-top: 4px; font-size: 24px; letter-spacing: 6px; text-align: center; padding: 8px; }
-#reg .rpinb [data-err] { color: #c62828; min-height: 1em; }
+#reg .rpinb [data-err] { color: var(--schlecht); min-height: 1em; }
 
 /* Hinweis bei automatisch geladener Baustellen-Datei (verteil.js) */
 .rtoast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 520px);
@@ -188,7 +188,7 @@ body.regopen { overflow: hidden; }
 #reg .rgrip:hover::before, #reg .rgrip:focus-visible::before { opacity: .9; }
 #rOn td + td { white-space: nowrap; }
 /* Grüner Haken „reguliert“ in der Mastzeile */
-#reg .rdone { color: #1a7f37; font-weight: 700; font-size: 20px; line-height: 1; margin-left: auto; }
+#reg .rdone { color: var(--gut); font-weight: 700; font-size: 20px; line-height: 1; margin-left: auto; }
 #reg .rdone:empty { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg .rdone { color: #86efac; } }
 :root[data-theme="dark"] #reg .rdone { color: #86efac; }
@@ -270,15 +270,15 @@ body.regopen { overflow: hidden; }
 #reg .rmbo b { font-size: 20px; }
 #reg table.rmbt { width: 100%; table-layout: fixed; margin: 6px 0; }
 #reg table.rmbt th, #reg table.rmbt td { padding: 4px 3px; overflow-wrap: anywhere; }
-#reg .rklok { color: #1a7f37; font-weight: 600; }
-#reg .rklno { color: #c0392b; font-weight: 600; }
+#reg .rklok { color: var(--gut); font-weight: 600; }
+#reg .rklno { color: var(--schlecht); font-weight: 600; }
 #reg .rklz { margin: 4px 0 8px; }
 #reg table.rmbt th:nth-child(1){width:27%} #reg table.rmbt th:nth-child(2){width:17%} #reg table.rmbt th:nth-child(3){width:28%}
-#reg button.rklb { all: unset; cursor: pointer; color: #c0392b; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
-#reg td.rklm > b, #reg td.rklm > .rlpb { color: #c0392b; }
+#reg button.rklb { all: unset; cursor: pointer; color: var(--schlecht); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+#reg td.rklm > b, #reg td.rklm > .rlpb { color: var(--schlecht); }
 #reg .rklch { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
 #reg .rklch span { flex: 1 0 100%; }
-#reg button.rklc { padding: 6px 10px; border-radius: 8px; border: 1px solid #c0392b; background: transparent; color: #c0392b; font-weight: 600; font-size: 14px; }
+#reg button.rklc { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--schlecht); background: transparent; color: var(--schlecht); font-weight: 600; font-size: 14px; }
 #reg button.rklc.on { background: #c0392b; color: #fff; }
 #reg table.rmbt tr.rmbr { cursor: pointer; }
 #reg table.rmbt tr.rklsel td { background: color-mix(in srgb, #c0392b 12%, transparent); }
@@ -380,3 +380,18 @@ body.regopen { overflow: hidden; }
 /* Nacht (N2 Petrol, 2026-12-21): Hinweise und leeres T-Feld nicht hell-gelb, sonst blendet es */
 :root[data-theme="dark"] #reg .rnote { background: #2a2510; color: #f2dc9a; }
 :root[data-theme="dark"] #reg select#rT:has(option[value=""]:checked), :root[data-theme="dark"] #reg #rT:placeholder-shown { background: #2a2510; border-color: #d4a017; color: #f2dc9a; }
+/* Tippflächen für Handschuhe: mindestens 44 px, die Mastzeilen bleiben gleich hoch */
+#reg .rok input[type=checkbox] { width: 24px; height: 24px; margin: 0; }
+#reg .rok { min-width: 44px; padding: 10px 6px 10px 4px; margin: -10px -6px -10px -4px; cursor: pointer; }
+#reg table.rkwt .rok { padding: 10px 0; margin: -5px 0; }
+#reg .rcard > summary .rmid .rlpb { padding: 11px 10px 11px 12px; margin: -11px -10px -11px -12px; }
+#reg .rstp .rrow:not(.rhint) > input.rv, #reg table.rkwt input.rL { min-height: 44px; }
+#reg .rstp h4 .rebs { position: relative; min-height: 32px; margin: 3px 0; }
+#reg .rstp h4 .rebs::after { content: ""; position: absolute; inset: -6px -2px; }
+#reg button.rkwpb { min-height: 44px; }
+#reg .rgrip { height: 24px; z-index: 1; }
+#reg .rgrip::before { top: 10px; }
+#reg .rgrip::after { content: ""; position: absolute; inset: -4px 0 -16px; }
+#reg .rstp .rgrid { margin-bottom: 10px; }
+/* Handy, offene Karte mit Status: Auslegerstellung steht in der Karte – so bleibt die Zeile einzeilig und nichts springt beim Eintippen */
+@media (max-width: 430px) { #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) { column-gap: 4px; } #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) [data-asum] { display: none; } #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) .rmid { min-width: 0; } }

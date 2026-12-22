@@ -271,15 +271,15 @@ const mbSp = m => (/^(\d+)\s*x\s*(\d+)/.exec(m?.profil || '') || []).slice(1, 3)
 const mbEw = m => (/\/\s*(\d+)\s*x\s*(\d+)/.exec(m?.profil || '') || []).slice(1, 3).join('x');   // Eckwinkel aus „600x800 / 90x9“
 const klEws = (sp, h) => Object.keys(KLSP).filter(k => k.startsWith(sp + '|' + num(h) + '|')).map(k => k.split('|')[2]);
 const mbEwFix = () => { const l = klEws(MB.sp, MB.h); if (!l.includes(MB.ew)) MB.ew = l.includes('90x9') ? '90x9' : l[0] || MB.ew; };
-// Klauenprüfung je Befestigung: Sperrbereiche aus dem 3D-Modell (winkelmast-3d/klauen-pruefung.html), Schlüssel siehe KLL
+// Klauenprüfung je Befestigung: Sperrbereiche aus dem 3D-Modell (3d/viewer/klauen-pruefung.html), Schlüssel siehe KLL
 function mbCalc(zm, sp = MB.sp, hv = MB.h, ew = MB.ew) { const [a, b] = sp.split('x').map(Number), h = num(hv); if (!a || !b || !h || h < 5 || h > 40) return null;
   const H = h * 1000, L = H - 330, da = (a - 334) / L, db = (b - 334) / L;
   const w = z => { if (z == null) return null; const Z = z * 1000; if (Z < 0 || Z > H) return { x: 1 }; if (Z >= H - 330) return { kopf: 1 };
     const d = Math.max(0, Z - 25); return { a: Math.round(a - da * d), b: Math.round(b - db * d) }; };
   return { a, b, h, ew, da: da * 1000, db: db * 1000, w, r: w(zm), kl: klSperr(sp, h, ew) }; }
 /* Klaue 3 Ebs 04.54.07 gegen die Diagonalen: Sperrbereiche (Einbauhöhe in mm über Mastfuß, je von–bis)
-   aus dem 3D-Tool winkelmast-3d/klauen-pruefung.html (Mast nach 3 Ebs 04.10.01 Tab. 1–3: Eckwinkel und Diagonalen je Schuss, Schraubstöße ±450 mm,
-   Anschluss 4 Ebs 04.10.11), erzeugt mit winkelmast-3d/tools/sperr-export.mjs. Schlüssel „Spreizung|Länge|Eckwinkel“,
+   aus dem 3D-Tool 3d/viewer/klauen-pruefung.html (Mast nach 3 Ebs 04.10.01 Tab. 1–3: Eckwinkel und Diagonalen je Schuss, Schraubstöße ±450 mm,
+   Anschluss 4 Ebs 04.10.11), erzeugt mit 3d/tools/sperr-export.mjs. Schlüssel „Spreizung|Länge|Eckwinkel“,
    je Mast: [Ausleger, Radspanner, feste Abf., MGA 04.54.18, MGA 04.54.25, Doppelausleger, Radspanner nebeneinander]; Klaue als Volumenmodell 04.54.07-1, Kollision mit dem
    abstehenden Schenkel der Diagonale, über den flachen Schenkel höchstens 5 mm; jede freie Lücke zählt als frei, auch unter 3 cm (Nutzer 2026-12-09). */
 const KLSP = {
@@ -486,7 +486,7 @@ function tSet(v) { const el = q('#rT'); if (!el) return; const t = v === '' || v
   if (t && !el.querySelector(`option[value="${t}"]`)) el.add(new Option((num(t) > 0 ? '+' : '') + t.replace('-', '−').replace('.', ','), t));   // alter Wert (z. B. 12.5) bleibt wählbar
   el.value = t; }
 const cmK = v => Math.round(v * 100) + ' cm';
-// 3D-Klauenprüfung (klauen.html, gleicher Code wie winkelmast-3d/klauen-pruefung.html) als Vollbild über der App
+// 3D-Klauenprüfung (klauen.html, gleicher Code wie 3d/viewer/klauen-pruefung.html) als Vollbild über der App
 const K3T = { b: 'aus', d: 'dop', r: 'rsp', w: 'rspn', f: 'fa', m: 'mga18', n: 'mga25' };
 // Radspanner übereinander: beide Sätze (FD unten z, TS oben z2) werden im 3D-Bild gezeigt
 // sd = 'M': ganzer Mast (z = Liste typ~Höhe~Schlüssel, z2 = aktiver Schlüssel) – alle Befestigungen gleichzeitig, Korrekturen übernehmbar
@@ -538,7 +538,7 @@ function kl3d(sp, hm, ew, sd, z, z2) { if (D3_AUS && !D3_NUR) return; q('#rKl3d'
   if (M3) d.querySelector('.rkl3dok').onclick = () => { let w = null; try { w = d.querySelector('iframe').contentWindow.__kl?.werte?.(); } catch {}
     d.remove(); const m = mast(mid); if (!w || !m) return; let n = 0; if ('so' in w) { n += soPut(m, w.so); delete w.so; } if ('hsu' in w) { n += hsPut(m, w.hsu, w.hso); delete w.hsu; delete w.hso; } for (const [k, v] of Object.entries(w)) n += setKor(m, k, v); if (n) save(); korDone(m); };
   document.body.appendChild(d); if (M3) k3dWatch(d, () => d.querySelector('iframe').contentWindow.__kl?.werte?.()); }
-// Rahmenflachmast 04.01.01–06 (Profil U100…U160) als 3D-Modell (flachmast.html, Quelle winkelmast-3d/tools/flachmast-src.js)
+// Rahmenflachmast 04.01.01–06 (Profil U100…U160) als 3D-Modell (flachmast.html, Quelle 3d/tools/flachmast-src.js)
 const fmProf = m => (/^U\s*(100|120|140|160)\b/.exec(m?.profil || '') || [])[1];
 const fm3dBtn = m => !D3_AUS && fmProf(m) && m.ml ? `<button type="button" class="rfm3d" data-fm3d="${h(m.id)}" title="Rahmenflachmast 3D (Fuß, Kopf, Fundament, Mastnummer)">3D</button>` : '';
 // Bleche am Rahmenflachmast (Höhe über MF in mm, wie 1 Ebs 04.01.01–06): Kopfblech 200, Bindebleche ab 700 unter OK alle 500 (unterstes 550 oder 800 über MF),
@@ -769,6 +769,11 @@ function renderBe() {
 /* Grüner Haken in der Mastzeile, wenn alle (im gewählten Kettenwerk sichtbaren) Stützpunkte als „reguliert“ abgehakt sind */
 function doneTxt(m) { const ks = kwSel(), ks2 = m.stp.map((s, i) => m.id + '#' + i).filter(k => !ks || kwOf(k) === ks);
   return ks2.length && ks2.every(k => S.m[k]?.done) ? '✓' : ''; }
+/* Status des Mastes (i.O. / außer Tol. / offen) für die zugeklappte Zeile; upd() hält ihn beim Eintippen aktuell */
+function mastSt(m) { const ks = kwSel(), sts = m.stp.map((s, i) => (!ks || kwOf(m.id + '#' + i) === ks) ? stpStatus(m.id + '#' + i, m, s) : null).filter(Boolean);
+  return sts.includes('nok') ? 'nok' : sts.length && sts.every(x => x === 'ok') ? 'ok' : 'open'; }
+const stTxt = st => st === 'ok' ? 'i.O.' : st === 'nok' ? 'außer Tol.' : '';
+function stSum(el, m) { const st = mastSt(m); el.textContent = stTxt(st); el.className = 'rtag ' + st; }
 function renderStp() {
   const qq = (q('#rQ').value || '').toLowerCase(), fl = q('#rFlt').value, ks = kwSel(); let o = '';
   const fp = B.festpunktMaste || {};
@@ -776,12 +781,11 @@ function renderStp() {
     if (qq && !(m.id + ' ' + m.bem).toLowerCase().includes(qq)) return;
     const endT = kwEnd(m.id);
     if (ks && !endT && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)) return;
-    const sts = m.stp.map((s, i) => (!ks || kwOf(m.id + '#' + i) === ks) ? stpStatus(m.id + '#' + i, m, s) : null).filter(Boolean);
-    const st = sts.includes('nok') ? 'nok' : sts.length && sts.every(x => x === 'ok') ? 'ok' : 'open';
+    const st = mastSt(m);
     if (fl && fl !== st) return;
     o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag nok">${endT}</span>` : ''}
       ${fp[m.id] ? `<span class="rtag nok">× ${h(fp[m.id])}</span>` : ''}<span class="rtag open" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m)}</span>
-      <span class="rtag" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m)}</span>${st !== 'open' ? `<span class="rtag ${st}">${st === 'ok' ? 'i.O.' : 'außer Tol.'}</span>` : ''}<span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
+      <span class="rtag" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m)}</span><span class="rtag ${st}" data-ssum="${m.id}">${stTxt(st)}</span><span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
   });
   const k = kwObj();
   if (k && !qq) { const ext = id => !mast(id), fm = id => `<div class="rnote">${kwEnd(id)}: Mast ${id}${mastKm(id) != null ? ' (km ' + mastKm(id).toFixed(4).replace('.', ',') + ')' : ''} – außerhalb dieser Unterlagen</div>`;
@@ -845,7 +849,7 @@ function mvSet(id, k) { const m = mast(id), d = q(`#r-stp details[data-m="${CSS.
   MV[id] = k; fillBody(d); }
 function refreshMast(m) { const d = q(`#r-stp details[data-m="${CSS.escape(m.id)}"]`); if (d?.open) fillBody(d); }
 function upd(el) { const key0 = el.dataset.key, m0 = mast(key0.split('#')[0]), sumB = el.closest('details')?.querySelector('[data-bsum]'), sumA = el.closest('details')?.querySelector('[data-asum]');
-  if (sumB) sumB.textContent = bsumTxt(m0); if (sumA) sumA.textContent = asumTxt(m0); const sumD = el.closest('details')?.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m0);
+  if (sumB) sumB.textContent = bsumTxt(m0); if (sumA) sumA.textContent = asumTxt(m0); const sumD = el.closest('details')?.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m0); const sumS = el.closest('details')?.querySelector('[data-ssum]'); if (sumS) stSum(sumS, m0);
   const key = el.dataset.key, [id, i] = key.split('#'), m = mast(id), s = m.stp[+i], r = S.m[key] || {}, so = soll(key, m, s), c = cfg();
   const set = (f, res) => { const d = el.querySelector(`[data-d="${f}"]`); if (!d) return; if (!res) { d.textContent = ''; d.className = 'rd'; return; }
     d.textContent = res.hk ? '✓ i.O. (abgehakt)' : fmtU(f, res.d, { sign: 1, unit: 1 }) + ' ' + (res.ok ? '✓ i.O.' : '✗ korrigieren'); d.className = 'rd ' + (res.ok ? 'ok' : 'nok'); };
@@ -1146,7 +1150,7 @@ REG.addEventListener('input', e => { const t = e.target; if (!B) return;
     r[f] = t.type === 'checkbox' ? t.checked : (u && f !== 'L' && t.value.trim() !== '' && num(t.value) != null) ? String(Math.round(num(t.value) * u.k)) : t.value; r.ts = nowIso(); stamp('m|' + st.dataset.key + '|' + f); save(); upd(st); return; }
   const kr = t.closest('[data-kwr]'); if (kr && t.dataset.k && /^ok/.test(t.dataset.k)) { (S.kw[kr.dataset.kwr] ||= {})[t.dataset.k] = t.checked; stamp('kw|' + kr.dataset.kwr + '|' + t.dataset.k); save(); return; }
   if (kr && t.dataset.k && t.dataset.k !== 'fp') { const k = t.dataset.k, v = num(t.value); (S.kw[kr.dataset.kwr] ||= {})[k] = /^a/.test(k) && v != null ? String(Math.round(v * 1000)) : t.value; stamp('kw|' + kr.dataset.kwr + '|' + k); save(); return; }
-  if (t.id === 'rT' || t.id === 'rDate' || t.id === 'rName') { S.g[t.id.slice(1)] = t.value; save(); if (t.id === 'rT') { qa('.rstp').forEach(upd); qa('[data-asum]').forEach(x => { x.textContent = asumTxt(mast(x.dataset.asum)); }); qa('[data-kwr]').forEach(kwRow); } return; }
+  if (t.id === 'rT' || t.id === 'rDate' || t.id === 'rName') { S.g[t.id.slice(1)] = t.value; save(); if (t.id === 'rT') { qa('.rstp').forEach(upd); qa('[data-asum]').forEach(x => { x.textContent = asumTxt(mast(x.dataset.asum)); }); qa('[data-ssum]').forEach(x => stSum(x, mast(x.dataset.ssum))); qa('[data-kwr]').forEach(kwRow); } return; }
   if (t.dataset.cfg) { S.cfg[t.dataset.cfg] = num(t.value) ?? DEF[t.dataset.cfg]; save(); }
 });
 REG.addEventListener('change', e => { if (e.target.id === 'rName' && !e.target.readOnly && B) { S.g.Name = ''; nameFirst(e.target); return; }
