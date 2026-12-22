@@ -640,7 +640,9 @@ function openGoto(mode = 'view') {
 function closeGoto() {
   const w = $('gotoWin');
   if (w.hidden) return;
+  const drin = w.contains(document.activeElement);
   w.hidden = true;
+  if (drin && G.mode !== 'list' && !el.viewer.hidden) $('vGoto').focus({ preventScroll: true });
   if (G.mode === 'list') renderGuide();
 }
 function gotoRender() {
@@ -1153,6 +1155,8 @@ $('tocClose').onclick = () => {
 };
 
 document.addEventListener('keydown', e => {
+  if (el.viewer.hidden && document.body.classList.contains('regopen')) return;   // Regulieren vorn: Tasten gehören dort hin („/“ in der Bemerkung)
+  if (e.key === 'Escape' && !$('shareWin').hidden) { e.preventDefault(); closeShare(); return; }   // nur das Teilen-Fenster, Blatt bleibt offen
   if (!$('gotoWin').hidden) {                       // Nummernfenster offen: Tasten gehen dorthin
     const map = { Backspace: 'back', Delete: 'clear', Enter: 'ok' };
     if (/^\d$/.test(e.key) || map[e.key]) { e.preventDefault(); gotoKey(map[e.key] || e.key); return; }
@@ -1161,10 +1165,11 @@ document.addEventListener('keydown', e => {
   if (el.viewer.hidden) {
     if (e.key === 'Escape' && $('filters').open) { $('filters').open = false; return; }
     if (e.key === 'Escape' && !$('toc').hidden) $('tocClose').click();
-    else if (e.key === '/' && document.activeElement !== el.q) { e.preventDefault(); el.q.focus(); }
+    else if (e.key === '/' && !e.target.closest?.('input, textarea, select')) { e.preventDefault(); el.q.focus(); }
     return;
   }
   const k = e.key;
+  if (k === 'Enter' && e.target.closest?.('button, a, [role=button]')) return;   // Enter auf einem Knopf löst nur den Knopf aus
   if (k === 'Escape') { if (!navBack()) $('vClose').click(); }
   else if (k === 'Backspace') { e.preventDefault(); navBack(); }
   else if (k === '#' || k === 'g') { e.preventDefault(); openGoto(); }
@@ -1244,8 +1249,9 @@ function openShare() {
   if (!S.page) return;
   shareReset();
   $('shareWin').hidden = false;
+  $('sharePart').focus({ preventScroll: true });
 }
-function closeShare() { $('shareWin').hidden = true; shareReset(); }
+function closeShare() { const drin = $('shareWin').contains(document.activeElement); $('shareWin').hidden = true; shareReset(); if (drin && !el.viewer.hidden) $('vShare').focus({ preventScroll: true }); }
 async function makeShare(whole) {
   const page = S.page; if (!page) return;
   const seq = ++SH.seq;

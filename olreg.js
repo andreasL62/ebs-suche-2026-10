@@ -871,7 +871,7 @@ function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = 
   let rows = ''; [['a', k.von, k.vonFD, k.vonTS], ['b', k.bis, k.bisFD, k.bisTS]].forEach(([e, mid, fd, ts]) => {
     if (fd !== 'b' && ts !== 'b') { rows += `<tr><td>${mid}</td><td>FA</td><td colspan="3" class="rhint">kein Radspanner</td></tr>`; return; }
     const x = rsEnd(k, e);
-    rows += `<tr><td>${mid}</td><td>Rsp</td><td><input type="number" class="rL" max="750" data-k="L${e}" value="${h(r['L' + e] ?? '')}" placeholder="${x.auto != null ? Math.round(x.auto) : ''}"></td>
+    rows += `<tr><td>${mid}</td><td>Rsp</td><td><input type="number" class="rL" max="750" data-k="L${e}" aria-label="L zum FP [m], ${h(String(mid).replace(/<[^>]*>/g, ''))}" value="${h(r['L' + e] ?? '')}" placeholder="${x.auto != null ? Math.round(x.auto) : ''}"></td>
       <td>${x.so ? mA(x.so.a) : '–'}</td>
       <td><label class="rok"><input type="checkbox" data-k="ok${e}" ${r['ok' + e] ? 'checked' : ''}>i.O.</label></td></tr>`; });
   el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag" title="Länge [m]">${f2(k.laenge, 1)}</span>${B.kwPlan?.[k.nr] ? `<button type="button" class="secbtn rkwpb" data-kwp="${k.nr}" title="Lageplan von ${h(k.von)} bis ${h(k.bis)}">Plan</button>` : ''}
@@ -1007,6 +1007,10 @@ async function nameChange() { const old = myN(); if (!old) return;
 function rqDo(alt, ok) { if (!isAdm()) return; const n = S.rq?.[alt]; if (!n) return;
   if (ok) { if (S.al[n] === alt) delete S.al[n]; S.al[alt] = n; stamp('al|' + alt); }
   delete S.rq[alt]; stamp('rq|' + alt); applyAl(); save(); render(); }
+// PIN- und Code-Fenster: Name, dahinter gesperrt, Tab bleibt drin, Esc schließt, Fokus danach zurück. Gibt die Aufräum-Funktion zurück
+function popInit(w, name, zu) { const vor = document.activeElement; w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', name); qa('.rhead, .rmain').forEach(x => { x.inert = true; });
+  w.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); zu(); } });
+  return () => { w.remove(); if (!q('.rpin')) qa('.rhead, .rmain').forEach(x => { x.inert = false; }); if (vor?.isConnected) vor.focus({ preventScroll: true }); }; }
 /* PIN-Eingabe mit Ziffernblock (inputmode numeric) statt prompt(); twice = zweites Feld zum Wiederholen.
    Liefert die PIN oder null (Abbrechen). Fokus sofort im Klick, sonst öffnet iOS keine Tastatur. */
 function askPin(text, twice) { return new Promise(res => {
@@ -1016,7 +1020,7 @@ function askPin(text, twice) { return new Promise(res => {
     <p class="rrow"><button type="submit" class="primarybtn">OK</button><button type="button" class="secbtn" data-x>Abbrechen</button></p></form>`;
   REG.appendChild(w); const ins = [...w.querySelectorAll('input')], err = w.querySelector('[data-err]');
   ins.forEach(i => i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, ''); err.textContent = ''; }));
-  const end = v => { w.remove(); res(v); };
+  const weg = popInit(w, text, () => end(null)), end = v => { weg(); res(v); };
   w.querySelector('[data-x]').onclick = () => end(null);
   w.querySelector('form').onsubmit = e => { e.preventDefault(); const v = ins[0].value;
     if (twice && v.length < 6) { err.textContent = 'Mindestens 6 Ziffern.'; ins[0].focus(); return; }
@@ -1059,7 +1063,7 @@ function qrNeu() { if (!isAdm()) return;
       in der App vom Home-Bildschirm: Regul. → ⚙ → „Zugang einfügen“ → Übernehmen (der Home-Bildschirm hat eigene Daten, Safari zählt nicht).
       <b>Android/PC:</b> Code scannen bzw. Link öffnen – die App übernimmt den Zugang selbst.</p>
     <p class="rrow"><button type="button" class="primarybtn" data-x>Schließen</button></p></div>`;
-  REG.appendChild(w); w.querySelector('[data-x]').onclick = () => w.remove(); w.onclick = e => { if (e.target === w) w.remove(); }; }
+  REG.appendChild(w); const weg = popInit(w, 'Codes für neuen Kollegen', () => weg()); w.querySelector('[data-x]').onclick = weg; w.onclick = e => { if (e.target === w) weg(); }; w.querySelector('[data-x]').focus({ preventScroll: true }); }
 function admCard() { const a = admOf();
   return `<h3>Admin</h3><p class="rhint">${a ? (isAdm() ? `<b>Du bist Admin</b> (${h(a.n)} ★). Du gibst Namensänderungen frei (Reiter Meldung) und darfst auch fremde Haken entfernen.`
     : `Admin: <b>${h(a.n)} ★</b>. Namen ändern nur mit seiner Freigabe; Haken entfernen nur die eigenen.`)
