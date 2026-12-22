@@ -1,8 +1,9 @@
 // Offline-Start der App: App-Dateien kommen aus dem Gerätespeicher, Updates werden im Hintergrund geholt.
 // PDF und Suchdaten liegen nicht hier, sondern im Dateispeicher der App (siehe store.js).
-const CACHE = 'ebs2-v256';
-const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'verteil.js', 'opfs-worker.js', 'style.css', 'olreg.js', 'olreg.css', 'qr.js', 'klauen.html', 'flachmast.html', 'manifest.webmanifest',
+const CACHE = 'ebs2-v257';
+const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'verteil.js', 'opfs-worker.js', 'style.css', 'olreg.js', 'olreg.css', 'qr.js', 'manifest.webmanifest',
   'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'lib/pdf.min.js', 'lib/pdf.worker.min.js'];
+// klauen.html und flachmast.html (3D, zusammen 6,5 MB) fehlen hier bewusst, solange 3D in olreg.js abgeschaltet ist (D3_AUS)
 const NO_CACHE = ['/doc.pdf', '/ebs-daten.bin', '/info', '/ca.cer'];
 
 self.addEventListener('install', e => {

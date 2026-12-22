@@ -348,3 +348,23 @@ html, body { touch-action: pan-x pan-y; }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 @media (prefers-reduced-motion: reduce) { #hl div.active { animation: none; } * { scroll-behavior: auto !important; } }
+/* Tippflächen für Handschuhe in der EBS-Suche: 44 px, Trefferliste bleibt gleich dicht (unsichtbare Fläche um Stern und „Ersetzt durch“) */
+.fav, .badge.ersb { position: relative; }
+.fav::after, .badge.ersb::after { content: ""; position: absolute; z-index: 1; }
+.fav::after { inset: -12px -14px; }
+.fav.vfav { margin: 0 4px; }
+.fav.vfav::after { inset: -11px -8px; }
+.badge.ersb::after { inset: -12px -2px; }
+.badges:has(.ersb ~ .ersb) { row-gap: 22px; }
+.etabs button { min-height: 44px; border-radius: 22px; }
+.chip { min-height: 44px; padding: 5px 14px; }
+.linkbtn { min-height: 44px; }
+.tocbar .iconbtn { height: 44px; min-width: 44px; }
+#qClear, #nqClear { width: 44px; height: 44px; right: 0; }
+.vbar button { height: 44px; min-width: 44px; }
+#gotoWin .pad button { height: 44px; }
+.modesw button { min-height: 44px; }
+/* Nacht: Zeichnung und Vorschaubilder abgedunkelt, Fundstellen darüber bleiben hell; „Teilen“ nimmt weiter das Original */
+:root[data-theme="dark"] #sheet::before { content: ""; position: absolute; inset: 0; z-index: 1; background: #000; opacity: .35; pointer-events: none; }
+:root[data-theme="dark"] #hl, :root[data-theme="dark"] #rl { z-index: 2; }
+:root[data-theme="dark"] .thumb { opacity: .65; }

@@ -411,3 +411,10 @@ body.regopen { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { #reg *, #reg *::before, #reg *::after { transition: none !important; animation: none !important; } }
 /* Bestücken am Handy: Maß mit Pfeil nicht anschneiden */
 @media (max-width: 430px) { #reg table.rart.rbet td.rsomf { padding-left: 0; padding-right: 0; letter-spacing: -.4px; } #reg table.rart.rbet td:not(.rarm) { overflow: visible; } }
+/* Kopf und Plan-Fenster: 44 px hohe Knöpfe und Auswahlfelder */
+#reg .rhead select, #reg .rhead input, #reg .rtabs button { min-height: 44px; }
+#reg .rtabs button { border-radius: 22px; min-width: 44px; }
+#reg .rkwrow .iconbtn, #reg .rrow1 .iconbtn, #reg .iconbtn.rfile { height: 44px; }
+#rLp .rlph .iconbtn, #rKp .rlph .iconbtn { height: 44px; min-width: 44px; }
+#reg .rtabs { margin-top: 6px; }
+#reg .modesw { margin-bottom: 6px; }

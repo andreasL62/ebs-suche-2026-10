@@ -163,7 +163,7 @@ function shell() {
         <a id="rFolder" class="iconbtn rfile" target="_blank" rel="noopener" title="OneDrive-Ordner mit den Baustellen-Dateien öffnen" hidden>Ordner</a>
       </div></div>
     <section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
-  q('#rClose').onclick = close;
+  q('#rClose').onclick = close; window.ebsTagNacht?.();   // Tag/Nacht-Knopf gleich mit dem richtigen Zeichen
   try { localStorage.removeItem('ebs2.kopfunten'); } catch { }   // Schalter aus v255 entfällt, Kopf bleibt oben
   const fldUp = () => { const lk = window.EBS_LINK?.() || '', fo = q('#rFolder'); fo.hidden = !lk; if (lk) fo.href = lk; };   // OneDrive-Ordner-Knopf nur mit hinterlegtem Link
   fldUp();
@@ -499,7 +499,7 @@ function k3dWatch(d, get) { const ok = d.querySelector('.rkl3dok'), no = d.query
   const t = setInterval(() => { if (!d.isConnected) return clearInterval(t); let w = null; try { w = get(); } catch {} if (!w) return;
     const j = JSON.stringify(w); if (s0 == null) s0 = j; set(j !== s0); }, 400); }
 // 3D-Ansicht Winkelmast (klauen.html) und Rahmenflachmast (flachmast.html) abgeschaltet (Nutzer 2026-12-18): Knöpfe weg, Aufrufe tun nichts.
-// Zum Wiedereinschalten D3_AUS = false.
+// Zum Wiedereinschalten D3_AUS = false und klauen.html/flachmast.html in sw.js wieder in SHELL aufnehmen (sonst offline nicht da).
 const D3_AUS = true;
 // Bauart-Anzeige (Nutzer 2026-12-18): Knopf „Bauart 3D“ in der Mastkarte öffnet das 3D nur zum Ansehen (kein Bedienfeld, kein Übernehmen),
 // Ausleger mit den Werten vom Mast, dazu die Bauart der Stützpunkte nach 3 Ebs 30.00.21 / 30.00.22 / 30.00.23 (Systeme, Tabelle oben rechts im Blatt).
@@ -808,10 +808,10 @@ function allZu() { let b = q('#rAllZu');
   b.hidden = n < 2; b.textContent = `▲ Alle ${n} schließen`; }
 
 function fld(f, lab, r, sol, sf, tol, bv) { const kor = num(r[sf]) != null && num(r[sf]) !== bv, u = U[f], im = u.sg ? '' : ' inputmode="decimal"', w = 'rv' + (u.sg ? ' rvs' : '');
-  return `<label class="rf">${lab}<span class="rrow"><span class="rpre">Ist</span><input type="text"${im} data-f="${f}" value="${h(fmtU(f, num(r[f])))}" class="${w}"><label class="rok"><input type="checkbox" data-f="ok_${f}" ${r['ok_' + f] ? 'checked' : ''}>i.O.</label></span>
-  <span class="rrow rhint"><span class="rpre">Soll</span><input type="text"${im} data-f="${sf}" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"> ±${fmtU(f, tol).replace(/^[+-]/, '')} ${u.u}</span>${kor ? `<span class="rhint rkortxt">korrigiert – Stammdaten ${fmtU(f, bv, { unit: 1 })}</span>` : ''}<span class="rd" data-d="${f}"></span></label>`; }
+  return `<label class="rf">${lab}<span class="rrow"><span class="rpre">Ist</span><input type="text"${im} data-f="${f}" aria-label="${lab} Ist" value="${h(fmtU(f, num(r[f])))}" class="${w}"><label class="rok"><input type="checkbox" aria-label="${lab} i.O." data-f="ok_${f}" ${r['ok_' + f] ? 'checked' : ''}>i.O.</label></span>
+  <span class="rrow rhint"><span class="rpre">Soll</span><input type="text"${im} data-f="${sf}" aria-label="${lab} Soll" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"> ±${fmtU(f, tol).replace(/^[+-]/, '')} ${u.u}</span>${kor ? `<span class="rhint rkortxt">korrigiert – Stammdaten ${fmtU(f, bv, { unit: 1 })}</span>` : ''}<span class="rd" data-d="${f}"></span></label>`; }
 function stpHtml(m) { const id = m.id, c = cfg(); let x = `<div class="rstamm">
-    <div><b>km</b><input data-km="${id}" value="${h(S.km[id] ?? (m.km ?? B.kmExtern?.[id] ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)} ${fm3dBtn(m)}</div>
+    <div><b>km</b><input data-km="${id}" aria-label="km" value="${h(S.km[id] ?? (m.km ?? B.kmExtern?.[id] ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)} ${fm3dBtn(m)}</div>
     <div><b>Mastlänge</b>${f2(m.ml)} m</div><div><b>SO über FOK (e)</b>${m.e.map(v => f2(v)).join(' / ')} m</div><div><b>MVK</b>${m.mvk.map(v => f2(v)).join(' / ')} m</div>${m.ankb ? `<div><b>Ankerbolzen</b>${m.ankb.n ? m.ankb.n + ' × ' : ''}Ø ${m.ankb.d} mm${m.ankb.l ? ', ' + f2(m.ankb.l) + ' m lang' : ''}</div>` : ''}</div>
     ${kwEndInfo(id)}<div class="rhint">${h(m.bem) || ''}</div>`;
   const ks = kwSel(), hid = m.stp.map((s, i) => i).filter(i => ks && kwOf(id + '#' + i) !== ks);
@@ -1158,6 +1158,14 @@ REG.addEventListener('change', e => { if (e.target.id === 'rName' && !e.target.r
   const kr = e.target.closest?.('[data-kwr]'); if (kr && e.target.dataset.k && e.target.dataset.k !== 'fp') kwRow(kr); });
 /* Lageplan-Ausschnitt (Bild aus der .olreg, Schlüssel lageplan[Mast] = {bl, img base64-JPEG}) */
 // Mastnummer antippen: 1. Lageplan → 2. Querprofil → 3. 3D-Ansicht (Nutzer 2026-12-13); Knopf „3D“ öffnet sie direkt
+// Plan-Fenster (#rLp, #rKp): Name, Fokus hinein und zurück, dahinter gesperrt, Esc schließt. Hängt am hidden-Attribut, egal wer schließt.
+function dlgInit(w, titel) { w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', titel); let zur = null, offen = false;
+  const sync = () => { const auf = !w.hidden; if (auf === offen) return; offen = auf; if (auf) zur = document.activeElement;
+    qa('.rhead, .rmain').forEach(x => { x.inert = auf; });
+    if (auf) w.querySelector('[aria-label="Schließen"]')?.focus({ preventScroll: true }); else if (zur?.isConnected && zur !== document.body) zur.focus({ preventScroll: true }); };
+  new MutationObserver(sync).observe(w, { attributes: true, attributeFilter: ['hidden'] }); sync(); }
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const w = ['rLp', 'rKp'].map(i => document.getElementById(i)).find(x => x && !x.hidden && x.offsetParent !== undefined && x.getClientRects().length);
+  if (w) { e.preventDefault(); e.stopPropagation(); w.hidden = true; } }, true);
 function showLp(id, view) {
   const lp = B.lageplan?.[id], qp = B.querprofil?.[id];
   if (view === '3d' || (!lp && !qp)) { if (mast3d(id)) document.getElementById('rLp')?.setAttribute('hidden', ''); return; }
@@ -1174,7 +1182,7 @@ function showLp(id, view) {
     // Bild antippen = weiter: Lageplan → Querprofil → 3D
     I.onclick = () => { const id2 = w.dataset.id; if (w.dataset.v === 'lp' && B.querprofil?.[id2]) other(); else if (hat3d(mast(id2))) showLp(id2, '3d'); else if (w.dataset.v === 'qp' && B.lageplan?.[id2]) other(); else zoom(); };
     I.onload = mid;
-    w.querySelector('#rLpX').onclick = () => { w.hidden = true; }; }
+    w.querySelector('#rLpX').onclick = () => { w.hidden = true; }; dlgInit(w, 'rLpT'); }
   const o = view === 'qp' ? qp : lp, alt = view === 'qp' ? lp : qp;
   w.dataset.id = id; w.dataset.v = view;
   const I = w.querySelector('#rLpI'), fit = view === 'qp'; I.classList.toggle('rfit', fit); w.querySelector('#rLpZ').textContent = fit ? 'Detail' : 'Ganz';
@@ -1198,7 +1206,7 @@ function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k)
     REG.appendChild(w);
     w.querySelector('#rKpX').onclick = () => { w.hidden = true; };
     w.querySelector('#rKpZ').onclick = () => { const g = w.classList.toggle('rganz'); w.querySelector('#rKpZ').textContent = g ? 'Detail' : 'Ganz'; };
-    w.querySelector('#rKpI').onclick = e => { const b = e.target.closest('[data-kpm]'); if (!b) return; w.hidden = true; goMast(b.dataset.kpm); }; }
+    w.querySelector('#rKpI').onclick = e => { const b = e.target.closest('[data-kpm]'); if (!b) return; w.hidden = true; goMast(b.dataset.kpm); }; dlgInit(w, 'rKpT'); }
   w.classList.remove('rganz'); w.querySelector('#rKpZ').textContent = 'Ganz';
   const I = w.querySelector('#rKpI');
   I.style.aspectRatio = p.w + ' / ' + p.h;
