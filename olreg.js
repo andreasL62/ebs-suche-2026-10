@@ -842,7 +842,7 @@ const strNr = id => { const nr = kwSel(); return nr && B.kwPlan?.[nr]?.m.some(a 
 let STRU = { b: null, u: {} }; const STRX = {};
 function strUrl(nr) { if (STRU.b !== B) { Object.values(STRU.u).forEach(u => URL.revokeObjectURL(u)); STRU = { b: B, u: {} }; }
   return STRU.u[nr] ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(B.kwPlan[nr].img), c => c.charCodeAt(0))], { type: 'image/jpeg' })); }
-const strHtml = (nr, id) => { const p = B.kwPlan[nr]; return `<div class="rstri" data-w="${p.w}" data-h="${p.h}"><img draggable="false" alt="Lageplan KW ${h(nr)}, Mast ${h(id)}" src="${strUrl(nr)}">${p.m.map(([i, x, y]) =>
+const strHtml = (nr, id) => { const p = B.kwPlan[nr]; return `<div class="rstri" data-w="${p.w * 1.7 / (p.z || 1.7)}" data-h="${p.h * 1.7 / (p.z || 1.7)}"><img draggable="false" alt="Lageplan KW ${h(nr)}, Mast ${h(id)}" src="${strUrl(nr)}">${p.m.map(([i, x, y]) =>
   `<button type="button" tabindex="-1" class="rstrm${i === id ? ' on' : ''}" data-strm="${h(i)}" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%" aria-label="Mast ${h(i)}"></button>`).join('')}</div>`; };
 /* box = Rollfenster; max = größte Höhe des Streifens in px; Mitte bleibt beim Drehen des Geräts und beim Neuzeichnen erhalten */
 function strInit(box, nr, id, max, merk) { const I = box.querySelector('.rstri'), a = B.kwPlan[nr].m.find(x => x[0] === id), W = +I.dataset.w, H = +I.dataset.h;
@@ -1229,7 +1229,7 @@ function showLp(id, view) {
    (z. B. Lageplan/Querprofile gesamt) zum Ansehen oder Herunterladen. Links stehen nur in der Baustellendatei, nie im Code. */
 function dlBtns() { const g = q('#rDl'); if (!g) return; const a = (B?.downloads || []).filter(x => /^https:\/\//.test(x.url || ''));
   g.innerHTML = a.map(x => `<a class="iconbtn" href="${h(x.url)}" target="_blank" rel="noopener" title="${h(x.t)} öffnen / herunterladen">⤓ <span class="rlg">${h(x.t)}</span><span class="rsm">${h(x.k || (/^lage/i.test(x.t) ? 'LP' : /^quer/i.test(x.t) ? 'QP' : x.t))}</span></a>`).join(''); g.hidden = !a.length; }
-/* Lageplan-Streifen je Kettenwerk (kwPlan[nr] = {img, w, h, bl, m: [[Mast, x/w, y/h]], fehlt}); Mast antippen = zur Mastkarte */
+/* Lageplan-Streifen je Kettenwerk (kwPlan[nr] = {img, w, h, z: Auflösung px/pt (fehlt = 1.7), bl, m: [[Mast, x/w, y/h]], fehlt}); Mast antippen = zur Mastkarte */
 function kwPBtn() { const b = q('#rKwP'); if (b) b.hidden = !(kwSel() && B?.kwPlan?.[kwSel()]); }
 function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k) return;
   let w = document.getElementById('rKp');
