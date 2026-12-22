@@ -282,7 +282,7 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padd
 .modesw button + button { border-left: 1px solid var(--accent); }
 .modesw button.on { background: var(--accent); color: var(--accent-ink); cursor: default; }
 .modesw button.tnbtn { flex: 0 0 52px; font-size: 18px; padding: 6px 4px; line-height: 1; }
-.modesw button.tnbtn small { display: block; font-size: 9px; font-weight: 700; letter-spacing: .5px; color: var(--muted); margin-top: 2px; }
+.modesw button.tnbtn small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .2px; color: var(--muted); margin-top: 2px; }
 /* Tag: kräftige Ränder, gut lesbar in der Sonne */
 :root[data-theme="light"] .modesw { border: var(--rand); }
 :root[data-theme="light"] .modesw button.on { background: #0b5ed7; color: #fff; }
@@ -344,3 +344,7 @@ body.ovl .tocbar { padding-top: 10px; }
 /* Ganze App nicht zoombar (Nutzer 2026-12-19, Tablet). Zeichnungen zoomen weiter über die eigene Zwei-Finger-Geste im Viewer.
    iPhone: gesturestart-Sperre in app.js; Android: viewport user-scalable=no + touch-action. */
 html, body { touch-action: pan-x pan-y; }
+:root { accent-color: var(--accent); }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { #hl div.active { animation: none; } * { scroll-behavior: auto !important; } }

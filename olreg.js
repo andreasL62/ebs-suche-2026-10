@@ -161,9 +161,13 @@ function shell() {
         <label>Prüfer / Trupp<span class="rnmw"><input id="rName"><button type="button" class="iconbtn" id="rNameCh" hidden>ändern</button></span></label>
         <label class="iconbtn rfile" title="Baustelle importieren (.olreg)">Import<input type="file" id="rImp" hidden></label>
         <a id="rFolder" class="iconbtn rfile" target="_blank" rel="noopener" title="OneDrive-Ordner mit den Baustellen-Dateien öffnen" hidden>Ordner</a>
-      </div></div>
+      </div><label class="rku"><input type="checkbox" id="rKu">Kopfleiste unten (einhändig)</label></div>
     <section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
   q('#rClose').onclick = close;
+  // Einhändig: Kopfleiste auf Wunsch unten (nur dieses Gerät, Standard = oben)
+  const ku = q('#rKu'), kuSet = on => REG.classList.toggle('runten', on); ku.checked = localStorage.getItem('ebs2.kopfunten') === '1'; kuSet(ku.checked);
+  ku.onchange = () => { try { ku.checked ? localStorage.setItem('ebs2.kopfunten', '1') : localStorage.removeItem('ebs2.kopfunten'); } catch { } kuSet(ku.checked); };
+  if (window.ResizeObserver) new ResizeObserver(() => REG.style.setProperty('--kopfh', q('.rhead').offsetHeight + 'px')).observe(q('.rhead'));
   const fldUp = () => { const lk = window.EBS_LINK?.() || '', fo = q('#rFolder'); fo.hidden = !lk; if (lk) fo.href = lk; };   // OneDrive-Ordner-Knopf nur mit hinterlegtem Link
   fldUp();
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
@@ -783,8 +787,8 @@ function renderStp() {
     if (ks && !endT && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)) return;
     const st = mastSt(m);
     if (fl && fl !== st) return;
-    o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag nok">${endT}</span>` : ''}
-      ${fp[m.id] ? `<span class="rtag nok">× ${h(fp[m.id])}</span>` : ''}<span class="rtag open" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m)}</span>
+    o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag abf">${endT}</span>` : ''}
+      ${fp[m.id] ? `<span class="rtag abf">× ${h(fp[m.id])}</span>` : ''}<span class="rtag open" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m)}</span>
       <span class="rtag" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m)}</span><span class="rtag ${st}" data-ssum="${m.id}">${stTxt(st)}</span><span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
   });
   const k = kwObj();
@@ -856,7 +860,7 @@ function upd(el) { const key0 = el.dataset.key, m0 = mast(key0.split('#')[0]), s
   set('fh', ck(r, 'fh', so.fh, c.tolFH)); set('sl', ck(r, 'sl', so.sl, c.tolSL)); set('sh', ck(r, 'sh', so.sh, c.tolSH));
   const L = Lof(key, r), xa = ck(r, 'aus', auslSoll(L), c.tolAus), da = el.querySelector('[data-d="aus"]');
   if (da) { if (!xa) { da.textContent = ''; da.className = 'rd'; } else { da.className = 'rd ' + (xa.ok ? 'ok' : 'nok');
-    da.textContent = xa.hk ? '✓ i.O. (abgehakt)' : xa.ok ? '✓ i.O.' : '✗ ' + ausFmt(-xa.d, key) + ' verschieben'; } } const a = el.querySelector('[data-as]'); if (a) a.textContent = asRest(auslSoll(L), key); const wl = el.querySelector('[data-who]'); if (wl) { const ls = lastOf('m|' + key + '|'); wl.textContent = ls ? 'zuletzt: ' + whoT(ls) : ''; } const av = el.querySelector('[data-asv]'); if (av) av.value = asVal(auslSoll(L), key); }
+    da.textContent = xa.hk ? '✓ i.O. (abgehakt)' : xa.ok ? '✓ i.O.' : '✗ ' + ausFmt(-xa.d, key) + ' verschieben'; } } const a = el.querySelector('[data-as]'); if (a) a.textContent = asRest(auslSoll(L), key); const wl = el.querySelector('[data-who]'); if (wl) { const ls = lastOf('m|' + key + '|'); wl.textContent = ls ? 'zuletzt: ' + whoT(ls) : ''; } const av = el.querySelector('[data-asv]'); if (av) { av.value = asVal(auslSoll(L), key); av.hidden = !av.value; } }
 
 /* Kettenwerke & Radspanner */
 const kwNote = () => `<div class="rnote">Radspanner nach Ebs 08.02.21/31, übereinander nach Ebs 08.02.22 (Berechnung identisch): Mittelstellung der Gewichte bei +${cfg().tm} °C = ${mA(cfg().rsMitte)} m unter Spannseil, Übersetzung 1:${cfg().rsUe}. ${ebsTag('08.02.21', 'Ebs 08.02.21')} ${ebsTag('08.02.31', 'Ebs 08.02.31')} ${ebsTag('08.02.22', 'Ebs 08.02.22 RSP übereinander')} ${ebsTag('02.05.33', 'Ebs 02.05.33 Auslegerstellung')}</div>`;

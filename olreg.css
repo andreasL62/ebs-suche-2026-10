@@ -9,7 +9,7 @@ body.regopen { overflow: hidden; }
 #reg .rrow1 select { flex: 1; min-width: 0; }
 #reg .rsub { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
 #reg .rbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; }
-#reg .rbar label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; }
+#reg .rbar label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; }
 #reg .rhead { padding-bottom: 6px; }
 #reg .rmore { margin-top: 6px; }
 #reg .rmore .rbar { margin-top: 4px; }
@@ -50,12 +50,12 @@ body.regopen { overflow: hidden; }
 #reg .rebs:hover { background: var(--accent); color: var(--accent-ink); }
 #reg .rbody { padding: 0 12px 12px; border-top: 1px solid var(--line); }
 #reg .rstamm { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px 12px; font-size: 13px; margin: 10px 0; }
-#reg .rstamm b { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+#reg .rstamm b { display: block; font-size: 13px; color: var(--muted); font-weight: 500; }
 #reg .rstamm input { width: 100%; }
 #reg .rstp { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-top: 8px; }
 #reg .rstp h4 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 #reg .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 6px; }
-#reg .rf { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); gap: 2px; }
+#reg .rf { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); gap: 2px; }
 #reg .rf > b { font-size: 13px; color: var(--text); }
 #reg .rrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 #reg .rok { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--gut); white-space: nowrap; }
@@ -66,7 +66,7 @@ body.regopen { overflow: hidden; }
 #reg .rnote { background: #fff1c9; color: #6b4c00; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; }
 #reg table { border-collapse: collapse; width: 100%; font-size: 13px; }
 #reg th, #reg td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
-#reg th { font-size: 11px; color: var(--muted); }
+#reg th { font-size: 12px; color: var(--muted); }
 #reg .rtw { overflow-x: auto; }
 #reg .rstats { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
 #reg .rstats div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 100px; font-size: 13px; }
@@ -117,7 +117,7 @@ body.regopen { overflow: hidden; }
 #rLp .rlpw { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: #fff; display: flex; }
 #rLp img { flex: 0 0 auto; width: auto; max-width: none; height: auto; margin: auto; display: block; cursor: zoom-out; }
 #rLp img.rfit { flex: 1 1 auto; width: 100%; max-width: 100%; cursor: zoom-in; }
-#reg .rwho { display: block; font-size: 10px; line-height: 1.15; color: var(--muted); white-space: nowrap; }
+#reg .rwho { display: block; font-size: 11px; line-height: 1.15; color: var(--muted); white-space: nowrap; }
 #reg .rwhol { margin-top: 4px; }
 #reg .rsync h3 { margin-top: 0; }
 #reg .rprl .rmg { font-size: 12px; padding: 2px 8px; min-height: 0; }
@@ -138,7 +138,7 @@ body.regopen { overflow: hidden; }
 @media (max-width: 520px) {
   #reg table.rbet td, #reg table.rbet th { padding: 5px 2px; }
   #reg table.rbet td { font-size: 13px; }
-  #reg table.rart .rwho { width: 50px; font-size: 9px; }
+  #reg table.rart .rwho { width: 50px; font-size: 11px; }
 }
 /* v43: Best. – Werte von Schienenoberkante (Ausl. SO, SO/MF) farbig */
 #reg { --so: #0e7490; }
@@ -203,7 +203,7 @@ body.regopen { overflow: hidden; }
   #reg table.rart { font-size: 14px; }
   #reg table.rart th, #reg table.rart td { padding: 6px 2px; }
   #reg table.rart th { font-size: 12px; }
-  #reg table.rart .rwho { width: 40px; font-size: 9px; }
+  #reg table.rart .rwho { width: 40px; font-size: 11px; }
 }
 /* Ausrichtung: feste Spaltenanteile – die Tabelle passt sich jeder Bildschirmbreite an (iPhone mini bis Pro Max, PC) */
 #reg table.rart { table-layout: fixed; }
@@ -219,7 +219,7 @@ body.regopen { overflow: hidden; }
   #reg table.rart th:nth-child(1) { width: 22%; }
   #reg table.rart th:nth-child(2) { width: 12%; }
   #reg table.rart th:nth-child(7) { width: 14%; }
-  #reg table.rart th { font-size: 11px; }
+  #reg table.rart th { font-size: 12px; }
 }
 /* Kettenwerke: Tabelle passt ohne Wischen in jede Bildschirmbreite */
 #reg table.rkwt { table-layout: fixed; width: 100%; }
@@ -237,7 +237,7 @@ body.regopen { overflow: hidden; }
   #reg table.rkwt th:nth-child(1) { width: 28%; }
   #reg table.rkwt th:nth-child(2) { width: 12%; }
   #reg table.rkwt th:nth-child(3) { width: 24%; }
-  #reg table.rkwt th { font-size: 10px; }
+  #reg table.rkwt th { font-size: 12px; }
 }
 /* Bestücken: eigene feste Spaltenanteile (8 Spalten), passt ohne Wischen in jede Bildschirmbreite */
 #reg table.rart.rbet th:nth-child(1) { width: 12%; }
@@ -252,8 +252,8 @@ body.regopen { overflow: hidden; }
 #reg table.rart.rbet td .rgfw { overflow-wrap: normal; word-break: normal; }
 @media (max-width: 380px) {
   #reg table.rbet td { font-size: 12px; }
-  #reg table.rbet th { font-size: 10px; }
-  #reg table.rbet .rgfw { font-size: 10px; }
+  #reg table.rbet th { font-size: 11px; }
+  #reg table.rbet .rgfw { font-size: 11px; }
   #reg table.rart.rbet th:nth-child(1) { width: 12%; }
   #reg table.rart.rbet th:nth-child(8) { width: 11%; }
 }
@@ -300,12 +300,12 @@ body.regopen { overflow: hidden; }
 #reg button.rklc.kor { border-color: #2e9d57; color: #2e9d57; }
 #reg button.rklc.kor.on { background: #2e9d57; color: #fff; }
 #reg .rmbfree { display: inline-block; margin-top: 4px; font-size: 12px; padding: 3px 8px; border: 1px solid var(--border, #888); border-radius: 6px; background: transparent; color: var(--text); }
-#reg .rfat { font-size: 10px; color: var(--muted); margin-right: 2px; }
+#reg .rfat { font-size: 11px; color: var(--muted); margin-right: 2px; }
 #reg .rkord { display: block; font-size: 11px; letter-spacing: -.2px; font-weight: 600; color: #2e9d57; white-space: nowrap; }
 #reg button.rklb.rkorv { color: #2e9d57; }
 #reg button.rklall { flex: 1 0 100%; padding: 8px 10px; border-radius: 8px; border: 0; background: #2e9d57; color: #fff; font-weight: 600; font-size: 14px; }
 #reg .rkor { color: #2e9d57; font-weight: 700; margin-left: 3px; cursor: help; }
-#reg button.rklr { display: inline-block; max-width: 100%; margin-top: 2px; padding: 1px 3px; font-size: 10.5px; letter-spacing: -.2px; line-height: 1.3; border-radius: 5px; border: 1px solid var(--line); background: var(--panel); color: var(--text); white-space: nowrap; cursor: pointer; }
+#reg button.rklr { display: inline-block; max-width: 100%; margin-top: 2px; padding: 1px 3px; font-size: 11px; letter-spacing: -.2px; line-height: 1.3; border-radius: 5px; border: 1px solid var(--line); background: var(--panel); color: var(--text); white-space: nowrap; cursor: pointer; }
 .rkl3dx { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); right: 6px; width: 32px; height: 32px; border-radius: 16px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; cursor: pointer; }
 #reg .rkord.rkup { color: #e67e22; }
 #reg .rkord.rkdn { color: #2f80ed; }
@@ -395,3 +395,28 @@ body.regopen { overflow: hidden; }
 #reg .rstp .rgrid { margin-bottom: 10px; }
 /* Handy, offene Karte mit Status: Auslegerstellung steht in der Karte – so bleibt die Zeile einzeilig und nichts springt beim Eintippen */
 @media (max-width: 430px) { #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) { column-gap: 4px; } #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) [data-asum] { display: none; } #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) .rmid { min-width: 0; } }
+/* Abfangung/Festpunkt am Mast: eigenes Blau, Rot bleibt nur für „außer Tol.“ */
+#reg .rtag.abf { background: #dbe7fb; color: #123f8a; border-color: transparent; }
+:root[data-theme="dark"] #reg .rtag.abf { background: #1a2d4a; color: #a9c8ff; }
+/* Nacht: dunkle Schilder und Felder, Pläne abgedunkelt (Farben bleiben erkennbar) */
+:root[data-theme="dark"] #reg .rtag.ok, :root[data-theme="dark"] #reg input.riok { background: #173526; color: #86efac; }
+:root[data-theme="dark"] #reg .rtag.nok, :root[data-theme="dark"] #reg input.rinok { background: #45201f; color: #ffb4ab; }
+:root[data-theme="dark"] #reg .rtag.open { background: #332b10; color: #f2dc9a; }
+:root[data-theme="dark"] #reg .rkor { background: #332b10 !important; color: #f2dc9a !important; }
+:root[data-theme="dark"] #rLp .rlpw, :root[data-theme="dark"] #rKp .rlpw { background: #000; }
+:root[data-theme="dark"] #reg .rvimg { background: #000; border-radius: 6px; }
+:root[data-theme="dark"] #rLp .rlpw img, :root[data-theme="dark"] #rKp .rlpw img, :root[data-theme="dark"] #reg .rvimg img, :root[data-theme="dark"] .rqrf svg { opacity: .65; }
+/* Auslegerstellung ohne T/L: nur der Hinweis, ohne leeres Feld */
+#reg [data-asv][hidden] { display: none; }
+#reg .rrow:has([data-asv][hidden]) { min-height: 34px; }
+/* Einhändig: Kopfleiste unten (Schalter unter ⚙) */
+#reg .rku { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; font-size: 15px; cursor: pointer; }
+#reg .rku input[type=checkbox] { width: 24px; height: 24px; margin: 0; }
+#reg.runten { flex-direction: column-reverse; }
+#reg.runten .rhead { border-bottom: 0; border-top: 3px solid var(--accent); padding-top: 8px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+#reg.runten .rmain { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 30px; }
+#reg.runten .rgrip::after { inset: -4px 0 0; }
+#reg.runten .rallzu { bottom: calc(var(--kopfh, 250px) + 12px); }
+@media (prefers-reduced-motion: reduce) { #reg *, #reg *::before, #reg *::after { transition: none !important; animation: none !important; } }
+/* Bestücken am Handy: Maß mit Pfeil nicht anschneiden */
+@media (max-width: 430px) { #reg table.rart.rbet td.rsomf { padding-left: 0; padding-right: 0; letter-spacing: -.4px; } #reg table.rart.rbet td:not(.rarm) { overflow: visible; } }
