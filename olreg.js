@@ -1172,7 +1172,7 @@ function showLp(id, view) {
   view = view || (lp ? 'lp' : 'qp');
   let w = document.getElementById('rLp');
   if (!w) { w = document.createElement('div'); w.id = 'rLp'; w.setAttribute('role', 'dialog');
-    w.innerHTML = `<div class="rlph"><b id="rLpT"></b><span class="rhint" id="rLpS"></span><button type="button" class="iconbtn" id="rLpV"></button><button type="button" class="iconbtn" id="rLp3" title="3D-Ansicht des Mastes">3D</button><button type="button" class="iconbtn" id="rLpZ">Ganz</button><button type="button" class="iconbtn" id="rLpX" aria-label="Schließen">✕</button></div><div class="rlpw" id="rLpW"><img id="rLpI" alt="Ausschnitt"></div>`;
+    w.innerHTML = `<div class="rlph"><b id="rLpT"></b><span class="rhint" id="rLpS"></span><button type="button" class="iconbtn" id="rLpV"></button><button type="button" class="iconbtn" id="rLp3" title="3D-Ansicht des Mastes">3D</button><button type="button" class="iconbtn" id="rLpZ">Ganz</button><button type="button" class="iconbtn" id="rLpX" aria-label="Schließen">✕</button></div><div class="rlpw" id="rLpW"><img id="rLpI" alt="Ausschnitt"></div>${window.ebsHellHtml || ''}`;
     REG.appendChild(w);
     const W = w.querySelector('#rLpW'), I = w.querySelector('#rLpI');
     const mid = () => setTimeout(() => { W.scrollLeft = (W.scrollWidth - W.clientWidth) / 2; W.scrollTop = (W.scrollHeight - W.clientHeight) / 2; }, 30);
@@ -1182,7 +1182,7 @@ function showLp(id, view) {
     // Bild antippen = weiter: Lageplan → Querprofil → 3D
     I.onclick = () => { const id2 = w.dataset.id; if (w.dataset.v === 'lp' && B.querprofil?.[id2]) other(); else if (hat3d(mast(id2))) showLp(id2, '3d'); else if (w.dataset.v === 'qp' && B.lageplan?.[id2]) other(); else zoom(); };
     I.onload = mid;
-    w.querySelector('#rLpX').onclick = () => { w.hidden = true; }; dlgInit(w, 'rLpT'); }
+    w.querySelector('#rLpX').onclick = () => { w.hidden = true; }; dlgInit(w, 'rLpT'); window.ebsHell?.(); }
   const o = view === 'qp' ? qp : lp, alt = view === 'qp' ? lp : qp;
   w.dataset.id = id; w.dataset.v = view;
   const I = w.querySelector('#rLpI'), fit = view === 'qp'; I.classList.toggle('rfit', fit); w.querySelector('#rLpZ').textContent = fit ? 'Detail' : 'Ganz';
@@ -1202,11 +1202,11 @@ function kwPBtn() { const b = q('#rKwP'); if (b) b.hidden = !(kwSel() && B?.kwPl
 function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k) return;
   let w = document.getElementById('rKp');
   if (!w) { w = document.createElement('div'); w.id = 'rKp'; w.setAttribute('role', 'dialog');
-    w.innerHTML = `<div class="rlph"><b id="rKpT"></b><span class="rhint" id="rKpS"></span><button type="button" class="iconbtn" id="rKpZ">Ganz</button><button type="button" class="iconbtn" id="rKpX" aria-label="Schließen">✕</button></div><div class="rlpw" id="rKpW"><div class="rkpi" id="rKpI"><img alt="Lageplan Kettenwerk"></div></div>`;
+    w.innerHTML = `<div class="rlph"><b id="rKpT"></b><span class="rhint" id="rKpS"></span><button type="button" class="iconbtn" id="rKpZ">Ganz</button><button type="button" class="iconbtn" id="rKpX" aria-label="Schließen">✕</button></div><div class="rlpw" id="rKpW"><div class="rkpi" id="rKpI"><img alt="Lageplan Kettenwerk"></div></div>${window.ebsHellHtml || ''}`;
     REG.appendChild(w);
     w.querySelector('#rKpX').onclick = () => { w.hidden = true; };
     w.querySelector('#rKpZ').onclick = () => { const g = w.classList.toggle('rganz'); w.querySelector('#rKpZ').textContent = g ? 'Detail' : 'Ganz'; };
-    w.querySelector('#rKpI').onclick = e => { const b = e.target.closest('[data-kpm]'); if (!b) return; w.hidden = true; goMast(b.dataset.kpm); }; dlgInit(w, 'rKpT'); }
+    w.querySelector('#rKpI').onclick = e => { const b = e.target.closest('[data-kpm]'); if (!b) return; w.hidden = true; goMast(b.dataset.kpm); }; dlgInit(w, 'rKpT'); window.ebsHell?.(); }
   w.classList.remove('rganz'); w.querySelector('#rKpZ').textContent = 'Ganz';
   const I = w.querySelector('#rKpI');
   I.style.aspectRatio = p.w + ' / ' + p.h;

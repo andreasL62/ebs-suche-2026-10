@@ -364,11 +364,9 @@ html, body { touch-action: pan-x pan-y; }
 .vbar button { height: 44px; min-width: 44px; }
 #gotoWin .pad button { height: 44px; }
 .modesw button { min-height: 44px; }
-/* Nacht: EBS-Zeichnung und Vorschaubilder als helle Linien auf dunkel (nur Anzeige, „Teilen“ nimmt das Original). hue-rotate hält farbige Linien bei ihrer Farbe */
-:root[data-theme="dark"] #sheet { background: #0e0e0e; }
-:root[data-theme="dark"] #sheet canvas { filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(.9); }
-:root[data-theme="dark"] .thumb { filter: invert(1) hue-rotate(180deg) brightness(2.2); }   /* verkleinerte Linien sind blass, deshalb kräftiger */
-:root[data-theme="dark"] #hl div.active { outline-color: #ff5a3c; }
+/* Nacht: Zeichnung und Vorschaubilder bleiben schwarz auf hell, Helligkeit per Schieberegler (--hell, je Gerät). Fundstellen darüber bleiben hell, „Teilen“ nimmt das Original */
+:root[data-theme="dark"] #sheet::before { content: ""; position: absolute; inset: 0; z-index: 1; background: #000; opacity: calc(1 - var(--hell, .65)); pointer-events: none; }
+:root[data-theme="dark"] .thumb { opacity: var(--hell, .65); }
 :root[data-theme="dark"] #hl, :root[data-theme="dark"] #rl { z-index: 2; }
 /* v258: alle Bildschirmgrößen. Ränder links/rechts für die Kameraaussparung am iPhone quer */
 :root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
@@ -395,4 +393,19 @@ html, body { touch-action: pan-x pan-y; }
   .vbar button { padding: 0 6px; min-width: 40px; font-size: 13.5px; }
   #vTitle { flex: 1 1 84px; }
   #gotoWin { bottom: 6px; padding-bottom: 6px; } #gotoHead { padding: 2px 0; } #gotoInput { padding: 4px; margin-bottom: 4px; } #gotoMsg { margin: 0; } #gotoWin .pad { gap: 4px; }
+}
+/* Helligkeitsregler, nur nachts */
+.hellr { display: none; }
+:root[data-theme="dark"] .hellr { display: flex; flex: none; align-items: center; gap: 12px; background: var(--panel); color: var(--text); border-top: 1px solid var(--line); font-size: 20px; line-height: 1;
+  padding: 0 max(16px, var(--sr)) env(safe-area-inset-bottom) max(16px, var(--sl)); }
+.hellr input { flex: 1; min-width: 0; max-width: 520px; height: 44px; margin: 0; padding: 0; border: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: none; }
+.hellr input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #3a4a4d, #dfe7e8); }
+.hellr input::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #3a4a4d, #dfe7e8); }
+.hellr input::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); }
+.hellr input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); }
+.hellr input:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 12px; }
+@media (min-width: 600px) { :root[data-theme="dark"] .hellr { justify-content: center; } }
+/* Handy quer: Regler schwebt unten links, damit die Zeichnung ihre Höhe behält */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+  :root[data-theme="dark"] .hellr { position: absolute; z-index: 3; left: max(10px, var(--sl)); bottom: max(8px, env(safe-area-inset-bottom)); width: 230px; padding: 0 12px; border: 1px solid var(--line); border-radius: 22px; }
 }

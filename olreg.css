@@ -404,7 +404,7 @@ body.regopen { overflow: hidden; }
 :root[data-theme="dark"] #reg .rkor { background: #332b10 !important; color: #f2dc9a !important; }
 :root[data-theme="dark"] #rLp .rlpw, :root[data-theme="dark"] #rKp .rlpw { background: #000; }
 :root[data-theme="dark"] #reg .rvimg { background: #000; border-radius: 6px; }
-:root[data-theme="dark"] #rLp .rlpw img, :root[data-theme="dark"] #rKp .rlpw img, :root[data-theme="dark"] #reg .rvimg img, :root[data-theme="dark"] .rqrf svg { opacity: .65; }
+:root[data-theme="dark"] #rLp .rlpw img, :root[data-theme="dark"] #rKp .rlpw img, :root[data-theme="dark"] #reg .rvimg img, :root[data-theme="dark"] .rqrf svg { opacity: var(--hell, .65); }
 /* Auslegerstellung ohne T/L: nur der Hinweis, ohne leeres Feld */
 #reg [data-asv][hidden] { display: none; }
 #reg .rrow:has([data-asv][hidden]) { min-height: 34px; }

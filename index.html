@@ -29,6 +29,14 @@
     var mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = t ? '#0b5ed7' : '#0c1517';
     var b = document.querySelectorAll('[data-tn]'); for (var i = 0; i < b.length; i++) b[i].innerHTML = (t ? '☀' : '☾') + '<small>' + (f ? 'FEST' : 'AUTO') + '</small>'; }
   window.ebsTagNacht = setzen; setzen();
+  /* Helligkeit der Zeichnungen und Pläne nachts (Nutzer 2026-12-22): Schieberegler 40–100 %, je Gerät in ebs2.hell. Nie weiß auf schwarz. */
+  function hell(v) { if (v === undefined) { try { v = localStorage.getItem('ebs2.hell'); } catch (e) {} } v = Math.min(100, Math.max(40, +v || 65));
+    document.documentElement.style.setProperty('--hell', v / 100); var r = document.querySelectorAll('[data-hell]'); for (var i = 0; i < r.length; i++) { if (+r[i].value !== v) r[i].value = v; r[i].setAttribute('aria-valuetext', v + ' %'); } return v; }
+  window.ebsHell = hell; hell();
+  window.ebsHellHtml = '<label class="hellr"><span aria-hidden="true">☾</span><input type="range" min="40" max="100" step="5" value="' + hell() + '" data-hell aria-label="Helligkeit der Zeichnung"><span aria-hidden="true">☀</span></label>';
+  document.addEventListener('input', function (e) { if (!e.target.matches || !e.target.matches('[data-hell]')) return; var v = hell(e.target.value); try { localStorage.setItem('ebs2.hell', v); } catch (x) {} });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' && e.target.matches && e.target.matches('[data-hell]')) e.stopImmediatePropagation(); });
+  document.addEventListener('DOMContentLoaded', function () { document.getElementById('viewer').insertAdjacentHTML('beforeend', window.ebsHellHtml); hell(); });
   document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('[data-tn]')) return; var f = fest(), n = f === '' ? 'tag' : f === 'tag' ? 'nacht' : '';
     try { if (n) localStorage.setItem('ebs2.tn', n); else localStorage.removeItem('ebs2.tn'); } catch (x) {} setzen(); });
   document.addEventListener('DOMContentLoaded', setzen); document.addEventListener('visibilitychange', setzen); setInterval(setzen, 60000);
