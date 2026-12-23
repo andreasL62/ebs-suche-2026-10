@@ -464,3 +464,5 @@ body.regopen { overflow: hidden; }
 .rzoom button { position: absolute; right: max(12px, var(--sr)); bottom: 20px; width: 52px; height: 52px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; touch-action: manipulation; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 .rzoom button:first-child { bottom: 82px; }
 #rKp .rlpw { cursor: grab; }
+/* v266: Lageplan/Querprofil quer am Handy und Tablet: Helligkeitsregler weg (Nutzer 2026-12-23), eingestellte Helligkeit gilt weiter. Am PC bleibt er */
+@media (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (hover: none) and (pointer: coarse) { #rLp .hellr, #rKp .hellr { display: none !important; } }
