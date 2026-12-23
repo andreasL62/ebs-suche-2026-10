@@ -849,7 +849,7 @@ const strHtml = (nr, id) => { const p = B.kwPlan[nr]; return `<div class="rstri"
 const zoomKn = '<div class="rzoom"><button type="button" data-zf="1.5" aria-label="Vergrößern">+</button><button type="button" data-zf="0.6667" aria-label="Verkleinern">−</button></div>';
 function planZoomTo(box, ho, x, y, f) { const s = box._zs; if (!s || !box.clientHeight) return; const b = box.getBoundingClientRect(), r = s.inh.getBoundingClientRect(); if (!r.height) return;
   if (x == null) { x = b.left + box.clientWidth / 2; y = b.top + box.clientHeight / 2; }
-  f = f || [(x - r.left) / r.width, (y - r.top) / r.height]; const B0 = s.basis(); ho = Math.max(Math.min(B0, box.clientWidth / s.v), Math.min(B0 * 5, ho));
+  f = f || [(x - r.left) / r.width, (y - r.top) / r.height]; const B0 = s.basis(); ho = Math.max(Math.min(B0, box.clientWidth / s.v), Math.min(s.max ? s.max() : B0 * 5, ho));
   s.setze(ho, [f[0] + (b.left + box.clientWidth / 2 - x) / (ho * s.v), f[1] + (b.top + box.clientHeight / 2 - y) / ho]); }
 const planZoomF = (box, f, x, y) => box._zs && planZoomTo(box, box._zs.inh.getBoundingClientRect().height * f, x, y);
 function planGesten(box, radFrei) { if (box._zieh) return; box._zieh = 1; let z = null, bewegt = false, p = null, ende = 0;
@@ -858,10 +858,10 @@ function planGesten(box, radFrei) { if (box._zieh) return; box._zieh = 1; let z 
     p = { d, h: r.height, f: [(x - r.left) / r.width, (y - r.top) / r.height] }; }, { passive: false });
   box.addEventListener('touchmove', e => { if (!p || e.touches.length !== 2) return; if (e.cancelable) e.preventDefault(); const [x, y, d] = mitte(e); planZoomTo(box, p.h * d / p.d, x, y, p.f); }, { passive: false });
   const aus = e => { if (p && e.touches.length < 2) { p = null; ende = Date.now(); } }; box.addEventListener('touchend', aus); box.addEventListener('touchcancel', aus);
-  box.addEventListener('wheel', e => { if (!(radFrei || e.ctrlKey) || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault();
+  box.addEventListener('wheel', e => { if (!box._zs || !(radFrei || e.ctrlKey) || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault();
     planZoomF(box, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * 0.0018), e.clientX, e.clientY); }, { passive: false });
   // Maus: ziehen (Finger rollt von selbst)
-  box.addEventListener('pointerdown', e => { bewegt = false; if (e.pointerType === 'mouse' && e.button === 0) z = [e.clientX, e.clientY, box.scrollLeft, box.scrollTop]; });
+  box.addEventListener('pointerdown', e => { bewegt = false; if (box._zs && e.pointerType === 'mouse' && e.button === 0) z = [e.clientX, e.clientY, box.scrollLeft, box.scrollTop]; });
   box.addEventListener('pointermove', e => { if (!z) return; if (!(e.buttons & 1)) { z = null; return; } const dx = e.clientX - z[0], dy = e.clientY - z[1]; if (!bewegt && Math.hypot(dx, dy) < 5) return;
     if (!bewegt) { bewegt = true; try { box.setPointerCapture(e.pointerId); } catch {} } box.scrollLeft = z[2] - dx; box.scrollTop = z[3] - dy; });
   box.addEventListener('pointerup', () => { z = null; });
@@ -878,17 +878,26 @@ function strInit(box, nr, id, max, merk) { const I = box.querySelector('.rstri')
     if (box.classList.contains('rganz')) { box.classList.remove('rganz'); const b = box.parentElement.parentElement.querySelector('#rLpZ'); if (b) b.textContent = 'Ganz'; }
     box._z = ho / box._zs.basis(); c = m; lege(); c = [(box.scrollLeft + box.clientWidth / 2) / I.offsetWidth, (box.scrollTop + box.clientHeight / 2) / I.offsetHeight, box._z]; if (merk) STRX[merk] = c; } };
   planGesten(box, !merk); }
+/* Einzelbild in der Mastkarte (Querprofil, Lageplan ohne KW) zoomen (Nutzer 2026-12-23): Rahmen behält seine Höhe, das Bild wächst darin */
+function bildInit(box) { const I = box.querySelector('img'); let b0 = 0, br = 0;
+  const weg = () => { b0 = 0; box.style.height = box.style.overflow = I.style.width = I.style.height = I.style.maxWidth = ''; };
+  box._zs = { inh: I, basis: () => b0 || I.offsetHeight, get v() { return I.naturalWidth / I.naturalHeight || 1; }, max: () => Math.max(I.naturalHeight * 2, box._zs.basis() * 3), setze: (ho, c) => {
+    if (ho <= box._zs.basis() * 1.01) { weg(); return; }
+    if (!b0) { b0 = I.offsetHeight; br = box.clientWidth; box.style.height = box.offsetHeight + 'px'; box.style.overflow = 'auto'; I.style.maxWidth = 'none'; }
+    I.style.height = ho + 'px'; I.style.width = ho * box._zs.v + 'px'; box.scrollLeft = c[0] * I.offsetWidth - box.clientWidth / 2; box.scrollTop = c[1] * I.offsetHeight - box.clientHeight / 2; } };
+  new ResizeObserver(() => { if (b0 && Math.abs(box.clientWidth - br) > 20) weg(); }).observe(box); planGesten(box, false); }
 function viewHtml(m, v) { const id = m.id;
   const sn = v === 'lp' && strNr(id);
   if (sn) return `<div class="rvimg"><div class="rvstr" tabindex="0" role="group" aria-label="Lageplan KW ${h(sn)}, seitlich schieben" data-str="${h(sn)}|${h(id)}">${strHtml(sn, id)}</div><span class="rhint">Lageplan KW ${h(sn)} · schieben · 2 Finger = Zoom · antippen = groß</span></div>`;
   if (v === 'lp' || v === 'qp') { const o = v === 'lp' ? B.lageplan[id] : B.querprofil[id];
-    return `<div class="rvimg"><img alt="${v === 'lp' ? 'Lageplan' : 'Querprofil'} ${h(id)}" data-lpv="${h(id)}|${v}" src="data:image/jpeg;base64,${o.img || B.qpBilder?.[o.ref] || ''}"><span class="rhint">${v === 'lp' ? 'Lageplan' : 'Querprofil'}${o.bl ? ' Bl. ' + h(String(o.bl)) : ''} · Bild antippen = groß</span></div>`; }
+    return `<div class="rvimg"><div class="rvbild"><img draggable="false" alt="${v === 'lp' ? 'Lageplan' : 'Querprofil'} ${h(id)}" data-lpv="${h(id)}|${v}" src="data:image/jpeg;base64,${o.img || B.qpBilder?.[o.ref] || ''}"></div><span class="rhint">${v === 'lp' ? 'Lageplan' : 'Querprofil'}${o.bl ? ' Bl. ' + h(String(o.bl)) : ''} · 2 Finger = Zoom · antippen = groß</span></div>`; }
   if (v === 'ar') return `<p class="rhint">${arHint()}</p><div class="rtw"><table class="rart">${AR_HEAD}<tbody>${arRow(m)}</tbody></table></div>`;
   if (v === 'be') return `<div class="rtw"><table class="rart rbet">${BE_HEAD}<tbody>${beRow(m)}</tbody></table></div><p class="rhint">Montagehöhen in m, MF = Oberkante Fußplatte, SO = Schienenoberkante.</p>`;
   return stpHtml(m); }
 function fillBody(d) { const m = mast(d.dataset.m); if (!m) return; let v = MV[m.id] || 'stp'; if (!viewOk(m, v)) v = 'stp';
   d.querySelector('.rbody').innerHTML = `<div class="rvbar" role="tablist">${VIEWS.map(([k, l, s]) => `<button type="button" role="tab" data-mv="${h(m.id)}|${k}" class="${k === v ? 'on' : ''}"${viewOk(m, k) ? '' : ' disabled'} aria-selected="${k === v}"><span class="rlg">${l}</span><span class="rsm">${s}</span></button>`).join('')}</div>${ba3dOk(m) ? `<button type="button" class="rba3d" data-ba3d="${h(m.id)}">Bauart 3D</button>` : ''}<div class="rview">${viewHtml(m, v)}</div>`;
   d.querySelectorAll('.rstp').forEach(upd);
+  d.querySelectorAll('.rvbild').forEach(bildInit);
   d.querySelectorAll('.rvstr').forEach(x => { const [nr, id] = x.dataset.str.split('|'); strInit(x, nr, id, 603, nr + '|' + id); }); }
 function mvSet(id, k) { const m = mast(id), d = q(`#r-stp details[data-m="${CSS.escape(id)}"]`); if (!m || !d) return; const cur = MV[id] || 'stp';
   if (k === cur) { const i = VIEWS.findIndex(x => x[0] === cur); for (let n = 1; n <= VIEWS.length; n++) { const w = VIEWS[(i + n) % VIEWS.length][0]; if (viewOk(m, w)) { k = w; break; } } }
@@ -1221,24 +1230,27 @@ function showLp(id, view) {
   view = view || (lp ? 'lp' : 'qp');
   let w = document.getElementById('rLp');
   if (!w) { w = document.createElement('div'); w.id = 'rLp'; w.setAttribute('role', 'dialog');
-    w.innerHTML = `<div class="rlph"><b id="rLpT"></b><span class="rhint" id="rLpS"></span><button type="button" class="iconbtn" id="rLpV"></button><button type="button" class="iconbtn" id="rLp3" title="3D-Ansicht des Mastes">3D</button><button type="button" class="iconbtn" id="rLpZ">Ganz</button><button type="button" class="iconbtn" id="rLpX" aria-label="Schließen">✕</button></div><div class="rlpw" id="rLpW"><img id="rLpI" alt="Ausschnitt"><div id="rLpK" hidden></div></div>${zoomKn}${window.ebsHellHtml || ''}`;
+    w.innerHTML = `<div class="rlph"><b id="rLpT"></b><span class="rhint" id="rLpS"></span><button type="button" class="iconbtn" id="rLpV"></button><button type="button" class="iconbtn" id="rLp3" title="3D-Ansicht des Mastes">3D</button><button type="button" class="iconbtn" id="rLpZ">Ganz</button><button type="button" class="iconbtn" id="rLpX" aria-label="Schließen">✕</button></div><div class="rlpw" id="rLpW"><img id="rLpI" draggable="false" alt="Ausschnitt"><div id="rLpK" hidden></div></div>${zoomKn}${window.ebsHellHtml || ''}`;
     REG.appendChild(w);
     const W = w.querySelector('#rLpW'), I = w.querySelector('#rLpI'), K = w.querySelector('#rLpK');
     const mid = () => setTimeout(() => { W.scrollLeft = (W.scrollWidth - W.clientWidth) / 2; W.scrollTop = (W.scrollHeight - W.clientHeight) / 2; }, 30);
     const zoom = () => { if (w.dataset.str) { K._z = 1; const g = K.classList.toggle('rganz'); w.querySelector('#rLpZ').textContent = g ? 'Detail' : 'Ganz'; K._lege(); return; }
-      const fit = I.classList.toggle('rfit'); w.querySelector('#rLpZ').textContent = fit ? 'Detail' : 'Ganz'; mid(); };
+      I.style.width = I.style.height = ''; const fit = I.classList.toggle('rfit'); w.querySelector('#rLpZ').textContent = fit ? 'Detail' : 'Ganz'; mid(); };
     const other = () => showLp(w.dataset.id, w.dataset.v === 'lp' ? 'qp' : 'lp');
     w.querySelector('#rLpZ').onclick = zoom; w.querySelector('#rLpV').onclick = other; w.querySelector('#rLp3').onclick = () => showLp(w.dataset.id, '3d');
     // Bild antippen = weiter: Lageplan → Querprofil → 3D
     K.onclick = e => { const b = e.target.closest('[data-strm]'); if (b && b.dataset.strm !== w.dataset.id) showLp(b.dataset.strm, 'lp'); else I.onclick(); };   // anderen Mast antippen = dorthin wechseln
     I.onclick = () => { const id2 = w.dataset.id; if (w.dataset.v === 'lp' && B.querprofil?.[id2]) other(); else if (hat3d(mast(id2))) showLp(id2, '3d'); else if (w.dataset.v === 'qp' && B.lageplan?.[id2]) other(); else zoom(); };
-    w.querySelector('.rzoom').onclick = e => { const b = e.target.closest('[data-zf]'); if (b) planZoomF(K, +b.dataset.zf); };
+    w.querySelector('.rzoom').onclick = e => { const b = e.target.closest('[data-zf]'); if (b) planZoomF(w.dataset.str ? K : W, +b.dataset.zf); }; planGesten(W, true);
+    W._bild = { inh: I, basis: () => I.naturalHeight, get v() { return I.naturalWidth / I.naturalHeight || 1; }, max: () => Math.max(I.naturalHeight, W.clientWidth / W._bild.v) * 3, setze: (ho, c) => {   // Querprofil / Einzelbild
+      I.classList.remove('rfit'); w.querySelector('#rLpZ').textContent = 'Ganz'; I.style.height = ho + 'px'; I.style.width = ho * W._bild.v + 'px';
+      W.scrollLeft = c[0] * I.offsetWidth - W.clientWidth / 2; W.scrollTop = c[1] * I.offsetHeight - W.clientHeight / 2; } };
     I.onload = mid;
     w.querySelector('#rLpX').onclick = () => { w.hidden = true; }; dlgInit(w, 'rLpT'); window.ebsHell?.(); }
   const o = view === 'qp' ? qp : lp, alt = view === 'qp' ? lp : qp;
   w.dataset.id = id; w.dataset.v = view;
   const I = w.querySelector('#rLpI'), fit = view === 'qp'; I.classList.toggle('rfit', fit); w.querySelector('#rLpZ').textContent = fit ? 'Detail' : 'Ganz';
-  const K = w.querySelector('#rLpK'), sn = view === 'lp' ? strNr(id) : ''; if (w.hidden || w.dataset.str !== sn) K._z = 1; w.dataset.str = sn; w.querySelector('.rzoom').hidden = !sn; K.hidden = !sn; I.hidden = !!sn; K.classList.remove('rganz');
+  const K = w.querySelector('#rLpK'), sn = view === 'lp' ? strNr(id) : ''; if (w.hidden || w.dataset.str !== sn) K._z = 1; w.dataset.str = sn; w.querySelector('#rLpW')._zs = sn ? null : w.querySelector('#rLpW')._bild; I.style.width = I.style.height = ''; K.hidden = !sn; I.hidden = !!sn; K.classList.remove('rganz');
   if (sn) K.innerHTML = strHtml(sn, id); else { K.innerHTML = ''; I.src = 'data:image/jpeg;base64,' + (o.img || B.qpBilder?.[o.ref] || ''); }
   const V = w.querySelector('#rLpV'); V.hidden = !alt; V.textContent = view === 'qp' ? 'Lageplan' : 'Querprofil';
   const d3 = hat3d(mast(id)); w.querySelector('#rLp3').hidden = !d3;
