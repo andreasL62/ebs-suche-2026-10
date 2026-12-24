@@ -337,7 +337,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;margin:10px 0 4px}
       dm = DURCHM[bauart];
       LSH = (e.LSH && e.LSH !== 'auto') ? +e.LSH : (Math.abs(e.BF) < 0.395 ? 1.05 : 0.875);
       zeichnung = (e.gebogen ? 'Ebs 30.01.02/' : 'Ebs 30.01.01/') + bauart;
-      if (e.gebogen) LSH = 1.39;
+      if (e.gebogen) LSH = 1.374;   // (1374) Auge Hakenkloben – Fahrdraht, 3 Ebs 05.96.31-1 (Nutzer 2026-12-24; Vergleichsrechnung 1,39)
     } else {
       bauart = 'a';
       dm = { spr: 55, str: 55, diag: 26 };
@@ -380,7 +380,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;margin:10px 0 4px}
       if (e.EH < sbaMin - 1e-6 || e.EH > sbaMax + 1e-6) msg.push(['warn', 'Befestigungsabstand Sba ' + e.EH.toFixed(3).replace('.', ',') + ' m außerhalb ' + sbaMin.toFixed(3).replace('.', ',') + '…' + sbaMax.toFixed(3).replace('.', ',') + ' m für MVK ' + (MVKb <= 3.80 ? '≤' : '>') + ' 3,80 m (Ebs 30.01.01).']);
     }
     var anhub = sys === 're100' ? 0.25 : 0.225;
-    if (e.gebogen) msg.push(['info', 'Ebs 30.01.02: gebogener Seitenhalter 1390 mm unter dem Stützrohr, ohne Windsicherung' + (art === 'um' ? ' (umgelenkt: Pos. 61/62 entfallen)' : '') + '. Systemhöhe bis 2,30 m bei Parallelfeldern/Weichen zulässig.']);
+    if (e.gebogen) msg.push(['info', 'Ebs 30.01.02: gebogener Seitenhalter 1374 mm unter dem Stützrohr, ohne Windsicherung' + (art === 'um' ? ' (umgelenkt: Pos. 61/62 entfallen)' : '') + '. Systemhöhe bis 2,30 m bei Parallelfeldern/Weichen zulässig.']);
     if (g.FD_STR < anhub) msg.push(['warn', 'Abstand Fahrdraht – Stützrohr nur ' + (g.FD_STR * 100).toFixed(1) + ' cm: Anhubraum (≥ ' + (anhub * 1000) + ' mm, Ebs 02.05.45) prüfen.']);
     if (Math.abs(g.sprNeig) > 0.001 && !e.sprWaagrecht) msg.push(['info', 'Systemhöhe ' + e.SH.toFixed(2).replace('.', ',') + ' m eingehalten – Spitzenrohr ' + (g.sprNeig > 0 ? 'steigt' : 'fällt') + ' zum Mast mit ' + Math.abs(g.sprNeig * 1000).toFixed(0) + ' mm/m.']);
     if (e.seitenzugModus === 'neigung') msg.push(['info', 'Seitenhalterneigung vorgegeben – ' + (art === 'an' ? 'angelenkt' : 'umgelenkt') + '.']);
@@ -745,7 +745,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;margin:10px 0 4px}
       var k = z[4], txt = z[1], ebs = z[2], mass = null, bem = '';
       if (!hz && (k === 'WH' || k === 'WHx') && (ohneWH || gebogen)) return;
       if (!hz && k === 'KAP' && r.art === 'um') return;
-      if (k === 'SH' && gebogen) { txt = 'Seitenhalter, gebogen'; ebs = 'Ebs 05.96.31/b'; mass = 1.39; bem = 'Regellänge 1390 mm'; }
+      if (k === 'SH' && gebogen) { txt = 'Seitenhalter, gebogen'; ebs = 'Ebs 05.96.31/b'; mass = 1.374; bem = 'Regellänge 1374 mm (Ebs 05.96.31-1)'; }
       else if (k === 'SH' && R.SH) { mass = R.SH.schnitt; bem = 'Regellänge ' + Math.round(R.SH.schnitt * 1000) + ' mm (Ebs 05.95.23)'; }
       else if (Array.isArray(k)) { bem = k.filter(function (q) { return R[q]; }).map(function (q) { return R[q].name + ' ' + fm(R[q].schnitt) + ' m' + (R[q].akp !== null && R[q].akp !== undefined ? ' (AKP ' + fm(R[q].akp) + ' m)' : ''); }).join(' · '); }
       else if (k === 'SCHUTZ') bem = 'nur wenn nach Ril ' + (nvers ? '997.0117' : '997.0101') + ' erforderlich';
