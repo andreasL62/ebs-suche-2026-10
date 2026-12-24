@@ -56051,7 +56051,7 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
   const El = asU([0, 0, 93]), ax55 = t => hole.clone().addScaledVector(sW, t).addScaledVector(zS, kSP[3] - kSP[2]);
   const Eu = t => ax55(t).addScaledVector(zS, -84), soll = (ro('DG') || 0) + 100;
   // Regel (Nutzer 2026-12-15, Bl. 1 30.02.01 / 30.04.01): Augenschelle Pos. 44 immer direkt am Mast neben dem Gelenkstück Pos. 15 (170 vor dem
-  // Gelenk Ho) – nicht aus der Schnittlänge suchen (fand bei N89-24/26 eine Lage an der Spitze). Abweichung zur Rechnung steht in r.DG3D.
+  // Gelenk Ho) – nicht aus der Schnittlänge suchen (fand teils eine Lage an der Spitze). Abweichung zur Rechnung steht in r.DG3D.
   const tE = L - 170;
   // Oberer Isolator wie in der Bauart: an der Drehklemmen-Seite, Kopfstück Pos. 18 = SPR2 aus der Rechnung (Richtwert 0,71 / Planung), auch bei
   // 30.04.01 (keine Flucht mit den anderen Isolatoren); Isolator samt U-Klemmstück mindestens 100 vor der Augenschelle, Kopfstück min. 150.
@@ -56206,7 +56206,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
   // schwenkt dafür in der Draufsicht um die senkrechte Gelenkachse; Einzelausleger mittig zum Mast, senkrecht zum Gleis (Nutzer 2026-12-10)
   // Gelenkabstand kommt aus dem Rechenkern (F: Einzelausleger 0,086 m = Gelenkbock 44 + Drehgelenk 42, Doppelausleger 0,147 m mit Träger 04.54.36/a)
   // Windsicherung: Öse zum Radspanner = weg vom unbefahrenen Ausleger (Nutzer 2026-12-11); ohne unbefahrenen Ausleger +x (Annahme)
-  // Drei und mehr Ausleger zu einer Seite am Doppelträger (Nutzer 2026-12-17, N90-3a): der längste (Auslegerrohr) sitzt mittig mit seinem Gelenkbock
+  // Drei und mehr Ausleger zu einer Seite am Doppelträger (Nutzer 2026-12-17): der längste (Auslegerrohr) sitzt mittig mit seinem Gelenkbock
   // auf dem Doppelträger über den Doppelwinkeln, senkrecht zum Gleis; die anderen an den Gelenkböcken ±600: Blick vom Gleis zum Mast der angelenkte
   // links, der umgelenkte rechts (vorn: links = −x; Gegenseite a.h gespiegelt: links = +x). Ohne angelenkten: unbefahrener behält seine Seite.
   const mkE = (a, Sd, mid) => { const { MN } = Sd, dop = Sd.dop && !mid, dz = mid ? MID_DZ : 0; return { system: 're100', kw: a.kw, MVK: a.MVK, MVKbef: Math.max(...AUSL.filter(b => !b.hs).map(b => b.MVK)), MN, /* Einbauhöhe: größte MVK am Mast (HG/Weiche), Geometrie je Gleis (Nutzer 2026-12-13) */ USG: (fu.z + dz - so) / 1000, EH: (fo.z - fu.z) / 1000, FH: a.FH, SH: a.SH, sprWaagrecht: false, shZiel: null, windsicherung: 'auto',
@@ -56230,7 +56230,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
     const mid = SDM.get(a) === 0, dopA = dop && !mid, dz = mid ? MID_DZ : 0;
     const e = mkE(a, Sd, mid);
     let r; try { r = Ausleger.berechne(e); } catch (err) { console.warn('Ausleger', err); return; }
-    // 30.02.01 angelenkt (Nutzer 2026-12-15, N90-2a Gl. 5, MVK 2,59): Abzughalter muss auf der FD-Seite vor dem U-Klemmstück des Stützrohr-Isolators
+    // 30.02.01 angelenkt (Nutzer 2026-12-15, MVK 2,59): Abzughalter muss auf der FD-Seite vor dem U-Klemmstück des Stützrohr-Isolators
     // sitzen (Kopfstück 0,15 + U-Klemmstück + Isolator 13.07.12 + U-Klemmstück + 100 Luft ≈ AKP SH 0,84). Reicht der Platz nicht, Stützrohr am Auslegerrohr
     // zum Mast verschieben = Stützrohr steiler (Nutzer: „angelenkt, steiler“, auch über 150 mm/m nach Ebs 02.05.45 – Warnung im Rechenkern bleibt).
     if (a.v && !a.n && r.art === 'an' && r.geo?.AKP_SH != null && r.geo.AKP_SH < 0.84) {
@@ -56256,7 +56256,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
     if (g.RHb && g.RHt && !r.RH3D) T(g.RHb, g.RHt, 10, MAT_INOX);                   // Rohrhänger (vereinfacht, wenn kein 3D-Hänger)
     // Fahrdraht und Tragseil längs des Gleises (±8 m)
     if (g.niedrig && g.TSreal) {
-      // Ebs 30.04.01 (Nutzer 2026-12-13, N89-12/13): Tragseil auf SH im Klemmenhalter 05.93.21/a am TS-Seitenhalter (Pos. 46/40, ausl3004), ohne Hänger
+      // Ebs 30.04.01 (Nutzer 2026-12-13): Tragseil auf SH im Klemmenhalter 05.93.21/a am TS-Seitenhalter (Pos. 46/40, ausl3004), ohne Hänger
       // (Nutzer 2026-12-13); Beiseil 3 Ebs 07.42.38 Bauart a: liegt in der Tragseildrehklemme (Pos. 10) auf Bauhöhe BH in der Cupal-Schutzhülse
       // (130 lang) und kommt an beiden Enden heraus, V-förmig bis aufs Tragseil im Abstand 2·h je Seite (h = BH − SH). Seil 50/7 Ø9.
       const pt = P(g.TSreal), pb = P(g.TS), h2 = 2 * (pb.z - pt.z);
@@ -56536,7 +56536,7 @@ function drawGleise(zG) { clear('gleis'); if (!GLEISE.length) return;
     for (let xx = -2700; xx <= 2700; xx += 600) quader('gleis', xx - 130, xx + 130, yg - 1300, yg + 1300, zG, zG + 160, MAT_MOERTEL);
     if (gl.n) gleisSchild(/^\d/.test(gl.n) ? 'Gleis ' + gl.n : gl.n, V3(0, yg, zG + 2200)); }); }
 // Mast zwischen zwei Gleisen (EBS-App gs = aus|dop): Ausleger-Befestigung auch auf der Gegenseite (+y), um die Mastachse um 180° gedreht –
-// der Mast ist 180° drehsymmetrisch, die Klauen treffen dort dieselben Diagonalen (Nutzer 2026-12-10, N90-8)
+// der Mast ist 180° drehsymmetrisch, die Klauen treffen dort dieselben Diagonalen (Nutzer 2026-12-10)
 const GS = ['aus', 'dop'].includes(new URLSearchParams(location.search).get('gs')) ? new URLSearchParams(location.search).get('gs') : null;
 const gsAn = typ => GS && (typ === 'aus' || typ === 'dop');
 function drawAnbau() {
@@ -56774,7 +56774,7 @@ const MAT_GRAB = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, de
 const PTS = {};   // Prüfpunkte je Typ und Klaue, relativ zur Schenkelkante (hängt nur von v/u ab)
 function ptsFor(typ, t) { const key = typ + '|' + t; if (PTS[key]) return PTS[key];
   return PTS[key] = klauenAt(typ, 1000).map(k => { const g = klaueGeoms(V3(0, 0, 0), k.v, k.u, t); const p = surfPts(g.solid); g.solid.forEach(x => x.dispose()); g.bolt.dispose(); return p; }); }
-const GAP = 0;   // mm – freie Lücken werden nicht mehr zusammengefasst (Nutzer 2026-12-09: keine Kollision = frei, N111-17)
+const GAP = 0;   // mm – freie Lücken werden nicht mehr zusammengefasst (Nutzer 2026-12-09: keine Kollision = frei)
 const TOL = 0.5;   // mm Eindringtiefe, die noch als Berührung gilt
 const FLAT = 5;   // mm, so weit darf die Klaue über den flachen Schenkel einer Diagonale greifen
 function inDiag(d, x, y, z) { const e = d.inv.elements;
@@ -56786,7 +56786,7 @@ function inDiag(d, x, y, z) { const e = d.inv.elements;
   if (!(v > TOL && v < t - TOL && u > -a / 2 && u < a / 2)) return false;
   const o = Math.min(a / 2 - u, w * d.len, (1 - w) * d.len); return o > FLAT ? o : false; }
 // inDiag: true = abstehender Schenkel, Zahl = so viele mm (> FLAT) über den flachen Schenkel, false = frei
-const FLAT_DOP = 10;   // mm, Doppelausleger: so weit darf die obere Klaue über den flachen Schenkel, wenn die untere frei ist (Nutzer 2026-12-10, N89-20)
+const FLAT_DOP = 10;   // mm, Doppelausleger: so weit darf die obere Klaue über den flachen Schenkel, wenn die untere frei ist (Nutzer 2026-12-10)
 function hits(typ, z) {
   const r = klauenAt(typ, z).map((k, i) => { const p = ptsFor(typ, M.ewAt(k.edge.z).t)[i], ds = M.diags.filter(d => k.edge.z > d.zlo && k.edge.z < d.zhi); let fl = false;
     for (const d of ds) for (let j = 0; j < p.length; j += 3) { const h = inDiag(d, p[j] + k.edge.x, p[j + 1] + k.edge.y, p[j + 2] + k.edge.z); if (h === true) return true; if (h) fl = Math.max(fl, h); }
@@ -56970,12 +56970,14 @@ function massMGA() { if (!MG || !M || !AUSLR.length) return; const c = MULTI.fin
     ls.renderOrder = 998; groups.mass.g.add(ls); n++;
     MASSL.push({ p: a.clone().lerp(b, .5).add(V3(top.x < 0 ? -60 : 60, 0, 0)), t: `UK MGA – ${i + 1}. Ausleger ${d.toFixed(3).replace('.', ',')}`, col, cls: 'gross' }); });
   if (n) massDom(); }
-// ---------- Mehrgleisausleger 3 Ebs 04.58.01 (L ≤ 8,00 m) mit Hängesäule 3 Ebs 04.58.04 (Nutzer 2026-12-13, Passow N90-1/N90-3: Bauart e / HS b1) ----------
+// ---------- Mehrgleisausleger 3 Ebs 04.58.01 (L ≤ 8,00 m) mit Hängesäule 3 Ebs 04.58.04 (Nutzer 2026-12-13: Bauart e / HS b1) ----------
 // URL mg=L~L_HS~Profil (m, m, mm), Einbauhöhe = MGA-Befestigung 04.54.18 (Mitte Rahmen = Drehbolzenachse). Träger zum Gleis (−y).
 // Maße aus 04.58.01 Bl. 1–3 / 04.58.04 / 04.54.18; Annahmen (Scan nicht eindeutig) im README ebs-04-58-mga.
 // mg=…~hu~ho~3: Befestigungsteile an der Hängesäule 04.54.39 a (U120 1400, unten/oben, Höhe Mitte U über SO in m), 3 = mittlerer Ausleger 04.54.35 g/g1
 const MG = (() => { const [L, LH, P, HU, HO, N3] = (qs.get('mg') || '').split('~').map(Number); return L > 0 ? { L: L * 1000, LH: (LH || 0) * 1000, P: P || 140, hs: HU > 0 && HO > 0 ? [HU, HO] : null, mitte: N3 === 3 } : null; })();
 if (MG?.hs) MG.hs0 = (v => v.length === 2 && v.every(x => x > 0) ? v : [...MG.hs])((qs.get('mhs0') || '').split('~').map(Number));   // &mhs0 = Planwert, wenn in der App korrigiert   // Wert aus der Masttafel/Querprofil (Nutzer 2026-12-13: Einbauhöhe an der HS einstellbar)
+// Hängesäulen-Achse ab Trägerende [mm]: URL mhe in m, ohne Angabe 500 (04.58.01 Bl. 1). Definition fehlte, MGA wurde deshalb nicht gezeichnet (v267).
+const MHE = (v => v > 0 ? v * 1000 : 500)(parseFloat((qs.get('mhe') || '').replace(',', '.')));
 // Bauart-Tabellen: Rohr b x t, U (h, b, s, t) lg 426, Endblech, Gelenklasche; Hängesäule a/b/c + Kopfplatte + Winkel + Schrauben (04.58.04)
 const MGT = { 120: { t: 5.6, u: [140, 60, 7, 10], end: 114 }, 140: { t: 5.6, u: [160, 65, 7.5, 10.5], end: 134 }, 160: { t: 6.3, u: [180, 70, 8, 11], end: 154 }, 180: { t: 6.3, u: [200, 75, 8.5, 11.5], end: 174 } };
 const HST = { 140: { a: 500, b: 165, c: 140, t: 5.6, pl: [18, 220, 570], w: [100, 12, 220], sl: 210 } };   // b1 (HS 140 / MGA 140)
@@ -56993,7 +56995,7 @@ function strand(p0, p1) {
       c.getPoint = (t, o = new THREE.Vector3()) => { const ph = ph0 + dir * 2 * Math.PI * t * L / SL;
         return o.copy(p0).addScaledVector(u, t * L).addScaledVector(n1, rl * Math.cos(ph)).addScaledVector(n2, rl * Math.sin(ph)); };
       groups.mgas.g.add(new THREE.Mesh(new THREE.TubeGeometry(c, n, rw, 5, false), mat)); } } }
-// ---------- Befestigungsteile an der Hängesäule 140 (Nutzer 2026-12-13, Passow N90-1 / N90-3) ----------
+// ---------- Befestigungsteile an der Hängesäule 140 (Nutzer 2026-12-13) ----------
 // 3 Ebs 04.54.35 Bauart n/n1 (Doppelausleger an HS 140): je Höhe Bef.teil 04.54.39/a = U120 lg 1400 (Steg zum Gleis) mit Bl 12x200x230
 // (230 ∥ Gleis, Ø21 bei ±81 / ±70) VOR dem U (Gleisseite, Nutzer 2026-12-13: „Blech Nr. 6 ist vor dem U“), U-Flansche liegen an der HS an, hinten 2 Gegenwinkel 04.54.39/c (L60x6 lg 210, Löcher 162,
 // 35 vom Rücken), 4 SK-Schr. M20x240 + Scheibe + Mutter; an den U-Enden je ein Gelenkbock 05.98.50 (Löcher im U-Steg 30/170 vom Ende → Bock

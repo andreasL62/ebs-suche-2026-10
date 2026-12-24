@@ -152,7 +152,7 @@ function shell() {
       <select id="rFlt" aria-label="Filter"><option value="">alle</option><option value="open">offen</option><option value="nok">außer Tol.</option><option value="ok">i.O.</option></select>
     </div>
     </div>
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="cfg" title="Einstellungen">⚙</button></nav>
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
     <button type="button" class="rgrip" id="rGrip" aria-label="Kopfzeilen ein- oder ausklappen" title="Baustelle, Kettenwerk und Temperatur ein-/ausklappen"></button>
   </div>
   <div class="rmain">
@@ -499,7 +499,7 @@ function k3dWatch(d, get) { const ok = d.querySelector('.rkl3dok'), no = d.query
   const t = setInterval(() => { if (!d.isConnected) return clearInterval(t); let w = null; try { w = get(); } catch {} if (!w) return;
     const j = JSON.stringify(w); if (s0 == null) s0 = j; set(j !== s0); }, 400); }
 // 3D-Ansicht Winkelmast (klauen.html) und Rahmenflachmast (flachmast.html) abgeschaltet (Nutzer 2026-12-18): Knöpfe weg, Aufrufe tun nichts.
-// Zum Wiedereinschalten D3_AUS = false und klauen.html/flachmast.html in sw.js wieder in SHELL aufnehmen (sonst offline nicht da).
+// Zum Wiedereinschalten D3_AUS = false (die 3D-Seiten legt sw.js beim ersten Öffnen offline ab). Beispiele ohne Baustelle: modelle3d.js.
 const D3_AUS = true;
 // Bauart-Anzeige (Nutzer 2026-12-18): Knopf „Bauart 3D“ in der Mastkarte öffnet das 3D nur zum Ansehen (kein Bedienfeld, kein Übernehmen),
 // Ausleger mit den Werten vom Mast, dazu die Bauart der Stützpunkte nach 3 Ebs 30.00.21 / 30.00.22 / 30.00.23 (Systeme, Tabelle oben rechts im Blatt).

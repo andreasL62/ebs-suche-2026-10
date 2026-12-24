@@ -1,0 +1,113 @@
+/* 3D-Modelle: Schaltfläche in EBS-Suche und Regulierung (v267).
+   Neues Modell = eine Zeile in MODELLE: [Gruppe, Name, Ebs-Nr., 3D-Seite mit Werten, was weggelassen wird (optional)].
+   Neue 3D-Seite (eigene HTML-Datei): Datei nach app/ legen und in sw.js in D3 eintragen, hier in SEITEN mit der Größe in MB.
+   3D-Seite geändert: in sw.js bei D3 die Nummer hochzählen, sonst zeigen die Geräte weiter die alte.
+   Nur Beispiele mit Regelmaßen, nie Mastnummern, km oder andere Werte einer Baustelle eintragen (die Datei ist öffentlich). */
+(() => {
+// Regelmaße: FH 5,50, SH 1,80, b ±40; MVK 3,00; SO 0,63 über MF. Gelenk unten FH − 0,26 = 5,24 über SO (MVK ≤ 3,80), oben + 2,01 = 7,25 über SO.
+const U = 5.87, O = 7.88;   // Gelenkhöhen über MF
+// Ausleger: b ~ FH ~ SH ~ b(efahren)/hz (hochgezogen, FH vor dem Anhub 0,5) ~ MVK ~ Kettenwerk ~ Bauart ~ Seite am Doppelträger ~ Radspanner ~ TS (m = über Gleismitte) ~ UEH ~ R ~ Mastseite ~ Typ (n 30.04.01, v 30.02.01, a/u = angelenkt/umgelenkt)
+const BEF = b => `${b}~5.5~1.8~b~3~re100~~0~0~m`, DOP = '-0.4~5.5~1.8~b~3~re100~~-1~0,0.05~5.5~1.8~hz~3~re100~~1~0';
+const VER = (b, sh, typ) => `${b}~5.5~${sh}~b~3~re100~~0~0~~~~~${typ}`;
+const FM = (p, h, x = '') => `flachmast.html?p=${p}&h=${h}${x}`;
+const FA = (p, aus, sd = 'b', o = O, u = U, x = '') => FM(p, 8.5, `${x}&g=Gleis~3&so=0.63&aus=${aus}&b=Ausl. oben~${o}~ab0~${sd},Ausl. unten~${u}~ab1~${sd}`);
+const WM = (sp, h, b, aus, x = '') => `klauen.html?sp=${sp}&h=${h}&e=90x9&g=Gleis~3&so=0.63&so0=0.63&b=${b}&aus=${aus}${x}`;
+// auf die nächste freie Höhe gesetzt, damit keine Klaue eine Diagonale oder ein Bindeblech trifft
+const EIN = 'aus~7.81~ab0,aus~5.81~ab1', ZWEI = 'dop~7.79~ab0,dop~5.8~ab1';
+
+const MODELLE = [
+  ['Flachmast', 'Rahmenflachmast U120, 8,50 m', '04.01.01', FM('U120', 8.5)],
+  ['Flachmast', 'Rahmenflachmast U120, 6,25 m', '04.01.02', FM('U120', 6.25)],
+  ['Flachmast', 'Rahmenflachmast U140, 8,50 m', '04.01.03', FM('U140', 8.5)],
+  ['Flachmast', 'Rahmenflachmast U160, 8,50 m', '04.01.04', FM('U160', 8.5)],
+  ['Flachmast', 'Rahmenflachmast U140, 6,25 m', '04.01.05', FM('U140', 6.25)],
+  ['Flachmast', 'Sonder-Rahmenflachmast U140, 8,50 m', '04.01.06', FM('U140', 8.5, '&s=1')],
+  ['Flachmast', 'U120 mit Einzelausleger', '04.01.01 · 30.01.01', FA('U120', BEF('-0.4'))],
+  ['Flachmast', 'U120 mit Doppelausleger', '04.01.01 · 30.01.01 / 30.05.01', FA('U120', DOP, 'd', 7.9, 5.9)],
+  ['Flachmast', 'U140 mit Einzelausleger', '04.01.03 · 30.01.01', FA('U140', BEF('-0.4'))],
+  ['Flachmast', 'U140 mit Doppelausleger', '04.01.03 · 30.01.01 / 30.05.01', FA('U140', DOP, 'd', 7.9, 5.9)],
+  ['Flachmast', 'U160 mit Einzelausleger', '04.01.04 · 30.01.01', FA('U160', BEF('-0.4'))],
+  ['Flachmast', 'U160 mit Doppelausleger', '04.01.04 · 30.01.01 / 30.05.01', FA('U160', DOP, 'd', 7.9, 5.9)],
+  ['Winkelmast', 'Aufsetz-Winkelmast 600x800, 8,50 m', '04.10.01', 'klauen.html?sp=600x800&h=8.5&e=90x9', ['bef', 'klaue']],
+  ['Winkelmast', 'Aufsetz-Winkelmast 800x1000, 8,50 m', '04.10.01', 'klauen.html?sp=800x1000&h=8.5&e=90x9', ['bef', 'klaue']],
+  ['Winkelmast', '600x800 mit Einzelausleger', '04.10.01 · 30.01.01', WM('600x800', 8.5, EIN, BEF('-0.4'))],
+  ['Winkelmast', '600x800 mit Doppelausleger', '04.10.01 · 30.01.01 / 30.05.01', WM('600x800', 8.5, ZWEI, DOP)],
+  // MGA: L 8,00 und Hängesäule 3,45 = größte Längen, HS-Achse 500 vom Ende, 600 Vogelschutz über dem Ausleger, Seil ca. 25° (04.58.01 Bl. 1, 04.58.04 b1)
+  ['MGA', 'MGA L 8,00 m mit Hängesäule 3,45 m', '04.58.01 · 04.58.04', WM('600x800', 12.5, 'mga18~8.67~mga', '', '&mg=8~3.45~140')],
+  ['MGA', 'MGA mit Hängesäule und Einzelausleger am Mast', '04.58.01 · 04.54.39 · 30.01.01', WM('600x800', 12.5, `mga18~8.67~mga,aus~7.88~ab0,aus~5.92~ab1`, BEF('-0.4'), '&mg=8~3.45~140~5.24~7.25')],
+  ['Ausleger-Bauarten', 'Befahren, angelenkt (b −40)', '30.01.01', FA('U120', BEF('-0.4'))],
+  ['Ausleger-Bauarten', 'Befahren, umgelenkt (b +40)', '30.01.01', FA('U120', BEF('0.4'))],
+  ['Ausleger-Bauarten', 'Hochgezogen (unbefahren)', '30.05.01', FA('U120', '0.05~5.5~1.8~hz~3~re100~~0~0')],
+  ['Ausleger-Bauarten', 'Versetzte Isolation, angelenkt', '30.02.01', FA('U120', VER('-0.4', '1.8', 'va'))],
+  ['Ausleger-Bauarten', 'Versetzte Isolation, umgelenkt', '30.02.01', FA('U120', VER('0.4', '1.8', 'vu'))],
+  ['Ausleger-Bauarten', 'Niedrige Systemhöhe SH 0,70 mit Beiseil', '30.04.01', FA('U120', VER('-0.4', '0.7', 'na'))],
+  ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000', '30.00.21', 'parallelfeld.html'],
+];
+const SEITEN = { 'klauen.html': 7.1, 'flachmast.html': 6.7, 'parallelfeld.html': 6.7 };   // MB auf dem Gerät
+
+const LAGER = 'ebs2-3d';   // Cache in sw.js, bleibt bei App-Updates liegen
+const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mb = v => v.toFixed(1).replace('.', ',') + ' MB', seite = u => u.split('?')[0];
+let W = null, zur = null, lauf = 0, gesperrt = [], zeile = -1;
+const $ = s => W.querySelector(s);
+async function da() { try { const c = await caches.open(LAGER); return new Set((await c.keys()).map(r => new URL(r.url).pathname.split('/').pop())); } catch { return new Set(); } }
+// Seite holen; der Service Worker legt sie dabei ab
+async function holen(f) { if ((await da()).has(f)) return true; try { const r = await fetch(f); if (!r.ok) return false; await r.blob(); return true; } catch { return false; } }
+
+async function stand() { const d = await da(); if (!W) return;
+  W.querySelectorAll('[data-i]').forEach(b => { const ok = d.has(seite(MODELLE[b.dataset.i][3])), s = b.querySelector('.d3o'); s.textContent = ok ? '✓ offline' : 'nur mit Netz'; s.classList.toggle('ok', ok); });
+  const f = Object.keys(SEITEN).filter(x => !d.has(x)), k = $('.d3all');
+  k.hidden = !f.length; k.textContent = `Alle offline laden (${mb(f.reduce((a, x) => a + SEITEN[x], 0))})`;
+  if (!f.length && !$('.d3m').dataset.f) $('.d3m').textContent = 'Alle Modelle sind auf diesem Gerät und gehen ohne Netz.'; }
+
+function zu() { if (!W) return; lauf++; W.remove(); W = null; gesperrt.forEach(x => { x.inert = false; }); gesperrt = []; if (zur?.isConnected) zur.focus({ preventScroll: true }); }
+function liste() { lauf++; $('.d3v').replaceChildren(); W.classList.remove('bild'); $('.d3l').hidden = false; $('.d3v').hidden = true; $('.d3b').hidden = true;
+  $('#d3T').textContent = '3D-Modelle'; $('.d3s').textContent = ''; stand();
+  (W.querySelector(`[data-i="${zeile}"]`) || $('.d3x')).focus({ preventScroll: true }); }
+
+async function zeig(i) { const [, name, ebs, url, weg] = MODELLE[i], n = ++lauf, v = $('.d3v'); zeile = i;
+  W.classList.add('bild'); $('.d3l').hidden = true; v.hidden = false; $('.d3b').hidden = false; $('.d3b').focus({ preventScroll: true });
+  $('#d3T').textContent = name; $('.d3s').textContent = `Ebs ${ebs} · Beispiel, keine Maße für deinen Mast`;
+  v.innerHTML = '<p class="d3w" role="status">3D wird geladen …</p>';
+  const ok = await holen(seite(url)); if (n !== lauf) return;
+  if (!ok) { v.innerHTML = '<div class="d3w" role="alert"><p>Dieses Modell ist noch nicht auf dem Gerät, und es ist kein Netz da. Einmal mit Netz öffnen, danach geht es auch ohne.</p><button type="button" class="d3n">Nochmal versuchen</button></div>';
+    v.querySelector('.d3n').onclick = () => zeig(i); return; }
+  // Farben wie in der App: Tag hell, Nacht mittelgrau (dunkler Mast bleibt erkennbar); vor dem Zeichnen setzen, sonst nimmt die Seite die Geräteeinstellung
+  const nacht = document.documentElement.dataset.theme === 'dark', szene = nacht ? '#66747a' : '#eef0f3', farben = d => { if (!d.head || d.getElementById('d3farben')) return;
+    const st = d.createElement('style'); st.id = 'd3farben'; st.textContent = `:root:root{${nacht ? '--bg:#0c1517;--panel:#122125;--ink:#e1f1ef;--muted:#86a3a0;--line:#1f3337;--accent:#2dd4bf' : '--bg:#f4f5f7;--panel:#fff;--ink:#1d232b;--muted:#5d6773;--line:#d9dde3;--accent:#c8102e'};--scene:${szene}}`; d.head.appendChild(st); };
+  const f = document.createElement('iframe'); f.title = `3D: ${name}`; f.src = url.replace(/ /g, '%20');
+  const uhr = setInterval(() => { try { if (n !== lauf) return clearInterval(uhr); if (f.contentWindow.location.pathname.endsWith(seite(url))) farben(f.contentDocument); } catch {} }, 10);
+  f.onload = () => { clearInterval(uhr); if (n !== lauf) return; try { const d = f.contentDocument, w = f.contentWindow; if (!d.getElementById('view')) throw 0;
+      d.addEventListener('keydown', taste, true); farben(d);
+      if (seite(url) !== 'parallelfeld.html') { const st = d.createElement('style');   // nur ansehen: Bedienfeld der Klauenprüfung weg
+        st.textContent = 'aside{display:none!important}#app{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}'; d.head.appendChild(st); const u = d.getElementById('hud'); if (u) u.textContent = 'Ziehen: drehen · 2 Finger: verschieben/zoomen'; w.dispatchEvent(new Event('resize')); }
+      setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); }, 600);
+    } catch { v.innerHTML = '<p class="d3w" role="alert">Das 3D lässt sich hier nicht öffnen.</p>'; } };
+  v.appendChild(f); }
+
+async function alle() { const k = $('.d3all'), m = $('.d3m'), fehlt = []; k.disabled = true; m.dataset.f = '1';
+  const d = await da(), L = Object.keys(SEITEN).filter(x => !d.has(x));
+  for (const [j, f] of L.entries()) { if (!W) return; m.textContent = `Lade ${j + 1} von ${L.length} …`; if (!await holen(f)) fehlt.push(f); if (!W) return; await stand(); }
+  const jetzt = await da(); if (!W) return; k.disabled = false; delete m.dataset.f;
+  m.textContent = fehlt.length ? 'Nicht alles geladen, kein Netz. Später nochmal antippen.' : L.some(f => !jetzt.has(f)) ? 'Konnte nicht auf dem Gerät abgelegt werden. App einmal neu starten und nochmal antippen.' : '';
+  if (fehlt.length) m.dataset.f = '1'; await stand(); }
+
+function taste(e) { if (!W || e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); W.classList.contains('bild') ? liste() : zu(); }
+window.addEventListener('keydown', taste, true);
+
+function auf() { if (W) return; zur = document.activeElement; zeile = -1;
+  W = document.createElement('div'); W.id = 'd3'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-modal', 'true'); W.setAttribute('aria-labelledby', 'd3T');
+  const G = [...new Set(MODELLE.map(m => m[0]))];
+  W.innerHTML = `<div class="d3h"><button type="button" class="d3b" hidden>← Zurück</button><div class="d3t"><b id="d3T"></b><span class="d3s"></span></div><button type="button" class="d3x" aria-label="Schließen">✕</button></div>
+    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle.</p>
+      <div class="d3o1"><button type="button" class="d3all" hidden></button><span class="d3m" role="status"></span></div>
+      ${G.map(g => `<h2>${h(g)}</h2><div class="d3g">${MODELLE.map((m, i) => m[0] === g ? `<button type="button" data-i="${i}"><span class="d3n1">${h(m[1])}</span><span class="d3e">Ebs ${h(m[2])}</span><span class="d3o"></span></button>` : '').join('')}</div>`).join('')}</div>
+    <div class="d3v" hidden></div>`;
+  gesperrt = [...document.body.children].filter(x => !x.inert && !/^(SCRIPT|STYLE)$/.test(x.tagName)); gesperrt.forEach(x => { x.inert = true; });
+  document.body.appendChild(W);
+  $('.d3x').onclick = zu; $('.d3b').onclick = liste; $('.d3all').onclick = alle;
+  $('.d3l').onclick = e => { const b = e.target.closest('[data-i]'); if (b) zeig(+b.dataset.i); };
+  liste(); }
+
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-d3]'); if (b) { e.preventDefault(); e.stopPropagation(); auf(); } }, true);
+})();
