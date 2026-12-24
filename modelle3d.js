@@ -15,6 +15,12 @@ const WM = (sp, h, b, aus, x = '') => `klauen.html?sp=${sp}&h=${h}&e=90x9&g=Glei
 // auf die nächste freie Höhe gesetzt, damit keine Klaue eine Diagonale oder ein Bindeblech trifft
 const EIN = 'aus~7.81~ab0,aus~5.81~ab1', ZWEI = 'dop~7.79~ab0,dop~5.8~ab1';
 
+// Gebogener Seitenhalter: Typ ga/gu = angelenkt/umgelenkt; angelenkt mit MVK 3,60, bei 3,00 ist kein Platz für den Abzughalter auf dem Stützrohr. An der Hängesäule: H0 = Mitte (Gelenkbock direkt an der HS, dazu ~3 in mg), H-1/H1 = links/rechts an
+// den U120. MVK 3,00 ab Vorderseite HS (Achse 7,50 + 0,07 vor dem Mast), zweites Gleis vorn deshalb 10,57 vor dem Mast (dort oben schmaler, vom Fuß aus 10,475).
+// Zwei oder mehr Ausleger: Tragseil über dem Fahrdraht.
+const GEB = (b, typ, mvk = '3') => `${b}~5.5~1.8~b~${mvk}~re100~~0~0~m~0~0~~${typ}`, HB = '-0.4~5.5~1.8~b~3~re100~~0~0';
+const HS = (aus, n = '') => WM('600x800', 12.5, 'mga18~8.67~mga,aus~7.88~ab0,aus~5.92~ab1', aus, '&mg=8~3.45~140~5.24~7.25' + n).replace('g=Gleis~3', 'g=Gleis~3,Gleis~10.475~v');
+
 const MODELLE = [
   ['Flachmast', 'Rahmenflachmast U120, 8,50 m', '04.01.01', FM('U120', 8.5)],
   ['Flachmast', 'Rahmenflachmast U120, 6,25 m', '04.01.02', FM('U120', 6.25)],
@@ -35,8 +41,12 @@ const MODELLE = [
   // MGA: L 8,00 und Hängesäule 3,45 = größte Längen, HS-Achse 500 vom Ende, 600 Vogelschutz über dem Ausleger, Seil ca. 25° (04.58.01 Bl. 1, 04.58.04 b1)
   ['MGA', 'MGA L 8,00 m mit Hängesäule 3,45 m', '04.58.01 · 04.58.04', WM('600x800', 12.5, 'mga18~8.67~mga', '', '&mg=8~3.45~140')],
   ['MGA', 'MGA mit Hängesäule und Einzelausleger am Mast', '04.58.01 · 04.54.39 · 30.01.01', WM('600x800', 12.5, `mga18~8.67~mga,aus~7.88~ab0,aus~5.92~ab1`, BEF('-0.4'), '&mg=8~3.45~140~5.24~7.25')],
+  ['MGA', 'MGA mit Ausleger am Mast und an der Hängesäule', '04.58.01 · 04.54.39 · 30.01.01', HS(`${HB},${HB}~~0~0~H0`, '~3')],
+  ['MGA', 'MGA mit zwei Auslegern an der Hängesäule', '04.58.01 · 04.54.39 · 30.01.01 / 30.05.01', HS(`${HB},${HB}~~0~0~H-1,0.05~5.5~1.8~hz~3~re100~~0~0~~0~0~H1`)],
   ['Ausleger-Bauarten', 'Befahren, angelenkt (b −40)', '30.01.01', FA('U120', BEF('-0.4'))],
   ['Ausleger-Bauarten', 'Befahren, umgelenkt (b +40)', '30.01.01', FA('U120', BEF('0.4'))],
+  ['Ausleger-Bauarten', 'Gebogener Seitenhalter, angelenkt (b −40)', '30.01.02 · 05.96.31', WM('600x800', 8.5, EIN, GEB('-0.4', 'ga', '3.6')).replace('g=Gleis~3', 'g=Gleis~3.6')],
+  ['Ausleger-Bauarten', 'Gebogener Seitenhalter, umgelenkt (b +40)', '30.01.02 · 05.96.31', WM('600x800', 8.5, EIN, GEB('0.4', 'gu'))],
   ['Ausleger-Bauarten', 'Hochgezogen (unbefahren)', '30.05.01', FA('U120', '0.05~5.5~1.8~hz~3~re100~~0~0')],
   ['Ausleger-Bauarten', 'Versetzte Isolation, angelenkt', '30.02.01', FA('U120', VER('-0.4', '1.8', 'va'))],
   ['Ausleger-Bauarten', 'Versetzte Isolation, umgelenkt', '30.02.01', FA('U120', VER('0.4', '1.8', 'vu'))],
