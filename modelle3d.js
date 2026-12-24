@@ -58,9 +58,10 @@ const MODELLE = [
   ['Streckentrenner', 'Einbau an Geradführung, Haupt- und Überholungsgleis', '08.12.02 b', 'streckentrenner.html?v=b'],
   ['Streckentrenner', 'Einbau am Tragseil, Nebengleis', '08.12.02 c', 'streckentrenner.html?v=c'],
   ['Streckentrenner', 'Einbau an Geradführung, Nebengleis', '08.12.02 d', 'streckentrenner.html?v=d'],
-  ['Elektrische Verbinder', 'zwischen 2 Kettenwerken, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a'],
+  ['Elektrische Verbinder', 'C-Form, H 0,8 bis 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=c'],
+  ['Elektrische Verbinder', 'S-Form, H über 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=s'],
 ];
-const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 7.3, 'streckentrenner.html': 3.6, 'verbinder.html': 5.0 };   // MB auf dem Gerät
+const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 7.3, 'streckentrenner.html': 3.6, 'verbinder.html': 3.8 };   // MB auf dem Gerät
 // Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
 const KOPF = { 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'] };
 
