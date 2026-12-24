@@ -53,7 +53,7 @@ const MODELLE = [
   ['Ausleger-Bauarten', 'Niedrige Systemhöhe SH 0,70 mit Beiseil', '30.04.01', FA('U120', VER('-0.4', '0.7', 'na'))],
   ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000', '30.00.21', 'parallelfeld.html'],
 ];
-const SEITEN = { 'klauen.html': 7.5, 'flachmast.html': 7.0, 'parallelfeld.html': 7.0 };   // MB auf dem Gerät
+const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 7.3 };   // MB auf dem Gerät
 
 const LAGER = 'ebs2-3d';   // Cache in sw.js, bleibt bei App-Updates liegen
 const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
