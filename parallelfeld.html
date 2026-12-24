@@ -55931,8 +55931,7 @@ function auslTeile(g, r, P, art) { if (typeof TEILE === 'undefined') return fals
   const ax = sv => tdk([135.1 + sv * c35, 0, -32.7 + sv * s35]);   // Ø70-Achse (s ab P70)
   const alrEnde = ax(40 + 100);                                                    // Klemme ±40 um P70, Überstand 100
   if (!V4) rohr(35, iso31([633 - 85, 0, 0]), alrEnde, 28);                  // Auslegerrohr Ø70
-  const MAT_KAPPE = TMAT.kappe ||= new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: .7, metalness: 0 });
-  if (ax(143).z > ax(106).z) cyl('ausl', 37, ax(140 - 34), ax(140 + 3), 32, MAT_KAPPE);   // Verschlusskappe 20.20.08 T. 5 – nur bei steigendem Rohr (Nutzer 2026-12-13)
+  if (ax(143).z > ax(106).z) kappe(70, alrEnde, ax(143).sub(ax(106)));   // Verschlusskappe 20.20.08 T. 5 – nur bei steigendem Rohr (Nutzer 2026-12-13)
   cupalHuelse(P(g.TS), yW);                                                                    // Cupal-Schutzhülse 10.02.02 Nr. 1
   const d = r.dSpr || 42, k = UKGS[d] || UKGS[42];
   const hole = tdk([0, 0, 0]), Ho = (V4 && r.HoA) || P(g.Ho), sW = Ho.clone().sub(hole).normalize();   // 30.04.01: Querbohrung Drehgelenkauge
@@ -55945,13 +55944,15 @@ function auslTeile(g, r, P, art) { if (typeof TEILE === 'undefined') return fals
     if (gs && uk) rohr(d / 2, gs([0, 0, k[3]]), uk([0, 0, k[3]]), 18); }                   // Spitzenrohr Anschlag bis Anschlag
   // Rohrhänger 3 Ebs 07.42.55 Bauart f: Länge im 3D gemessen (Nutzer 2026-12-11) – vom Haken am Klemmendeckel 05.98.66 (Rundstab Ø12, Maul R6,
   // Mitte s −3 / h −60, beim Ø70 gedreht und 21,2 versetzt -> rk(3, 0, −81,2)) bis zum Haken der Hakenschelle 05.96.27-4 am Stützrohr (Maul R7,2,
-  // 62,6 bzw. 71,8 über Rohrachse). Hakenschelle an g.RHs, Haken zur Drehklemme gedreht, Hakenspitze in Stützrohrrichtung us (Annahme).
+  // 62,6 bzw. 71,8 über Rohrachse). Hakenschelle an g.RHs, Haken zur Drehklemme gedreht. Hakenschaft auf der Seite, von der der Hänger kommt (Ebs 30.01.01,
+  // 30.01.02, 30.02.01, 30.03.01 Bl. 1): angelenkt mit Hänger von der Rohrspitze her -> Schaft zur Spitze, Maul zum Abzughalter (Nutzer 2026-12-24), sonst Schaft zum Mast.
   // L = Kausche innen bis Kausche innen: die Kausche liegt jeweils am Hakengrund an (Maulrand zum anderen Haken hin).
   r.RH3D = null;
   if (g.RHs && g.us) { const dS = (r.dStr || 42) >= 55 ? 55 : 42, Mo = tdk(rk(3, 0, -81.2)), yO = tdk([0, 1, 0]).sub(tdk([0, 0, 0])).normalize();
     const S = P(g.RHs), uS = P([g.RHs[0] + g.us[0], g.RHs[1] + g.us[1]]).sub(S).normalize(), v = Mo.clone().sub(S);
     const zH = v.clone().addScaledVector(uS, -v.dot(uS)).normalize(), yH = zH.clone().cross(uS);
-    if (teil(dS === 55 ? 'hs27b' : 'hs27a', basis(uS, yH, zH), [0, 0, 0], S)) {
+    const zSp = P(g.S0).sub(P(g.S1)).normalize(), hd = r.art === 'an' && v.dot(zSp) > 0 ? -1 : 1;   // Hänger kommt von der Rohrspitze -> Haken gedreht
+    if (teil(dS === 55 ? 'hs27b' : 'hs27a', basis(uS.clone().multiplyScalar(hd), yH.clone().multiplyScalar(hd), zH), [0, 0, 0], S)) {
       const Mu = S.clone().addScaledVector(zH, dS === 55 ? 71.79 : 62.6), dir = Mo.clone().sub(Mu).normalize();
       const dO = dir.clone().negate(); dO.addScaledVector(yO, -dO.dot(yO)).normalize();
       const cu = Mu.clone().addScaledVector(dir, 7.2), co = Mo.clone().addScaledVector(dO, 6.0), L = co.distanceTo(cu);
@@ -56060,9 +56061,16 @@ function ausl3004(g, r, P, k) { const { o, uW, nW, yW, gg, alrEnde, gs, d, hole,
   if (!teil('kh21a', basis(usT, mT.clone().cross(usT), mT), [0, 0, 0], K0)) return;
   const tEnd = K0.clone().addScaledVector(dT, 12 + 100);                        // Rohrüberstand 100 vor dem Klemmenhalter (Gussteil bis 12 vor dem Bügel)
   rohr(21, kt.S1n, tEnd, 18);
-  const MAT_KAPPE = TMAT.kappe ||= new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: .7, metalness: 0 });
-  if (dT.z > 0) cyl('ausl', 23, tEnd.clone().addScaledVector(dT, -25), tEnd.clone().addScaledVector(dT, 3), 28, MAT_KAPPE);   // Verschlusskappe Ø42 nur bei steigendem Rohr (Annahme 25 tief)
+  if (dT.z > 0) kappe(42, tEnd, dT);   // Verschlusskappe Ø42 nur bei steigendem Rohr
   r.TS3D = { L: kt.S1n.distanceTo(tEnd), soll: ro('TSH'), K0 }; }
+// Verschlusskappe 4 Ebs 20.20.08 Teil 7 / 4 / 5 (Rohr Ø42 / 55 / 70, PVC schwarz, h ~32 / 35 / 37): über das Rohrende gesteckt, zwei Drittel der Höhe auf dem
+// Rohr, Boden leicht gewölbt (Verhältnisse und Wand 2 aus dem Blatt abgenommen, „Form nach Wahl des Herstellers“). p = Rohrende, dir = Richtung aus dem Rohr.
+function kappe(D, p, dir) { const h = { 42: 32, 55: 35, 70: 37 }[D], t = h * .67, k = h - t, R = D / 2 + 2, e = R * .22, pt = [[D / 2 + .05, -t], [R - .6, -t], [R, k - e - 1]];
+  for (let i = 1; i <= 6; i++) { const a = i * Math.PI / 12; pt.push([R - e + e * Math.cos(a), k - e - 1 + e * Math.sin(a)]); }
+  pt.push([R * .4, k - .25], [0.01, k]);
+  const G = new THREE.LatheGeometry(pt.map(q => new THREE.Vector2(q[0], q[1])), 36);
+  G.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize())); G.translate(p.x, p.y, p.z);
+  const M = new THREE.Mesh(G, TMAT.kappe ||= new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: .7, metalness: 0, side: THREE.DoubleSide })); M.name = 'kappe' + D; groups.ausl.g.add(M); }
 function stuetzTeile(g, r, P, uW, nW, yW) { r.STR3D = r.SH3D = r.KH3D = r.WS3D = null; if (!g.S1 || !g.us || !g.E) return;
   const dS = (r.dStr || 42) >= 55 ? 55 : 42, ns2 = g.ns || [-g.us[1], g.us[0]];
   const W = (q, dq) => P([q[0] + dq[0], q[1] + dq[1]]).sub(P(q)).normalize(), usW = W(g.S1, g.us), nsW = W(g.S1, ns2);
@@ -56233,6 +56241,7 @@ function drawAusl() { clear('ausl'); clear('draht'); clear('mass'); MASSL.length
     if (r.STR3D) { if (!r.STR3D.rohr) rohr((r.dStr || 42) / 2, r.STR3D.S1, P(g.S0), 18); }   // Stützrohr ab dem Rohranschlag im Hakenkloben (echte Teile)
     else { T(g.S1, g.S0, r.dStr || 42); T(g.J, g.S1, 30, MAT_INOX); }              // Stützrohr mit Ösenschelle am Auslegerrohr (vereinfacht)
     if (r.art !== 'hz') { if (!r.SH3D) { T(g.Sp, g.K, 16, MAT_INOX); T(g.K, g.EF, 28); } if (g.WHt && g.WH_L && !r.WS3D) T(g.WHb, g.WHt, 10, MAT_INOX); }   // Seitenhalter (+ Windsicherung vereinfacht)
+    if (r.art === 'an' && !g.hochgezogen && g.S0 && g.S1) kappe((r.dStr || 42) >= 55 ? 55 : 42, P(g.S0), P(g.S0).sub(P(g.S1)));   // Pos. 61/62 am Stützrohr, umgelenkt entfällt sie (30.01.01 Bl. 1; Nutzer 2026-12-24)
     if (g.RHb && g.RHt && !r.RH3D) T(g.RHb, g.RHt, 10, MAT_INOX);                   // Rohrhänger (vereinfacht, wenn kein 3D-Hänger)
     // Fahrdraht und Tragseil längs des Gleises (±8 m)
     if (g.niedrig && g.TSreal) {
