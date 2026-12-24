@@ -58,8 +58,11 @@ const MODELLE = [
   ['Streckentrenner', 'Einbau an Geradführung, Haupt- und Überholungsgleis', '08.12.02 b', 'streckentrenner.html?v=b'],
   ['Streckentrenner', 'Einbau am Tragseil, Nebengleis', '08.12.02 c', 'streckentrenner.html?v=c'],
   ['Streckentrenner', 'Einbau an Geradführung, Nebengleis', '08.12.02 d', 'streckentrenner.html?v=d'],
+  ['Elektrische Verbinder', 'zwischen 2 Kettenwerken, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a'],
 ];
-const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 7.3, 'streckentrenner.html': 3.6 };   // MB auf dem Gerät
+const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 7.3, 'streckentrenner.html': 3.6, 'verbinder.html': 5.0 };   // MB auf dem Gerät
+// Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
+const KOPF = { 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'] };
 
 const LAGER = 'ebs2-3d';   // Cache in sw.js, bleibt bei App-Updates liegen
 const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -83,8 +86,8 @@ function liste() { lauf++; $('.d3v').replaceChildren(); W.classList.remove('bild
 
 async function zeig(i) { const [, name, ebs, url, weg] = MODELLE[i], n = ++lauf, v = $('.d3v'); zeile = i;
   W.classList.add('bild'); $('.d3l').hidden = true; v.hidden = false; $('.d3b').hidden = false; $('.d3b').focus({ preventScroll: true });
-  const st = seite(url) === 'streckentrenner.html';   // dort lässt sich die Ausführung umschalten, deshalb Kopfzeile allgemein
-  $('#d3T').textContent = st ? 'Streckentrenner' : name; $('.d3s').textContent = st ? 'Ebs 08.12.01 / 08.12.02 · Es gilt das Blatt' : `Ebs ${ebs} · Beispiel, keine Maße für deinen Mast`;
+  const kopf = KOPF[seite(url)];
+  $('#d3T').textContent = kopf ? kopf[0] : name; $('.d3s').textContent = kopf ? `${kopf[1]} · Es gilt das Blatt` : `Ebs ${ebs} · Beispiel, keine Maße für deinen Mast`;
   v.innerHTML = '<p class="d3w" role="status">3D wird geladen …</p>';
   const ok = await holen(seite(url)); if (n !== lauf) return;
   if (!ok) { v.innerHTML = '<div class="d3w" role="alert"><p>Dieses Modell ist noch nicht auf dem Gerät, und es ist kein Netz da. Einmal mit Netz öffnen, danach geht es auch ohne.</p><button type="button" class="d3n">Nochmal versuchen</button></div>';
@@ -116,7 +119,7 @@ function auf() { if (W) return; zur = document.activeElement; zeile = -1;
   W = document.createElement('div'); W.id = 'd3'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-modal', 'true'); W.setAttribute('aria-labelledby', 'd3T');
   const G = [...new Set(MODELLE.map(m => m[0]))];
   W.innerHTML = `<div class="d3h"><button type="button" class="d3b" hidden>← Zurück</button><div class="d3t"><b id="d3T"></b><span class="d3s"></span></div><button type="button" class="d3x" aria-label="Schließen">✕</button></div>
-    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Der Streckentrenner ist nach seinen Blättern gebaut.</p>
+    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Streckentrenner und elektrischer Verbinder sind nach ihren Blättern gebaut.</p>
       <div class="d3o1"><button type="button" class="d3all" hidden></button><span class="d3m" role="status"></span></div>
       ${G.map(g => `<h2>${h(g)}</h2><div class="d3g">${MODELLE.map((m, i) => m[0] === g ? `<button type="button" data-i="${i}"><span class="d3n1">${h(m[1])}</span><span class="d3e">Ebs ${h(m[2])}</span><span class="d3o"></span></button>` : '').join('')}</div>`).join('')}</div>
     <div class="d3v" hidden></div>`;
