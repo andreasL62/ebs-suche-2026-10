@@ -15,7 +15,7 @@ const warte = () => new Promise(r => setTimeout(r, 0)), grenz = (v, a, b) => Mat
 let F = null;
 
 function seite(w) { const A = w.__pf || w.__fm || w.__kl; if (!A?.camera || !A.controls) return null;
-  let s = A.scene || Object.values(A.groups || {})[0]?.g; while (s?.parent) s = s.parent; return s?.isScene ? { A, s, cam: A.camera, ctl: A.controls, V: A.camera.position.constructor } : null; }
+  let s = A.scene || Object.values(A.groups || {})[0]?.g; while (s?.parent) s = s.parent; return s?.isScene ? { w, A, s, cam: A.camera, ctl: A.controls, V: A.camera.position.constructor } : null; }
 const kann = w => { try { return !!seite(w); } catch { return false; } };
 
 // ---------- Netze der Szene ----------
@@ -131,13 +131,14 @@ function standort(X, G, L, h, mitte) { const V = X.V, c = h.b.getCenter(new V())
   return { ...h, c, p: best.p, v: best.v, fov: grenz(2 * Math.atan(best.no / best.d) * 180 / Math.PI, 9, 68) }; }
 
 // ---------- Drohne (Kamerakugel zwischen zwei Holmen, echte Größe 494 x 330 mm, vorn = −y) ----------
+// Zahlenfelder aus dem Fenster der 3D-Seite nehmen (F32), fremde lehnt three.js beim Zeichnen ab
 function bau(X, L) { const m0 = L.find(m => m.o.material.isMeshStandardMaterial).o, M = m0.material.constructor, N = m0.constructor, Gr = Object.values(X.A.groups || {})[0]?.g.constructor || X.s.children.find(o => o.type === 'Group').constructor;
-  let BG = m0.geometry.constructor; while (!Object.hasOwn(BG.prototype, 'setAttribute')) BG = Object.getPrototypeOf(BG); const BA = m0.geometry.attributes.position.constructor, V = X.V, d = new Gr(), prop = [];
+  let BG = m0.geometry.constructor; while (!Object.hasOwn(BG.prototype, 'setAttribute')) BG = Object.getPrototypeOf(BG); const BA = m0.geometry.attributes.position.constructor, F32 = X.w.Float32Array, V = X.V, d = new Gr(), prop = [];
   const mat = (color, x = {}) => new M({ color, metalness: .15, roughness: .5, side: 2, ...x }), hell = mat(0xf1f3f5), akz = mat(0xff6a13), dkl = mat(0x24292f), alu = mat(0xb9c0c7, { metalness: .6, roughness: .35 }), glas = mat(0xbfe3f2, { transparent: true, opacity: .28, roughness: .05, depthWrite: false });
   // Drehkörper: Profil [[r, h] …] um Achse a → b
   const dreh = (pr, a, b, mt, wo = d, n = 28) => { const x = b.clone().sub(a).normalize(), u = (Math.abs(x.z) < .9 ? new V(0, 0, 1) : new V(1, 0, 0)).cross(x).normalize(), v = x.clone().cross(u), P = [], pk = (i, j) => { const w = i / n * 2 * Math.PI, [r, h] = pr[j]; return a.clone().addScaledVector(x, h).addScaledVector(u, r * Math.cos(w)).addScaledVector(v, r * Math.sin(w)); };
     for (let i = 0; i < n; i++) for (let j = 0; j < pr.length - 1; j++) { const [A, B, C, D] = [pk(i, j), pk(i + 1, j), pk(i + 1, j + 1), pk(i, j + 1)]; for (const q of [A, B, C, A, C, D]) P.push(q.x, q.y, q.z); }
-    const g = new BG(); g.setAttribute('position', new BA(new Float32Array(P), 3)); g.computeVertexNormals(); const m = new N(g, mt); wo.add(m); return m; };
+    const g = new BG(); g.setAttribute('position', new BA(new F32(P), 3)); g.computeVertexNormals(); const m = new N(g, mt); wo.add(m); return m; };
   const zyl = (r, a, b, mt, wo) => dreh([[0, 0], [r, 0], [r, a.distanceTo(b)], [0, a.distanceTo(b)]], a, b, mt, wo), v = (x, y, z) => new V(x, y, z);
   dreh(Array.from({ length: 15 }, (_, i) => [60 * Math.sin(i * Math.PI / 14), 60 - 60 * Math.cos(i * Math.PI / 14)]), v(0, 0, -60), v(0, 0, 60), glas);
   zyl(12, v(-13, 0, 0), v(13, 0, 0), dkl); zyl(8, v(0, 4, 0), v(0, -17, 0), dkl); zyl(4, v(-54, 0, 0), v(54, 0, 0), alu);
@@ -150,7 +151,7 @@ function bau(X, L) { const m0 = L.find(m => m.o.material.isMeshStandardMaterial)
       for (let i = 0; i < 3; i++) { const w = i * 2.094 + .5; zyl(4, v(o.x + 12 * Math.cos(w), y1 + 12 * Math.sin(w), 28), v(o.x + 70 * Math.cos(w), y1 + 70 * Math.sin(w), 28), hell); }
       zyl(14, v(o.x, y1, 14), v(o.x, y1, 46), dkl); const pg = new Gr(); pg.position.set(o.x, y1, 48); d.add(pg); prop.push([pg, s * Math.sign(y)]);
       const bl = new BG(), Q = []; for (let i = 0; i < 3; i++) { const w = i * 2.094, x = (r, q, z) => Q.push(r * Math.cos(w) - q * Math.sin(w), r * Math.sin(w) + q * Math.cos(w), z); x(6, -5, 2); x(40, -9, 3); x(40, 7, -2); x(6, -5, 2); x(40, 7, -2); x(6, 5, -2); x(40, -9, 3); x(63, -3, 1); x(40, 7, -2); }
-      bl.setAttribute('position', new BA(new Float32Array(Q), 3)); bl.computeVertexNormals(); pg.add(new N(bl, dkl)); } }
+      bl.setAttribute('position', new BA(new F32(Q), 3)); bl.computeVertexNormals(); pg.add(new N(bl, dkl)); } }
   d.name = 'drohne'; return { d, prop }; }
 
 // ---------- Flug ----------
@@ -192,7 +193,7 @@ function lauf(f, L, G, S, $, text) { const { X, w } = f, { cam, ctl } = X, V = X
       else { neig *= .9; halt += dt; if (halt > HALT) zu(i + 1); } }
     d.position.copy(hier); d.rotation.set(0, 0, 0); d.rotation.order = 'ZXY'; d.rotation.z = az + Math.PI / 2; d.rotation.x = neig; d.visible = aussen || pause;
     if (!pause) { const r = new V(Math.cos(az) * Math.cos(elv), Math.sin(az) * Math.cos(elv), Math.sin(elv)); let p, q, fo;
-      if (aussen) { const h = hinten(); if (!seh) seh = h.clone(); else seh.lerp(h, 1 - Math.exp(-dt / 700)); p = seh.clone(); q = hier.clone().lerp(S[i].c, .3); fo = cam.aspect < 1 ? 52 : 38; }
+      if (aussen) { const h = hinten(); if (!seh) seh = h.clone(); else seh.lerp(h, 1 - Math.exp(-dt / 700)); p = seh.clone(); const z = S[i].c.clone().sub(hier), zl = z.length() || 1; q = hier.clone().addScaledVector(z, Math.min(.3, (cam.aspect < 1 ? 380 : 900) / zl)); fo = cam.aspect < 1 ? 52 : 38; }
       else { p = hier.clone(); q = hier.clone().addScaledVector(r, Math.max(ab, 200)); fo = fov; }
       if (misch) { misch.t += dt / (ruhig ? 1 : 900); const k = weich(grenz(misch.t, 0, 1)); if (k >= 1) misch = null; else { p = misch.p.clone().lerp(p, k); q = misch.z.clone().lerp(q, k); fo = misch.fov + (fo - misch.fov) * k; if (!aussen) d.visible = k < .5; } }
       cam.position.copy(p); ctl.target.copy(q); cam.fov = fo; cam.updateProjectionMatrix(); ctl.update(); }

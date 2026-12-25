@@ -102,12 +102,12 @@ async function zeig(i) { const [, name, ebs, url, weg] = MODELLE[i], n = ++lauf,
       d.addEventListener('keydown', taste, true); farben(d);
       if (seite(url) !== 'parallelfeld.html') { const st = d.createElement('style');   // nur ansehen: Bedienfeld der Klauenprüfung weg
         st.textContent = 'aside{display:none!important}#app{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}'; d.head.appendChild(st); const u = d.getElementById('hud'); if (u) u.textContent = 'Ziehen: drehen · 2 Finger: verschieben/zoomen'; w.dispatchEvent(new Event('resize')); }
-      setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); if (n === lauf) drohne(w, v); }, 600);
+      setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); if (n === lauf) drohne(w, v, !!kopf); }, 600);
     } catch { v.innerHTML = '<p class="d3w" role="alert">Das 3D lässt sich hier nicht öffnen.</p>'; } };
   v.appendChild(f); }
 
 // Knopf „Drohne“ im Bild (drohne.js): fliegt um das Modell und zeigt die Teile von nahem
-function drohne(w, v) { if (!window.Drohne?.kann(w)) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'd3dr'; b.textContent = 'Drohne'; b.title = 'Rundflug mit Nahansichten der Teile';
+function drohne(w, v, re) { if (!window.Drohne?.kann(w)) return; const b = document.createElement('button'); b.type = 'button'; b.className = re ? 'd3dr re' : 'd3dr'; b.textContent = 'Drohne'; b.title = 'Rundflug mit Nahansichten der Teile';
   b.onclick = () => { b.hidden = true; Drohne.start(w, v, () => { b.hidden = false; }); }; v.appendChild(b); }
 
 async function alle() { const k = $('.d3all'), m = $('.d3m'), fehlt = []; k.disabled = true; m.dataset.f = '1';
