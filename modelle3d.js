@@ -80,8 +80,8 @@ async function stand() { const d = await da(); if (!W) return;
   k.hidden = !f.length; k.textContent = `Alle offline laden (${mb(f.reduce((a, x) => a + SEITEN[x], 0))})`;
   if (!f.length && !$('.d3m').dataset.f) $('.d3m').textContent = 'Alle Modelle sind auf diesem Gerät und gehen ohne Netz.'; }
 
-function zu() { if (!W) return; lauf++; W.remove(); W = null; gesperrt.forEach(x => { x.inert = false; }); gesperrt = []; if (zur?.isConnected) zur.focus({ preventScroll: true }); }
-function liste() { lauf++; $('.d3v').replaceChildren(); W.classList.remove('bild'); $('.d3l').hidden = false; $('.d3v').hidden = true; $('.d3b').hidden = true;
+function zu() { if (!W) return; lauf++; window.Drohne?.stop(); W.remove(); W = null; gesperrt.forEach(x => { x.inert = false; }); gesperrt = []; if (zur?.isConnected) zur.focus({ preventScroll: true }); }
+function liste() { lauf++; window.Drohne?.stop(); $('.d3v').replaceChildren(); W.classList.remove('bild'); $('.d3l').hidden = false; $('.d3v').hidden = true; $('.d3b').hidden = true;
   $('#d3T').textContent = '3D-Modelle'; $('.d3s').textContent = ''; stand();
   (W.querySelector(`[data-i="${zeile}"]`) || $('.d3x')).focus({ preventScroll: true }); }
 
@@ -102,9 +102,13 @@ async function zeig(i) { const [, name, ebs, url, weg] = MODELLE[i], n = ++lauf,
       d.addEventListener('keydown', taste, true); farben(d);
       if (seite(url) !== 'parallelfeld.html') { const st = d.createElement('style');   // nur ansehen: Bedienfeld der Klauenprüfung weg
         st.textContent = 'aside{display:none!important}#app{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}'; d.head.appendChild(st); const u = d.getElementById('hud'); if (u) u.textContent = 'Ziehen: drehen · 2 Finger: verschieben/zoomen'; w.dispatchEvent(new Event('resize')); }
-      setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); }, 600);
+      setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); if (n === lauf) drohne(w, v); }, 600);
     } catch { v.innerHTML = '<p class="d3w" role="alert">Das 3D lässt sich hier nicht öffnen.</p>'; } };
   v.appendChild(f); }
+
+// Knopf „Drohne“ im Bild (drohne.js): fliegt um das Modell und zeigt die Teile von nahem
+function drohne(w, v) { if (!window.Drohne?.kann(w)) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'd3dr'; b.textContent = 'Drohne'; b.title = 'Rundflug mit Nahansichten der Teile';
+  b.onclick = () => { b.hidden = true; Drohne.start(w, v, () => { b.hidden = false; }); }; v.appendChild(b); }
 
 async function alle() { const k = $('.d3all'), m = $('.d3m'), fehlt = []; k.disabled = true; m.dataset.f = '1';
   const d = await da(), L = Object.keys(SEITEN).filter(x => !d.has(x));

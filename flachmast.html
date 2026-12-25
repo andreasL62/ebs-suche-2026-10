@@ -55739,10 +55739,10 @@ const basis = (X, Y, Z) => new THREE.Matrix4().makeBasis(X, Y, Z);
 const isoMat = (key, col) => !/^iso/.test(key) ? null : col === '#9ea3a8' ? (TMAT.iso7035 ||= new THREE.MeshStandardMaterial({ color: 0xcbd0cc, metalness: 0, roughness: .5, side: THREE.DoubleSide }))
   : (TMAT.isoZn ||= new THREE.MeshStandardMaterial({ color: 0xaeb3b6, metalness: .55, roughness: .5, side: THREE.DoubleSide }));
 function teil(key, R, pm, pw, versatz = {}, grp = 'ausl') { const parts = teilGeo(key); if (!parts) return null;
-  const t = pw.clone().sub(V3(...pm).applyMatrix4(R)), map = q => V3(...q).applyMatrix4(R).add(t);
+  const T3 = { k: key }, t = pw.clone().sub(V3(...pm).applyMatrix4(R)), map = q => V3(...q).applyMatrix4(R).add(t);
   parts.forEach(({ col, g }, i) => { const m = new THREE.Mesh(g, isoMat(key, col) || (TMAT[col] ||= new THREE.MeshStandardMaterial({ color: col, metalness: .45, roughness: .45, side: THREE.DoubleSide })));
     const v = versatz[i]; if (v === false) return; m.matrixAutoUpdate = false; m.matrix.copy(R).setPosition(t);
-    if (v?.isMatrix4) m.matrix.multiply(v); else if (v) m.matrix.multiply(new THREE.Matrix4().makeTranslation(...v)); groups[grp].g.add(m); });
+    if (v?.isMatrix4) m.matrix.multiply(v); else if (v) m.matrix.multiply(new THREE.Matrix4().makeTranslation(...v)); m.userData.teil = T3; groups[grp].g.add(m); });
   return map; }
 // Gelenkbock 3 Ebs 05.98.50-4 (Modell: X = 0 Rückseite, Bolzen bei X 44, Achse Z): Rückseite auf yBack, sgn = +1 Platte nach −y (Gleisseite), −1 nach +y.
 // Ohne Teildaten der alte Quader 180 x 110 x 16.
