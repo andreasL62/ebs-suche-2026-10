@@ -51,7 +51,7 @@ const MODELLE = [
   ['Ausleger-Bauarten', 'Versetzte Isolation, angelenkt', '30.02.01', FA('U120', VER('-0.4', '1.8', 'va'))],
   ['Ausleger-Bauarten', 'Versetzte Isolation, umgelenkt', '30.02.01', FA('U120', VER('0.4', '1.8', 'vu'))],
   ['Ausleger-Bauarten', 'Niedrige Systemhöhe SH 0,70 mit Beiseil', '30.04.01', FA('U120', VER('-0.4', '0.7', 'na'))],
-  ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000', '30.00.21', 'parallelfeld.html'],
+  ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000, Re 200 mit Y-Seil, Hänger a bis u', '30.00.21 · 07.42.39 · 07.42.54', 'parallelfeld.html'],
   ['Streckentrenner', 'Isolator kurz (Regel)', '08.12.01', 'streckentrenner.html?v=01&iso=kurz'],
   ['Streckentrenner', 'Isolator lang (große Schmutzgefahr)', '08.12.01', 'streckentrenner.html?v=01&iso=lang'],
   ['Streckentrenner', 'Einbau am Tragseil, Haupt- und Überholungsgleis', '08.12.02 a', 'streckentrenner.html?v=a'],
@@ -61,7 +61,7 @@ const MODELLE = [
   ['Elektrische Verbinder', 'C-Form, H 0,8 bis 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=c'],
   ['Elektrische Verbinder', 'S-Form, H über 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=s'],
 ];
-const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 7.3, 'streckentrenner.html': 3.6, 'verbinder.html': 3.8 };   // MB auf dem Gerät
+const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 8.3, 'streckentrenner.html': 3.6, 'verbinder.html': 3.8 };   // MB auf dem Gerät
 // Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
 const KOPF = { 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'] };
 
