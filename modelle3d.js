@@ -52,6 +52,7 @@ const MODELLE = [
   ['Ausleger-Bauarten', 'Versetzte Isolation, umgelenkt', '30.02.01', FA('U120', VER('0.4', '1.8', 'vu'))],
   ['Ausleger-Bauarten', 'Niedrige Systemhöhe SH 0,70 mit Beiseil', '30.04.01', FA('U120', VER('-0.4', '0.7', 'na'))],
   ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000, Re 200 mit Y-Seil, Hänger a bis u', '30.00.21 · 07.42.39 · 07.42.54', 'parallelfeld.html'],
+  ['Überleitstelle', 'Zwei Gleise, zwei Verbindungen, Re 200, mit Streckentrennern und elektrischen Verbindern', '07.41.01 · 07.41.10-3 · 08.12.01 · 55.21.21', 'ueberleitstelle.html'],
   ['Streckentrenner', 'Isolator kurz (Regel)', '08.12.01', 'streckentrenner.html?v=01&iso=kurz'],
   ['Streckentrenner', 'Isolator lang (große Schmutzgefahr)', '08.12.01', 'streckentrenner.html?v=01&iso=lang'],
   ['Streckentrenner', 'Einbau am Tragseil, Haupt- und Überholungsgleis', '08.12.02 a', 'streckentrenner.html?v=a'],
@@ -60,10 +61,34 @@ const MODELLE = [
   ['Streckentrenner', 'Einbau an Geradführung, Nebengleis', '08.12.02 d', 'streckentrenner.html?v=d'],
   ['Elektrische Verbinder', 'C-Form, H 0,8 bis 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=c'],
   ['Elektrische Verbinder', 'S-Form, H über 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=s'],
+  ['Seile und Kabel', 'Alle 23 Seile vom Blatt nebeneinander', '20.01.01 Bl. 1', 'seile.html'],
+  ['Seile und Kabel', 'DIN 43138 BzII-10x49, Ø 4,5', '20.01.01 Bl. 1 Nr. 1', 'seile.html?nr=1'],
+  ['Seile und Kabel', 'DIN 43138 BzII-16x84, Ø 6,2', '20.01.01 Bl. 1 Nr. 2', 'seile.html?nr=2'],
+  ['Seile und Kabel', 'DIN 48201 25/7-BzII, Ø 6,3', '20.01.01 Bl. 1 Nr. 3', 'seile.html?nr=3'],
+  ['Seile und Kabel', 'DIN 48201 35/7-BzII, Ø 7,5', '20.01.01 Bl. 1 Nr. 4', 'seile.html?nr=4'],
+  ['Seile und Kabel', 'DIN 48201 50/7-BzII, Ø 9,0', '20.01.01 Bl. 1 Nr. 5', 'seile.html?nr=5'],
+  ['Seile und Kabel', 'DIN 48201 70/19-BzII, Ø 10,5', '20.01.01 Bl. 1 Nr. 6', 'seile.html?nr=6'],
+  ['Seile und Kabel', 'DIN 48201 95/19-BzII, Ø 12,5', '20.01.01 Bl. 1 Nr. 7', 'seile.html?nr=7'],
+  ['Seile und Kabel', 'DIN 48201 120/19-BzII, Ø 14,0', '20.01.01 Bl. 1 Nr. 8', 'seile.html?nr=8'],
+  ['Seile und Kabel', 'Siemens 8WL7060-2 10x49, Ø 4,65', '20.01.01 Bl. 1 Nr. 9', 'seile.html?nr=9'],
+  ['Seile und Kabel', 'DIN 48201 70/19-E-Cu, Ø 10,5', '20.01.01 Bl. 1 Nr. 10', 'seile.html?nr=10'],
+  ['Seile und Kabel', 'DIN 48201 95/19-E-Cu, Ø 12,5', '20.01.01 Bl. 1 Nr. 11', 'seile.html?nr=11'],
+  ['Seile und Kabel', 'DIN 48201 120/19-E-Cu, Ø 14,0', '20.01.01 Bl. 1 Nr. 12', 'seile.html?nr=12'],
+  ['Seile und Kabel', 'DIN 43138 E-Cu-35x133, Ø 9,0', '20.01.01 Bl. 1 Nr. 14', 'seile.html?nr=14'],
+  ['Seile und Kabel', 'DIN 43138 E-Cu-50x133, Ø 13,4', '20.01.01 Bl. 1 Nr. 15', 'seile.html?nr=15'],
+  ['Seile und Kabel', 'Rundseil 50, in Anlehnung an DIN 46438, DIN 46440, Ø 14,6', '20.01.01 Bl. 1 Nr. 16', 'seile.html?nr=16'],
+  ['Seile und Kabel', 'DIN 43138 E-Cu-70x189, Ø 13,0', '20.01.01 Bl. 1 Nr. 17', 'seile.html?nr=17'],
+  ['Seile und Kabel', 'DIN 43138 E-Cu-95x259, Ø 14,7', '20.01.01 Bl. 1 Nr. 18', 'seile.html?nr=18'],
+  ['Seile und Kabel', 'DIN 43138 E-Cu-120x336, Ø 16,4', '20.01.01 Bl. 1 Nr. 19', 'seile.html?nr=19'],
+  ['Seile und Kabel', 'DIN EN 50182 243-AL1, Ø 20,3', '20.01.01 Bl. 1 Nr. 21', 'seile.html?nr=21'],
+  ['Seile und Kabel', 'DIN EN 50182 626-AL1, Ø 32,6', '20.01.01 Bl. 1 Nr. 22', 'seile.html?nr=22'],
+  ['Seile und Kabel', '(N)A(ST)YY-01x100 RM0,6/1kV, Ø 20,0', '20.01.01 Bl. 1 Nr. 24', 'seile.html?nr=24'],
+  ['Seile und Kabel', '(N)A(ST)YY-01x110 RM0,6/1kV, Ø 21,0', '20.01.01 Bl. 1 Nr. 25', 'seile.html?nr=25'],
+  ['Seile und Kabel', '(N)AYY-01x110 RM0,6/1kV, Ø 21,0', '20.01.01 Bl. 1 Nr. 26', 'seile.html?nr=26'],
 ];
-const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 8.3, 'streckentrenner.html': 3.6, 'verbinder.html': 3.8 };   // MB auf dem Gerät
+const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 8.3, 'ueberleitstelle.html': 9.8, 'streckentrenner.html': 3.6, 'verbinder.html': 3.8, 'seile.html': 1.3 };   // MB auf dem Gerät
 // Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
-const KOPF = { 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'] };
+const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'] };
 
 const LAGER = 'ebs2-3d';   // Cache in sw.js, bleibt bei App-Updates liegen
 const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -100,7 +125,7 @@ async function zeig(i) { const [, name, ebs, url, weg] = MODELLE[i], n = ++lauf,
   const uhr = setInterval(() => { try { if (n !== lauf) return clearInterval(uhr); if (f.contentWindow.location.pathname.endsWith(seite(url))) farben(f.contentDocument); } catch {} }, 10);
   f.onload = () => { clearInterval(uhr); if (n !== lauf) return; try { const d = f.contentDocument, w = f.contentWindow; if (!d.getElementById('view')) throw 0;
       d.addEventListener('keydown', taste, true); farben(d);
-      if (seite(url) !== 'parallelfeld.html') { const st = d.createElement('style');   // nur ansehen: Bedienfeld der Klauenprüfung weg
+      if (!['parallelfeld.html', 'ueberleitstelle.html'].includes(seite(url))) { const st = d.createElement('style');   // nur ansehen: Bedienfeld der Klauenprüfung weg
         st.textContent = 'aside{display:none!important}#app{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}'; d.head.appendChild(st); const u = d.getElementById('hud'); if (u) u.textContent = 'Ziehen: drehen · 2 Finger: verschieben/zoomen'; w.dispatchEvent(new Event('resize')); }
       setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); if (n === lauf) drohne(w, v, !!kopf); }, 600);
     } catch { v.innerHTML = '<p class="d3w" role="alert">Das 3D lässt sich hier nicht öffnen.</p>'; } };
@@ -124,7 +149,7 @@ function auf() { if (W) return; zur = document.activeElement; zeile = -1;
   W = document.createElement('div'); W.id = 'd3'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-modal', 'true'); W.setAttribute('aria-labelledby', 'd3T');
   const G = [...new Set(MODELLE.map(m => m[0]))];
   W.innerHTML = `<div class="d3h"><button type="button" class="d3b" hidden>← Zurück</button><div class="d3t"><b id="d3T"></b><span class="d3s"></span></div><button type="button" class="d3x" aria-label="Schließen">✕</button></div>
-    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Streckentrenner und elektrischer Verbinder sind nach ihren Blättern gebaut.</p>
+    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Streckentrenner, elektrischer Verbinder und Seile sind nach ihren Blättern gebaut.</p>
       <div class="d3o1"><button type="button" class="d3all" hidden></button><span class="d3m" role="status"></span></div>
       ${G.map(g => `<h2>${h(g)}</h2><div class="d3g">${MODELLE.map((m, i) => m[0] === g ? `<button type="button" data-i="${i}"><span class="d3n1">${h(m[1])}</span><span class="d3e">Ebs ${h(m[2])}</span><span class="d3o"></span></button>` : '').join('')}</div>`).join('')}</div>
     <div class="d3v" hidden></div>`;
