@@ -54757,7 +54757,7 @@ const SEILE = [
 ];
 const $ = s => document.querySelector(s), alleB = s => [...document.querySelectorAll(s)], V3 = (...a) => new THREE.Vector3(...a);
 const q = new URLSearchParams(location.search), komma = (v, n) => v.toFixed(n).replace('.', ','), dz = d => String(d).replace('.', ',') + (Number.isInteger(d) ? ',0' : '');
-const S = { nr: SEILE.some(s => s.nr === +q.get('nr')) ? +q.get('nr') : 0, m: true };   // 0 = alle nebeneinander
+const S = { nr: SEILE.some(s => s.nr === +q.get('nr')) ? +q.get('nr') : 0, m: false };   // 0 = alle nebeneinander
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: q.get('bild') === '1' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -54821,7 +54821,7 @@ let LB = [], blick = 'schraeg'; const RAND = 10;
 const LM = new THREE.LineBasicMaterial({ color: 0x1565c0, depthTest: false, transparent: true });
 function label(t, o, k, nr) { const el = document.createElement('div'); el.className = k; el.textContent = t; if (nr) { el.onclick = () => waehle(nr); } $('#lbl').append(el); LB.push({ el, o }); }
 function zeigen() { root.clear(); massG.children.forEach(c => c.geometry.dispose()); massG.clear(); LB.forEach(l => l.el.remove()); LB = [];
-  if (!S.nr) { let y = 0; for (const s of SEILE) { const g = seil(s, true); y -= s.d / 2; g.position.set(0, y, s.d / 2); y -= s.d / 2 + RAND; root.add(g); label(String(s.nr), V3(root.children.length % 2 ? -11 : -34, g.position.y, 0), 'nr', s.nr); } }
+  if (!S.nr) { let y = 0; for (const s of SEILE) { const g = seil(s, true); y -= s.d / 2; g.position.set(0, y, s.d / 2); y -= s.d / 2 + RAND; root.add(g); if (S.m) label(String(s.nr), V3(root.children.length % 2 ? -11 : -34, g.position.y, 0), 'nr', s.nr); } }
   else { const s = akt(), g = seil(s); g.position.set(0, 0, 0); root.add(g);
     if (S.m) { const r = s.d / 2, z = -r - s.d * .35, P = [V3(0, -r, 0), V3(0, -r, z - r * .15), V3(0, r, 0), V3(0, r, z - r * .15), V3(0, -r, z), V3(0, r, z)], a = r * .22; for (const e of [-1, 1]) for (const f of [-1, 1]) P.push(V3(0, e * r, z), V3(0, e * (r - a), z + f * a * .4));
       const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(P), LM); l.renderOrder = 9; massG.add(l); label(`Ø ${dz(s.d)}${g.userData.iso ? ' mit Isolation' : ''}`, V3(0, 0, z - r * .35), 'ml'); } }
@@ -54831,12 +54831,12 @@ function schilder() { const w = view.clientWidth, h = view.clientHeight; for (co
 const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const aufbauText = s => s.buendel ? 'Feine Drähte zu Bündeln zusammengefasst' : s.lagen ? s.lagen.join(' + ') + ' Drähte' : `7 Litzen zu ${s.litzen.reduce((a, b) => a + b)} Drähten (${s.litzen.join(' + ')})`;
 function text() { const s = akt();
-  $('#was').innerHTML = !s ? '<b>Seile und Kabel nach Ebs 20.01.01 Bl. 1</b><br>Nummer oder Seil antippen' : `<b>Nr. ${s.nr} · ${h(s.bez)}</b><br>Ø ${dz(s.d)} mm · ${h(s.mm2)} mm² · ${h(/Dr/.test(s.z) ? s.z : s.z + ' Drähte')} · ${h(s.w)}<br>${h(s.v)}`;
+  $('#was').innerHTML = !s ? '<b>Seile und Kabel nach Ebs 20.01.01 Bl. 1</b><br>Seil antippen' : `<b>Nr. ${s.nr} · ${h(s.bez)}</b><br>Ø ${dz(s.d)} mm · ${h(s.mm2)} mm² · ${h(/Dr/.test(s.z) ? s.z : s.z + ' Drähte')} · ${h(s.w)}<br>${h(s.v)}`;
   const Z = (a, b) => b ? `<tr><th>${a}</th><td>${h(b)}</td></tr>` : ''; let g = '';
   $('#fi').innerHTML = (s ? `<h1>Nr. ${s.nr} · ${h(s.bez)}</h1><h2>Werte vom Blatt</h2><table>${Z('Durchmesser', dz(s.d) + ' mm') + Z('Nennquerschnitt', s.mm2 + ' mm²') + Z('Dauerstrom', s.A && s.A + ' A') + Z('Gewicht', s.kg + ' kg/km') + Z('Werkstoff', s.w) + Z('Drähte', s.z) + Z('Verwendung', s.v) + Z('Hinweis', s.f)}</table>
       <h2>Nicht vom Blatt, im Modell angenommen</h2><table>${Z('Aufbau', aufbauText(s)) + (s.dr || s.buendel ? '' : Z('Drahtdurchmesser', `rund ${komma(2 * seil(s).userData.ra, 2)} mm, gerechnet`)) + (s.yy ? Z('Isolierung und Mantel', 'Zusammen ' + komma(seil(s).userData.iso, 1) + ' mm, Aufteilung und Farbe angenommen') : s.buendel ? Z('Isolation', '1,8 mm angenommen') : '')}</table><ul class="m"><li>Das Blatt nennt Drahtzahl und Durchmesser. Schlaglänge, Schlagrichtung und Lagenaufbau stehen nicht drauf.</li>${s.buendel ? '<li>6743 Drähte Ø 0,1 sind nicht einzeln gezeichnet.</li>' : ''}<li>Das abgesetzte Ende zeigt nur den Aufbau.</li></ul>` : '<h1>Seile und Kabel</h1>')
     + '<h2>Alle Seile vom Blatt</h2>' + SEILE.map(t => (t.g !== g ? `<h2>${h(g = t.g)}</h2>` : '') + `<button class="t${t.nr === S.nr ? ' on' : ''}" data-n="${t.nr}"><b>${t.nr}</b><span>${h(t.bez)}</span><small>Ø ${dz(t.d)} · ${h(t.v)}</small></button>`).join('') + '<ul class="m"><li>Nr. 13, 20 und 23 sind auf dem Blatt leer.</li><li>Feindrähtige Stahlseile stehen auf Ebs 20.01.02.</li></ul>';
-  alleB('#fi .t').forEach(b => b.onclick = () => waehle(+b.dataset.n)); $('#bM').textContent = S.m ? 'Maß aus' : 'Maß ein'; $('#bM').classList.toggle('on', S.m); $('#bM').parentNode.hidden = !s; $('#bA').classList.toggle('on', !s); }
+  alleB('#fi .t').forEach(b => b.onclick = () => waehle(+b.dataset.n)); $('#bM').textContent = (s ? 'Maß' : 'Nummern') + (S.m ? ' aus' : ' ein'); $('#bM').classList.toggle('on', S.m); $('#bA').classList.toggle('on', !s); }
 function waehle(nr) { S.nr = nr; zeigen(); text(); $('#fi').scrollTop = 0; schau(nr && blick === 'oben' ? 'schraeg' : blick); }
 const BLICK = { schraeg: [.62, -.7, .42], schnitt: [-1, 0, 0], seite: [0, -1, 0], oben: [0, 0, 1] };
 function einpassen() { const b = new THREE.Box3().setFromObject(root), c = b.getCenter(V3()), d = camera.position.clone().sub(controls.target).normalize(), w = view.clientWidth, H = view.clientHeight; if (!w || !H) return; if (S.nr && S.m) b.expandByPoint(V3(0, 0, -akt().d)); if (!S.nr) b.min.x = -45; b.getCenter(c);

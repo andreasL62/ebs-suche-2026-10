@@ -89,7 +89,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;margin:10px 0 4px}
       <label class="chk"><input type="checkbox" id="e_kw" checked>Kettenwerke (TS + FD)</label>
       <label class="chk"><input type="checkbox" id="e_hg" checked>Hänger</label>
       <label class="chk"><input type="checkbox" id="e_gleis" checked>Gleis</label>
-      <label class="chk"><input type="checkbox" id="e_mass" checked>Maße</label>
+      <label class="chk"><input type="checkbox" id="e_mass">Maße</label>
       <label class="chk"><input type="checkbox" id="farbig">Kettenwerke farbig (KW 1 blau, KW 2 orange)</label>
     </div>
     <p class="note">Blick in Fahrtrichtung (+x), Maste links vom Gleis. KW 1 kommt von hinten (Nachspannung hinten), ist an Stp 1 hochgezogen und an Stp 2 befahren; KW 2 umgekehrt (Ebs 07.26.21). Hänger: Stromschlaufe am Fahrdraht hinter, am Tragseil vor dem Hänger (Ebs 07.42.54 Bl. 3). b-Maß von Gleismitte: + vom Mast weg, − zum Mast. Bedienen: 1 Finger drehen, 2 Finger zoomen/schieben.</p>
@@ -56485,7 +56485,7 @@ const PAARE = {
   ad: { t: 'a1 + d1  (−40 ≤ b5 ≤ 0, Maste rechts)', st: ['a1', 'd1'], b0: [40, 40] } };
 const dTsHz = (ba, mvk) => /^[ac]/.test(ba) ? 0.30 : (mvk <= 3.20 + 1e-9 ? 0.90 : 0.70);   // 30.00.21: 300 bzw. 700 (Fußnote 1: 900 bei MVK ≤ 3,20)
 
-const S = { paar: 'ab', p: 'U120', h: 9, mvk: 3.00, fh: 5.50, a: 65, b: [40, -40], farbig: true, hba: 'h', schau: false };
+const S = { paar: 'ab', p: 'U120', h: 9, mvk: 3.00, fh: 5.50, a: 65, b: [40, -40], farbig: false, hba: 'h', schau: false };
 const KWF = [{ ts: 0x2f6fc0, fd: 0x3d8ff0, css: '#2f7fd6' }, { ts: 0xc46a00, fd: 0xf08a10, css: '#e07b00' }];
 const MAT_TS0 = new THREE.MeshStandardMaterial({ color: 0xa8843f, metalness: .6, roughness: .38 }), MAT_FD0 = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: .6, roughness: .35 });
 const MAT_KW = KWF.map(c => ({ ts: new THREE.MeshStandardMaterial({ color: c.ts, metalness: .35, roughness: .45 }), fd: new THREE.MeshStandardMaterial({ color: c.fd, metalness: .35, roughness: .45 }) }));
@@ -56753,7 +56753,7 @@ function panel() {
     <table>${x.r.rohre.filter(q => x.rolle === 'hz' || q.key !== 'RH').map(q => `<tr><td>${esc(q.name)}</td><td class="n">${q.schnitt != null ? f3(q.schnitt) + ' m' : '–'}</td></tr>`).join('')}</table>`).join('')).join('');
   $('sub').textContent = `Paar ${P.t.replace(/\s+/g, ' ')} · MVK ${f2(S.mvk)} · FH ${f2(S.fh)} · a1 ${f2(S.a)} m`;
 }
-function ebenen() { const on = k => !S.schau && $('e_' + k)?.checked !== false; WG.schau.visible = S.schau; $('leg').style.display = S.schau ? 'none' : '';
+function ebenen() { const on = k => !S.schau && $('e_' + k)?.checked !== false; WG.schau.visible = S.schau; $('leg').style.display = S.schau ? 'none' : ''; [...$('leg').children].forEach((x, i) => { x.hidden = i < 2 && !S.farbig; });
   for (const c of MC) { for (const k of ['stiel', 'blech', 'fuss', 'anker', 'fund', 'bef', 'klaue']) c.sub[k].visible = on('mast'); c.sub.ausl.visible = on('ausl'); c.sub.draht.visible = on('ausl'); }
   WG.kw.visible = on('kw'); WG.haenger.visible = on('hg'); WG.gleis.visible = on('gleis'); WG.mass.visible = S.schau || on('mass'); }
 

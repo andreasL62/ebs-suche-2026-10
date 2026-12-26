@@ -54808,9 +54808,9 @@ function nummern() { NL.forEach(l => l.el.remove()); NL = []; if (!S.n) return; 
     if (t.p === '12') o.set(W.t * .53, o.y, (K.H + K.zts) / 2 - 8); if (t.i === '15-1' || t.i === '15-2') o.set(K.bo[0], o.y, K.bo[2]); if (t.i === '15-3') o.set(...K.sl);
     el.className = 'nr'; el.textContent = t.p; el.dataset.s = s; el.onclick = ev => { ev.stopPropagation(); waehle(s, t); }; $('#lbl').append(el); NL.push({ el, o }); }
   marke(); }
-// Leiter immer beschriftet, wie auf dem Blatt am rechten Ende
+// Leiter am rechten Ende beschriftet, zusammen mit Maßen oder Nummern (beim Öffnen aus)
 let LL = [];
-function leiter() { LL.forEach(l => l.el.remove()); LL = []; const W = DATEN.mass[S.a], z1 = W.f[S.f].zts, x = 3 * W.t + 185;
+function leiter() { LL.forEach(l => l.el.remove()); LL = []; if (!S.m && !S.n) return; const W = DATEN.mass[S.a], z1 = W.f[S.f].zts, x = 3 * W.t + 185;
   for (const [n, y, z] of [['TS 1', 0, z1], ['TS 2', -W.c, z1], ['FD 1', 0, 0], ['FD 2', -W.c, 0]]) { const el = document.createElement('div'); el.className = 'ld'; el.textContent = n; $('#lbl').append(el); LL.push({ el, o: new THREE.Vector3(x, y, z) }); } }
 const pv = new THREE.Vector3();
 function setzeLabel() { const w = view.clientWidth, h = view.clientHeight, frei = []; let weg = '';
