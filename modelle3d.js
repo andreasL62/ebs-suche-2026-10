@@ -86,10 +86,20 @@ const MODELLE = [
   ['Seile und Kabel', '(N)A(ST)YY-01x100 RM0,6/1kV, Ø 20,0', '20.01.01 Bl. 1 Nr. 24', 'seile.html?nr=24'],
   ['Seile und Kabel', '(N)A(ST)YY-01x110 RM0,6/1kV, Ø 21,0', '20.01.01 Bl. 1 Nr. 25', 'seile.html?nr=25'],
   ['Seile und Kabel', '(N)AYY-01x110 RM0,6/1kV, Ø 21,0', '20.01.01 Bl. 1 Nr. 26', 'seile.html?nr=26'],
+  ['Fahrdrähte', 'Alle 9 Fahrdrähte vom Blatt nebeneinander', '20.01.03', 'fahrdraehte.html'],
+  ['Fahrdrähte', 'AC-80, Cu ETP, keine Kennrille', '20.01.03 Nr. 1', 'fahrdraehte.html?nr=1'],
+  ['Fahrdrähte', 'AC-100, Cu ETP, keine Kennrille', '20.01.03 Nr. 2', 'fahrdraehte.html?nr=2'],
+  ['Fahrdrähte', 'AC-120, Cu ETP, keine Kennrille', '20.01.03 Nr. 3', 'fahrdraehte.html?nr=3'],
+  ['Fahrdrähte', 'AC-100, Cu Ag 0,1, zwei Kennrillen', '20.01.03 Nr. 4', 'fahrdraehte.html?nr=4'],
+  ['Fahrdrähte', 'AC-120, Cu Ag 0,1, zwei Kennrillen', '20.01.03 Nr. 5', 'fahrdraehte.html?nr=5'],
+  ['Fahrdrähte', 'AC-120, Cu Mg 0,5, drei Kennrillen', '20.01.03 Nr. 6', 'fahrdraehte.html?nr=6'],
+  ['Fahrdrähte', 'AC-100, Cu Mg 0,02, drei Kennrillen', '20.01.03 Nr. 7', 'fahrdraehte.html?nr=7'],
+  ['Fahrdrähte', 'AC-100, Cu Sn 0,1, eine Kennrille', '20.01.03 Nr. 8', 'fahrdraehte.html?nr=8'],
+  ['Fahrdrähte', 'AC-120, Cu Sn 0,1, eine Kennrille', '20.01.03 Nr. 9', 'fahrdraehte.html?nr=9'],
 ];
-const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 8.3, 'ueberleitstelle.html': 9.8, 'streckentrenner.html': 3.6, 'verbinder.html': 3.8, 'seile.html': 1.3 };   // MB auf dem Gerät
+const SEITEN = { 'klauen.html': 7.7, 'flachmast.html': 7.3, 'parallelfeld.html': 8.3, 'ueberleitstelle.html': 9.8, 'streckentrenner.html': 3.6, 'verbinder.html': 3.8, 'seile.html': 1.3, 'fahrdraehte.html': 1.3 };   // MB auf dem Gerät
 // Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
-const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'] };
+const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'], 'fahrdraehte.html': ['Fahrdrähte', 'Ebs 20.01.03'] };
 
 const LAGER = 'ebs2-3d';   // Cache in sw.js, bleibt bei App-Updates liegen
 const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -150,7 +160,7 @@ function auf() { if (W) return; zur = document.activeElement; zeile = -1;
   W = document.createElement('div'); W.id = 'd3'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-modal', 'true'); W.setAttribute('aria-labelledby', 'd3T');
   const G = [...new Set(MODELLE.map(m => m[0]))], zahl = n => n === 1 ? '1 Modell' : `${n} Modelle`;   // Gruppen starten eingeklappt
   W.innerHTML = `<div class="d3h"><button type="button" class="d3b" hidden>← Zurück</button><div class="d3t"><b id="d3T"></b><span class="d3s"></span></div><button type="button" class="d3x" aria-label="Schließen">✕</button></div>
-    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Streckentrenner, elektrischer Verbinder und Seile sind nach ihren Blättern gebaut.</p>
+    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Streckentrenner, elektrischer Verbinder, Seile und Fahrdrähte sind nach ihren Blättern gebaut.</p>
       <div class="d3o1"><button type="button" class="d3all" hidden></button><span class="d3m" role="status"></span></div>
       ${G.map(g => `<details class="d3k"><summary><h2>${h(g)}</h2><span class="d3z">${zahl(MODELLE.filter(m => m[0] === g).length)}</span></summary><div class="d3g">${MODELLE.map((m, i) => m[0] === g ? `<button type="button" data-i="${i}"><span class="d3n1">${h(m[1])}</span><span class="d3e">Ebs ${h(m[2])}</span><span class="d3o"></span></button>` : '').join('')}</div></details>`).join('')}</div>
     <div class="d3v" hidden></div>`;
