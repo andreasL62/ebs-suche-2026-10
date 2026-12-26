@@ -1102,9 +1102,10 @@ async function admSetup() {
   const bad = await admAll(p1, myN()); render();
   if (bad.length) alert('Auf ' + bad.length + ' Baustelle(n) ist schon jemand anderes Admin – dort nicht eingerichtet.'); }
 /* Codes für einen neuen Kollegen (nur Admin): 1 App-Adresse, 2 Online-Abgleich (Datenbank + Team-Code), 3 OneDrive-Freigabe-Link.
-   Die Codes entstehen auf dem Gerät aus den hier gespeicherten Zugängen (qr.js, offline) – nichts davon steht im Code oder im Netz. */
+   Die Codes entstehen auf dem Gerät aus den hier gespeicherten Zugängen (qr.js, offline) – nichts davon steht im Code oder im Netz.
+   Code 1 führt immer zur Kollegen-Version, egal wo die App gerade läuft. */
 function qrNeu() { if (!isAdm()) return;
-  const app = location.origin + location.pathname.replace(/index\.html$/, ''), b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const app = 'https://andreasl62.github.io/ebs-suche-2026-10/', b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const sy = syCfg(), od = window.EBS_LINK?.() || '';
   const codes = [['1 · App', app, 'Mit der Kamera scannen → App öffnet sich → Teilen → „Zum Home-Bildschirm“ (Android: „App installieren“).'],
     ['2 · Online-Abgleich', sy ? app + '#olsync=' + b64(JSON.stringify({ url: sy.url, code: sy.code })) : '', 'Datenbank-Adresse und Team-Code.'],

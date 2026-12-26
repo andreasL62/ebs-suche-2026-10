@@ -52,19 +52,43 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;margin:10px 0 4px}
   aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
 }
 @media (max-width:820px){#vbtn{flex-wrap:nowrap;overflow-x:auto;max-width:none;right:0;padding-bottom:4px;touch-action:pan-x}#vbtn button{white-space:nowrap}}
+#mfh{position:absolute;left:8px;bottom:8px;width:min(620px,calc(100% - 16px));z-index:4;display:grid;grid-template-columns:auto minmax(130px,220px) 1fr;gap:4px 16px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(4,19,27,.9);color:#e9fbff;border:1px solid #1b6f86}
+#mfh[hidden],#mfl[hidden]{display:none}
+.mfz{display:grid;min-width:128px}.mfz b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.mfk{font-size:12px;color:#a9ccd8}
+#mfh.zu{border-color:#ff4d5e}#mfh.zu .mfz b,#mfh.zu #mfw{color:#ff8a95}
+#mfs{width:100%;height:56px;display:block}.mft{display:grid;font-size:12.5px;font-variant-numeric:tabular-nums}.mft span+span{color:#a9ccd8}
+.mfg{grid-column:1/-1;overflow-x:auto;display:flex;gap:6px;align-items:center}.mfg button{background:#0c2a36;color:#e9fbff;border-color:#24596a;min-height:36px}.mfg button[aria-pressed=true]{background:#19d3ff;border-color:#19d3ff;color:#04131b}.mfg button:disabled{opacity:.45}
+#view.mf #leg{bottom:var(--mfh)}#vbtn #mfan{background:#04131b;color:#8fe9ff;border-color:#1b6f86}
+#mfl{position:absolute;left:0;top:0;z-index:3;pointer-events:none;font:700 15px/1.3 system-ui,Segoe UI,Roboto,sans-serif;font-variant-numeric:tabular-nums;background:rgba(4,19,27,.9);color:#8fe9ff;border:1px solid #19d3ff;border-radius:6px;padding:1px 7px;white-space:nowrap}#mfl.zu{color:#ff8a95;border-color:#ff4d5e}
+.mfw{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}.mfw button{min-height:38px}.mfw button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.mfw .breit{grid-column:1/-1}
+#mfc{width:100%;display:block;touch-action:pan-y}#mfcw{min-height:18px}#mfgr{width:64px;font:inherit;font-size:16px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+@media (max-width:820px){#mfh{grid-template-columns:auto 1fr;padding:6px 8px;gap:2px 10px;left:4px;width:calc(100% - 8px);bottom:4px}.mfz{min-width:112px}.mfz b{font-size:24px}#mfs{height:44px}.mft{grid-column:1/-1;font-size:12px}.mfg button{padding:6px 9px;white-space:nowrap}}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="view">
     <div id="vbtn">
-      <button data-v="ueber">Übersicht</button><button data-v="verb">Verbindung</button><button data-v="gleis">Gleisrichtung</button><button data-v="oben">Oben</button><button data-v="weiche">Weiche</button><button data-v="kreuz">Oberleitungskreuzung</button><button data-v="kende">Klemmbacken</button><button data-v="wechsel">Wechselhänger</button><button data-v="verbinder">Verbinder 55.21.21</button><button data-v="ausgl">Ausgleichverbinder</button><button data-v="zusatz">Zusatzverbinder</button><button data-v="tr">Streckentrenner</button><button data-v="rsp">Radspanner</button>
+      <button id="mfan">Messfahrt</button><button data-v="ueber">Übersicht</button><button data-v="verb">Verbindung</button><button data-v="gleis">Gleisrichtung</button><button data-v="oben">Oben</button><button data-v="weiche">Weiche</button><button data-v="kreuz">Oberleitungskreuzung</button><button data-v="kende">Klemmbacken</button><button data-v="wechsel">Wechselhänger</button><button data-v="verbinder">Verbinder 55.21.21</button><button data-v="ausgl">Ausgleichverbinder</button><button data-v="zusatz">Zusatzverbinder</button><button data-v="tr">Streckentrenner</button><button data-v="rsp">Radspanner</button>
     </div>
     <div id="leg"><span><span class="sw" style="background:#2f7fd6"></span> Speisung Gleis 1</span><span><span class="sw" style="background:#e07b00"></span> Speisung Gleis 2</span></div>
   </div>
   <aside>
     <h1>Überleitstelle</h1>
     <div class="sub">Zwei Streckengleise, zwei Verbindungen, je ein Streckentrenner. Beispiel mit Regelmaßen, es gilt das Blatt.</div>
+    <h2>Messfahrt</h2>
+    <div class="mfw">
+      <button type="button" class="breit" id="mfalles">Alles messen</button>
+      <button type="button" data-mw="1">Gleis 1</button><button type="button" data-mw="2">Gleis 2</button><button type="button" data-mw="A">Verbindung A</button><button type="button" data-mw="B">Verbindung B</button>
+      <button type="button" class="breit" id="mfdr" hidden>Drohne aus dem Fahrzeug starten</button>
+    </div>
+    <div class="rg"><div class="rgk"><label for="mfv">Geschwindigkeit</label><b id="mfvw">40</b><span class="u" style="width:auto">km/h</span></div><div class="rgz"><input type="range" id="mfv" min="5" max="120" step="5" value="40"></div></div>
+    <label class="chk">Grenzwert b ± <input id="mfgr" inputmode="decimal" value="40"> cm</label>
+    <svg id="mfc" viewBox="0 0 350 152" role="img" aria-labelledby="mfct"></svg>
+    <div class="note" id="mfct"></div><div class="note" id="mfcw"></div>
+    <div id="mfpr"></div>
+    <details><summary>b-Maß an den Stützpunkten</summary><div id="mfst"></div></details>
+    <div class="w info">Gerechnet aus Fahrdraht und Gleis dieses Modells. Es ist keine Messung auf der Baustelle.</div>
     <h2>Angenommen</h2>
     <div id="ann"></div>
     <h2>Werte</h2>
@@ -79,6 +103,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;margin:10px 0 4px}
       <label class="chk"><input type="checkbox" id="e_tr" checked>Streckentrenner</label>
       <label class="chk"><input type="checkbox" id="e_verb" checked>Oberleitungskreuzung und elektrische Verbinder</label>
       <label class="chk"><input type="checkbox" id="e_gleis" checked>Gleise und Weichen</label>
+      <label class="chk"><input type="checkbox" id="e_fz" checked>Messfahrzeug</label>
       <label class="chk"><input type="checkbox" id="e_mass" checked>Beschriftung</label>
       <label class="chk"><input type="checkbox" id="farbig" checked>Kettenwerke nach Speisung einfärben</label>
     </div>
@@ -56730,7 +56755,7 @@ const M_GUSS = mm(0xcccfd4, .45, .45), M_SEIL = mm(0xa8843f, .6, .38), M_CU = mm
   M_BETON = mm(0xa9a69e, 0, .95), M_KASTEN = mm(0xb9bfc4, .3, .55), M_ROT = mm(0xc8102e, .2, .5), M_GELB = mm(0xe0b400, .1, .6);
 for (const m of [M_VZ, M_KASTEN]) m.side = THREE.DoubleSide;
 
-const WG = {}; for (const k of ['mast', 'ausl', 'kw', 'haenger', 'trenner', 'verb', 'gleis', 'mass']) { WG[k] = new THREE.Group(); scene.add(WG[k]); }
+const WG = {}; for (const k of ['mast', 'ausl', 'kw', 'haenger', 'trenner', 'verb', 'gleis', 'fz', 'mass']) { WG[k] = new THREE.Group(); scene.add(WG[k]); }
 
 // ---------- Grundkörper in eine Gruppe ----------
 const box = (g, x0, x1, y0, y1, z0, z1, mat) => { const q = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); q.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); const m = new THREE.Mesh(q, mat); g.add(m); return m; };
@@ -57179,13 +57204,14 @@ const ANNAHMEN = [['Kettenwerk', 'Re 200, Fahrdrahthöhe 5,50 m, Systemhöhe 1,8
   ['Ausgleichverbinder', 'Sitzen etwa 9 m neben der Mitte des Streckentrenners. Erst dort sind Tragseil und Fahrdraht die geforderten 0,80 m auseinander.'],
   ['Hauptfahrrichtung', 'Rechtsverkehr: Gleis 1 nach links, Gleis 2 nach rechts in der Ansicht. Danach richtet sich, auf welcher Seite der Kreuzung der elektrische Verbinder sitzt.'],
   ['Vereinfacht', 'Radspanner und Klemmen der Ausgleichverbinder sind nach Hauptmaßen gezeichnet, nicht als Einzelteile. Wechselhänger wie normale Hänger dargestellt. Schlaglänge und Lagenaufbau der Seile stehen nicht auf 20.01.01.'],
+  ['Messfahrzeug', 'Form frei erfunden. Schleifstück 1,95 m breit, bis 60 cm neben der Mitte eben. Als anliegend zählt ein Fahrdraht bis 15 mm über dem Schleifstück. Grenzwert 40 cm einstellbar. Ohne Wind, Anhub und Gleisüberhöhung.'],
   ['Kurze Hänger', 'Vor den Radspannern sind einzelne Hänger kürzer als 0,50 m. Dort Bauart und Mindestlänge nach dem Blatt prüfen.']];
 function panel() { $('seile').innerHTML = '<table>' + SEILTAB.map(([a, b, c]) => `<tr><td>${esc(a)}<br><small>${esc(b)}</small></td><td class="n">${esc(c)}</td></tr>`).join('') + '</table>'; $('ann').innerHTML = ANNAHMEN.map(([a, b]) => `<div class="w warn"><b>${esc(a)}:</b> ${esc(b)}</div>`).join('');
   const z = (a, b) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`, L = KETTE.A.x1 - KETTE.A.x0;
   $('werte').innerHTML = `<table>${z('Gleisabstand', f2(GA) + ' m')}${z('Weichenanfang bis Weichenanfang', f2(WA2 - WA1) + ' m')}${z('Spannweiten', '50,00 bis 60,40 m')}${z('Winkel der Fahrdrähte an der Kreuzung', f2(kreuzWinkel()) + '°')}${z('Auflaufstelle neben Gleismitte', '575 mm')}${z('Abstand a der Wechselhänger', f2(Math.abs(W41.xh - W41.xv)) + ' m')}${z('Tragseile an der Kreuzung', Math.round(KREUZ.A1.tsAbst) + ' mm übereinander')}${z('Kettenwerk einer Verbindung', f2(L) + ' m')}${z('Maste', ORT.length)}</table>`;
   $('quellen').innerHTML = [['02.39.02 Bl. 3', 'Aufbau Überleitstelle'], ['07.41.01', 'Bespannung der Weichen'], ['07.41.10-3, 07.41.03/a', 'Oberleitungskreuzung mit Einbau'], ['55.21.21 a', 'Verbinder zwischen den Kettenwerken an jeder Kreuzung'], ['55.11.21 a', 'Ausgleichverbinder beidseits der Streckentrenner'], ['05.96.65-2 b', 'Tragseil-Drehklemme, Rohr Ø70 mit Zusatzverbinder'], ['55.01.11 a1', 'Zusatzverbinder an der Drehklemme jedes Auslegers'], ['15.03.21', 'Presskabelschuh 16-95'], ['10.01.06 Bl. 1', 'Seillängen, C- und S-Form'], ['20.01.01 Bl. 1', 'Alle Seile mit Durchmesser und Drahtzahl'], ['08.12.01, 08.12.02/a', 'Streckentrenner mit Einbau'], ['08.02.21, 07.42.01', 'Radspanner, feste Abfangung'], ['04.01.01, 04.10.01', 'Maste'], ['30.01.01, 30.05.01', 'Ausleger']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join(''); }
 const kreuzWinkel = () => { const x = KREUZ.A1.x, d = k => { const a = KETTE[k].fdW(x - 1), b = KETTE[k].fdW(x + 1); return Math.atan2(b.y - a.y, b.x - a.x); }; return Math.abs(d('1') - d('A')) * 180 / Math.PI; };
-function ebenen() { const on = k => $('e_' + k)?.checked !== false; WG.mast.visible = on('mast'); WG.ausl.visible = on('ausl'); WG.kw.visible = on('kw'); WG.haenger.visible = on('kw'); WG.verb.visible = on('verb'); WG.trenner.visible = on('tr'); WG.gleis.visible = on('gleis'); WG.mass.visible = on('mass'); }
+function ebenen() { const on = k => $('e_' + k)?.checked !== false; WG.mast.visible = on('mast'); WG.ausl.visible = on('ausl'); WG.kw.visible = on('kw'); WG.haenger.visible = on('kw'); WG.verb.visible = on('verb'); WG.trenner.visible = on('tr'); WG.gleis.visible = on('gleis'); WG.fz.visible = on('fz'); WG.mass.visible = on('mass'); }
 
 // ---------- Ansichten ----------
 function schau(t, dir, breit, hoch = breit * .5) { const th = Math.tan(camera.fov * Math.PI / 360), d = Math.max(breit / 2 / (th * camera.aspect), hoch / 2 / th); controls.target.copy(t); camera.position.copy(t).addScaledVector(dir.clone().normalize(), d); camera.position.z = Math.max(camera.position.z, 300); controls.update(); }
@@ -57210,11 +57236,12 @@ let neu = 3; new ResizeObserver(resize).observe(view); controls.addEventListener
 const bg = () => { scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#dfe6ee'); neu = 2; };
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', bg); bg();
 // nur zeichnen, wenn sich etwas ändert (schont den Akku); einmal je Sekunde als Sicherheit für Farbwechsel aus der App
-let zul = 0; (function loop(t) { requestAnimationFrame(loop); controls.update(); if (neu > 0 || t - zul > 1000) { neu--; zul = t; fernStand(); renderer.render(scene, camera); labelsPos(); } })(0);
+let MF = null;   // Messfahrzeug, siehe messfahrzeug.js
+let zul = 0; (function loop(t) { requestAnimationFrame(loop); MF?.takt(t); controls.update(); if (neu > 0 || t - zul > 1000) { neu--; zul = t; fernStand(); renderer.render(scene, camera); labelsPos(); MF?.nach(); } })(0);
 try { aufbau(); beschriften(); farben(); panel(); ebenen(); resize(); blick('ueber'); } catch (e) { console.error(e); $('ann').innerHTML = `<div class="w bad">Fehler beim Aufbau: ${esc(e.message)}</div>`; }
 $('farbig').onchange = e => { S.farbig = e.target.checked; farben(); neu = 2; };
 document.querySelectorAll('#lay input[id^=e_]').forEach(c => c.onchange = () => { ebenen(); neu = 2; });
-document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { blick(b.dataset.v); neu = 3; });
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { MF?.frei(); blick(b.dataset.v); neu = 3; });
 // ---------- Drohnenflug (app/drohne.js): Halte entlang der Verbindung A und die Bereiche, in denen genau geprüft wird ----------
 // Ein Bereich je Halteort, dazwischen fliegt die Drohne in der Höhe `hoch` über allem. b = Quader [Mitte, halbe Größe], k = Schlüssel in TEILE von drohne.js
 function flug() { const H = [], q = (p, x, y = x, z = x) => new THREE.Box3(V3(p.x - x, p.y - y, p.z - z), V3(p.x + x, p.y + y, p.z + z)), an = k => WG[k].visible, dazu = (ebene, r, n, e, b, u) => { if (an(ebene)) H.push({ n, e, b, u, r }); };
@@ -57232,7 +57259,196 @@ function flug() { const H = [], q = (p, x, y = x, z = x) => new THREE.Box3(V3(p.
   const xy = (a, b) => [V3(a, -GA * 1000 - 7000, SO), V3(b, 7000, 0)], oben = Math.max(...ORT.map(o => o.V.H)) + 1800, B = (a, b) => { const [p, s] = xy(a, b); s.z = oben + 900; return new THREE.Box3(p, s); };
   return { H, boden: SO, hoch: oben, bereiche: [B(r.x - 6000, r.x + 7500), B(-166500, -143500), B(-143000, -126000), B(f.x - 8500, 8000)], nah: FERN.map(q => q[0]), fern: FERN.map(q => q[1]), ohne: [WG.mass],
     ueber: { p: V3(-176000, -19000, 17000), c: V3(-146000, -2000, 2500), fov: 58 } }; }
-window.__ue = { flug, mal: () => { neu = 2; }, get W41() { return W41; }, WECHSEL, PROT, WG, ORT, KETTE, KREUZ, TRL, ABSP, VORL, S, blick, renderer, scene, camera, controls, yVerb, V3, schau, jetzt: () => { controls.update(); fernStand(); renderer.render(scene, camera); labelsPos(); } };
+window.__ue = { flug, startplatz: (...a) => MF?.startplatz(...a), platzZu: () => MF?.platzZu(), get MF() { return MF; }, mal: () => { neu = 2; }, get W41() { return W41; }, WECHSEL, PROT, WG, ORT, KETTE, KREUZ, TRL, ABSP, VORL, S, blick, renderer, scene, camera, controls, yVerb, V3, schau, jetzt: () => { controls.update(); fernStand(); renderer.render(scene, camera); labelsPos(); MF?.nach(); } };
+/* ======================= OLA-Messfahrzeug: fährt auf beiden Gleisen und über beide Verbindungen und misst laufend das b-Maß =======================
+   b = Abstand des Fahrdrahts von der Gleismitte, quer zur Gleisachse in Fahrdrahthöhe, gerechnet aus den Fahrdrähten des Modells (KETTE[..].fdW) und der Gleisachse (yWeg).
+   Vorzeichen wie in der App: + = vom Mast weg, − = zum Mast. In der Verbindung zählt bis zur Mitte die Mastseite von Gleis 1, danach die von Gleis 2 (dort ist b = 0, kein Sprung).
+   Form des Fahrzeugs ist frei erfunden. Angenommen: Wippe 1950 breit, bis ±600 eben, danach Auflaufhörner; anliegend = höchstens 15 mm über dem Schleifstück.
+   Fahrzeugkoordinaten: X längs, Y quer, Z über SO, Ursprung = Gleismitte unter der Wippe. Drohne: startplatz() öffnet die Dachluke und liefert app/drohne.js den Startweg. */
+MF = (() => {
+const XG = 280, HL = 7400, LUKE = { x: -2800, l: 640, b: 450 }, DACH = 3650, WEGE = { 1: 'Gleis 1', 2: 'Gleis 2', A: 'Verbindung A', B: 'Verbindung B' }, N = 2 * XG * 2 + 1;   // Messpunkte alle 0,5 m
+const yWeg = (w, x) => w === '1' ? 0 : w === '2' ? -GA : yVerb(w === 'A' ? x : -x), steig = (w, x) => (yWeg(w, x + .05) - yWeg(w, x - .05)) / .1;
+const Z = { x: -232, weg: 'A', dir: 1, an: false, v: 0, soll: 40, grenze: 40, plan: [], kam: 'frei', luke: 0, lukeZu: 0, hud: false };
+const klemm = (v, a, b) => Math.min(b, Math.max(a, v)), glatt = t => t * t * (3 - 2 * t);
+
+// ---------- Messung ----------
+const fall = b => { const q = (Math.abs(b) - .6) / .375; return q <= 0 ? 0 : .3 * Math.pow(q, 1.6); };   // Schleifstück unter seiner Oberkante [m]
+// Fahrdraht k in der Ebene quer zum Gleis: Seitenlage l (+ = +y) und Höhe seiner Unterkante über SO
+function draht(k, w, x) { const K = KETTE[k], y0 = yWeg(w, x), d = steig(w, x), c = 1 / Math.hypot(1, d), s = d * c; let q = x; for (let i = 0; i < 6; i++) q = x - (K.fdW(q).y / 1000 - y0) * d; if (q < K.x0 - 1e-6 || q > K.x1 + 1e-6) return null;
+  const f = K.fdW(q), l = -(f.x / 1000 - x) * s + (f.y / 1000 - y0) * c; return { k, l, h: (f.z - SO - 6) / 1000, z: (f.z - SO) / 1000 }; }
+// Fahrdraht, der zum Fahrweg gehört: in der Verbindung zwischen den beiden Oberleitungskreuzungen der eigene, sonst der des Gleises
+function leit(w, x) { if (w === '1' || w === '2') return w; const a = [KREUZ[w + 1].x, KREUZ[w + 2].x], links = w === 'A' ? '1' : '2', rechts = w === 'A' ? '2' : '1'; return x < Math.min(...a) ? links : x > Math.max(...a) ? rechts : w; }
+const amGleis1 = (w, x) => w === '1' || (w === 'A' && x < -XM) || (w === 'B' && x > XM), mastseite = (w, x) => amGleis1(w, x) ? -1 : 1;   // Faktor auf l
+function messe(w, x) { const D = ['1', '2', 'A', 'B'].map(k => draht(k, w, x)).filter(d => d && Math.abs(d.l) < .975), kopf = Math.min(...D.map(d => d.h + fall(d.l))), sg = mastseite(w, x), lk = leit(w, x);
+  D.forEach(d => { d.b = d.l * sg * 100; d.an = d.h + fall(d.l) - kopf < .015; }); const H = D.find(d => d.k === lk); return { w, x, kopf, D, H, b: H ? H.b : NaN, hoehe: H ? H.z : NaN, zwei: D.filter(d => d.an) }; }
+const REIHE = {}; for (const w in WEGE) REIHE[w] = new Float32Array(N).fill(NaN);
+const idx = x => Math.round((x + XG) * 2), xAn = i => i / 2 - XG;
+function merke(w, a, b) { const R = REIHE[w]; for (let i = Math.max(0, Math.ceil((Math.min(a, b) + XG) * 2)); i <= Math.min(N - 1, Math.floor((Math.max(a, b) + XG) * 2)); i++) if (isNaN(R[i])) R[i] = messe(w, xAn(i)).b; }
+
+// ---------- Fahrzeug ----------
+const G = WG.fz, bau3 = new THREE.Group(), cy = '#19d3ff';
+const umw = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), v = g.createLinearGradient(0, 0, 0, 128); [[0, '#dfeaf5'], [.42, '#ffffff'], [.5, '#b9c7d3'], [.56, '#5c6670'], [1, '#30363c']].forEach(q => v.addColorStop(...q)); g.fillStyle = v; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = 'rgba(255,255,255,.85)'; for (const x of [30, 158]) g.fillRect(x, 14, 60, 9); const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const fm = (c, m, r, x = {}) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r, envMap: umw, envMapIntensity: .8, ...x }), licht = c => new THREE.MeshBasicMaterial({ color: c });
+const M = { gra: fm(0x20262c, .4, .42), alu: fm(0xb8c2cb, .75, .28), rad: fm(0x4b545c, .8, .3), koh: fm(0x15181b, .1, .6), cy: licht(0x19d3ff), vorn: licht(0xf4fbff), hint: licht(0xff2b3d), mark: licht(0x00c2f0), zwei: licht(0xff9a1f), mitte: licht(0xffd400), weiss: fm(0xeef2f5, .15, .28) };
+for (const k of ['gra', 'alu', 'weiss']) M[k].side = THREE.DoubleSide;
+// Hülle: Querschnitt an der Stelle a = |X|/HL
+const form = a => { const k = klemm((a - .5) / .5, 0, 1), e = klemm((a - .97) / .03, 0, 1), r = Math.sqrt(Math.max(0, 1 - e * e)), o = DACH - 2520 * Math.pow(k, 2.1), u = 330 + 260 * k ** 3; return { w: 1440 * (1 - .5 * Math.pow(k, 3)) * (.35 + .65 * r) * (r > 0 ? 1 : 0), m: (o + u) / 2, h: (o - u) / 2 * r }; }, EX = .42;
+const punkt = (X, f) => { const q = form(Math.abs(X) / HL), c = Math.cos(f), s = Math.sin(f); return V3(X, q.w * Math.sign(c) * Math.abs(c) ** EX, q.m + q.h * Math.sign(s) * Math.abs(s) ** EX); };
+const seiteY = (a, z) => { const q = form(a), t = klemm(Math.abs(z - q.m) / (q.h || 1), 0, 1) ** (1 / EX); return q.w * Math.sqrt(1 - t * t) ** EX; };
+function lackieren() { const W = 2048, H = 1024, zH = 3700, mach = (grund, f) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = grund; g.fillRect(0, 0, W, H); f(g, X => (X + HL) / (2 * HL) * W, z => (1 - z / zH) * H); return new THREE.CanvasTexture(c); };
+  // Umriss der dunklen Scheibe: vorn groß, zur Mitte schmales Band. Beide Enden gleich
+  const glas = (g, x, y) => { g.beginPath(); [[-7400, 1330], [-6500, 1420], [-5200, 1900], [-3600, 2220], [3600, 2220], [5200, 1900], [6500, 1420], [7400, 1330], [7400, 2600], [6000, 3230], [4700, 3230], [3700, 2930], [-3700, 2930], [-4700, 3230], [-6000, 3230], [-7400, 2600]].forEach((p, i) => i ? g.lineTo(x(p[0]), y(p[1])) : g.moveTo(x(p[0]), y(p[1]))); g.closePath(); };
+  const lin = (g, x, y, P, w) => { g.lineWidth = w; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(x(p[0]), y(p[1])) : g.moveTo(x(p[0]), y(p[1]))); g.stroke(); }, LED = [[-6900, 1290], [-6400, 1330], [-5100, 1790], [-3560, 2110], [3560, 2110], [5100, 1790], [6400, 1330], [6900, 1290]];
+  const farbe = mach('#eef2f6', (g, x, y) => { g.fillStyle = '#1b2127'; g.fillRect(0, y(760), W, H); g.fillStyle = '#2a323a'; g.fillRect(x(-3700), 0, x(3700) - x(-3700), y(3560)); g.fillStyle = '#05090d'; glas(g, x, y); g.fill();
+    g.strokeStyle = '#b4bec7'; for (const X of [-3300, -1500, 1500, 3300]) lin(g, x, y, [[X, 800], [X, 2080]], 2); lin(g, x, y, [[-6600, 1010], [6600, 1010]], 2); g.strokeStyle = '#ff6a13'; lin(g, x, y, [[-6200, 800], [6200, 800]], 7); g.strokeStyle = cy; lin(g, x, y, LED, 9); });
+  const glut = mach('#000', (g, x, y) => { g.strokeStyle = cy; lin(g, x, y, LED, 9); g.strokeStyle = '#0d3a48'; for (let X = -3300; X <= 3300; X += 300) lin(g, x, y, [[X, 2330], [X, 2820]], 2); });
+  const rau = mach('rgb(0,80,30)', (g, x, y) => { g.fillStyle = 'rgb(0,130,70)'; g.fillRect(0, y(760), W, H); g.fillStyle = 'rgb(0,18,40)'; glas(g, x, y); g.fill(); });
+  for (const t of [farbe, glut]) t.colorSpace = THREE.SRGBColorSpace; for (const t of [farbe, glut, rau]) t.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({ map: farbe, emissive: 0xffffff, emissiveMap: glut, roughnessMap: rau, metalnessMap: rau, roughness: 1, metalness: 1, envMap: umw, envMapIntensity: .8, side: THREE.DoubleSide }); }
+function huelle() { const XS_ = []; for (let i = -60; i <= 60; i++) XS_.push(HL * Math.sin(i / 60 * Math.PI / 2)); XS_.push(LUKE.x - LUKE.l, LUKE.x + LUKE.l); XS_.sort((a, b) => a - b);
+  const fL = Math.acos((LUKE.b / 1440) ** (1 / EX)), F = []; for (let i = 0; i < 96; i++) F.push(i / 96 * 2 * Math.PI - Math.PI / 2); for (const f of [fL, Math.PI - fL]) F.push(f); for (const m of [0, 1, 2, 3]) for (const d of [.004, .015, .035]) for (const s of [-1, 1]) F.push(m * Math.PI / 2 - Math.PI / 2 + s * d + (m === 0 && s < 0 ? 2 * Math.PI : 0)); F.sort((a, b) => a - b); F.push(F[0] + 2 * Math.PI);
+  const pos = [], uv = [], ix = [], n = F.length; for (const X of XS_) for (const f of F) { const p = punkt(X, f); pos.push(p.x, p.y, p.z); uv.push((X + HL) / (2 * HL), p.z / 3700); }
+  for (let i = 0; i < XS_.length - 1; i++) for (let j = 0; j < n - 1; j++) { if (XS_[i] >= LUKE.x - LUKE.l - .5 && XS_[i + 1] <= LUKE.x + LUKE.l + .5 && F[j] >= fL - 1e-6 && F[j + 1] <= Math.PI - fL + 1e-6) continue; const a = i * n + j, b = a + n; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const O = g.attributes.normal; for (let i = 0; i < XS_.length; i++) { const a = i * n, b = a + n - 1, v = V3(O.getX(a) + O.getX(b), O.getY(a) + O.getY(b), O.getZ(a) + O.getZ(b)).normalize(); O.setXYZ(a, v.x, v.y, v.z); O.setXYZ(b, v.x, v.y, v.z); }   // Naht unten
+  if (O.getZ(Math.floor(XS_.length / 2) * n + F.findIndex(f => f > 1.5)) < 0) { for (let i = 0; i < O.count; i++) O.setXYZ(i, -O.getX(i), -O.getY(i), -O.getZ(i)); for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; g.setIndex(ix); }
+  return new THREE.Mesh(g, lackieren()); }
+
+// Tafel an beiden Flanken und Lineal auf der Wippe
+const tafel = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { c, g: c.getContext('2d'), t, alt: '' }; })();
+const zahl = b => isNaN(b) ? '–' : (b > .05 ? '+' : b < -.05 ? '−' : '') + Math.abs(b).toFixed(1).replace('.', ','), wohin = b => isNaN(b) ? '' : b > .05 ? 'vom Mast weg' : b < -.05 ? 'zum Mast' : 'Gleismitte';
+function tafelMalen(m) { const t = zahl(m.b) + wohin(m.b) + m.zwei.length + Z.grenze; if (t === tafel.alt) return; tafel.alt = t; const g = tafel.g, zu = Math.abs(m.b) > Z.grenze; g.fillStyle = '#030a10'; g.fillRect(0, 0, 1024, 256); g.strokeStyle = zu ? '#ff4d5e' : cy; g.lineWidth = 6; g.strokeRect(6, 6, 1012, 244);
+  g.fillStyle = '#8fdcf0'; g.font = '600 34px system-ui,Segoe UI,Roboto,sans-serif'; g.textAlign = 'left'; g.fillText('b-MASS', 34, 58); g.textAlign = 'right'; g.fillText(wohin(m.b), 990, 58);
+  g.fillStyle = zu ? '#ff6b79' : '#e9fbff'; g.font = '700 150px system-ui,Segoe UI,Roboto,sans-serif'; g.textAlign = 'center'; g.fillText(zahl(m.b) + ' cm', 512, 190);
+  g.fillStyle = '#12313c'; g.fillRect(62, 216, 900, 12); g.fillStyle = '#ffd400'; g.fillRect(510, 208, 4, 28); g.fillStyle = zu ? '#ff4d5e' : cy; g.beginPath(); g.arc(512 + klemm(m.b || 0, -60, 60) * 7.5, 222, 13, 0, 7); g.fill(); tafel.t.needsUpdate = true; }
+const T = {};   // bewegte Teile
+function fahrzeug() { const fest = new THREE.Group(), B = (x0, x1, y0, y1, z0, z1, m, g = fest) => box(g, x0, x1, y0, y1, z0, z1, m), P = V3;
+  G.add(bau3); const h = huelle(); bau3.add(h); T.huelle = h;
+  // Drehgestelle mit leuchtenden Radringen
+  T.dg = [-4300, 4300].map(X => { const g = new THREE.Group(), f = new THREE.Group(); G.add(g); for (const s of [-1, 1]) { B(-1750, 1750, s * 930 - 60, s * 930 + 60, 330, 560, M.gra, f); }
+    B(-350, 350, -900, 900, 380, 600, M.gra, f); for (const m of verschmelzen(alleMeshes(f))) g.add(new THREE.Mesh(m.g, m.mat)); const rad = [];
+    for (const x of [-1150, 1150]) { const a = new THREE.Group(), q = new THREE.Group(); a.position.set(x, 0, 420); stab(q, P(0, -900, 0), P(0, 900, 0), 80, M.rad, 16);
+      for (const s of [-1, 1]) { stab(q, P(0, s * 690, 0), P(0, s * 722, 0), 448, M.rad, 40); stab(q, P(0, s * 722, 0), P(0, s * 830, 0), 420, M.rad, 40); stab(q, P(0, s * 830, 0), P(0, s * 836, 0), 330, M.cy, 40); stab(q, P(0, s * 836, 0), P(0, s * 842, 0), 295, M.gra, 40); for (let i = 0; i < 5; i++) { const w = i * 1.2566; stab(q, P(90 * Math.cos(w), s * 846, 90 * Math.sin(w)), P(290 * Math.cos(w), s * 846, 290 * Math.sin(w)), 22, M.alu, 8); } }
+      for (const m of verschmelzen(alleMeshes(q))) a.add(new THREE.Mesh(m.g, m.mat)); g.add(a); rad.push(a); } return { g, X, rad }; });
+  // Leuchtband um beide Nasen: vorn weiß, hinten rot, je nach Fahrtrichtung
+  T.licht = [-1, 1].map(s => { const Q = [], z = 905; for (let i = 0; i <= 14; i++) Q.push([.9 + .096 * Math.sin(i / 14 * Math.PI / 2), 1]); const L = [...Q, ...Q.slice().reverse().map(q => [q[0], -1])].map(([a, y]) => V3(s * (a * HL + 10), y * (seiteY(a, z) + 6), z)); return tube(bau3, L, 20, M.vorn, 90); });
+  // Dachluke: Schacht, zwei Klappen, Hebebühne
+  const { x, l, b } = LUKE, zu = 2560, w = 25; for (const s of [-1, 1]) { B(x - l - w, x + l + w, s * b, s * (b + w), zu, DACH - 4, M.gra); B(x + s * l, x + s * (l + w), -b, b, zu, DACH - 4, M.gra); B(x - l + 30, x + l - 30, s * (b - 12), s * (b - 4), DACH - 190, DACH - 165, M.cy); B(x - l + 30, x + l - 30, s * (b - 12), s * (b - 4), zu + 330, zu + 350, M.cy); } B(x - l, x + l, -b, b, zu - 20, zu, M.gra);
+  T.klappe = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(x, s * b, DACH + 6); B(-l, l, Math.min(0, -s * (b - 3)), Math.max(0, -s * (b - 3)), -14, 8, M.gra, g); B(-l + 60, l - 60, Math.min(-s * (b - 40), -s * (b - 28)), Math.max(-s * (b - 40), -s * (b - 28)), 8, 12, M.cy, g); bau3.add(g); return { g, s }; });
+  T.buehne = new THREE.Group(); bau3.add(T.buehne); B(x - 330, x + 330, -280, 280, -20, 0, M.alu, T.buehne); { const r = new THREE.Mesh(new THREE.TorusGeometry(235, 9, 8, 48), M.cy); r.position.set(x, 0, 4); T.buehne.add(r); }
+  // Messkopf auf dem Dach: Sockel, Ringe, Optik
+  const mk = 2150; stab(fest, P(mk, 0, DACH - 40), P(mk, 0, DACH + 90), 330, M.gra, 40, 280); stab(fest, P(mk, 0, DACH + 90), P(mk, 0, DACH + 112), 250, M.cy, 40); stab(fest, P(mk, 0, DACH + 112), P(mk, 0, DACH + 250), 230, M.weiss, 40, 150); stab(fest, P(mk, 0, DACH + 250), P(mk, 0, DACH + 262), 110, M.koh, 32); T.optik = P(mk - 40, 0, DACH + 262);
+  for (const s of [-1, 1]) { B(-1500, 1500, s * 900 - 90, s * 900 + 90, DACH - 30, DACH + 45, M.gra); B(-1450, 1450, s * 990, s * 994, DACH, DACH + 16, M.cy); for (const X of [-3750, 3750]) stab(fest, P(X, s * 700, DACH - 30), P(X + 120, s * 700, DACH + 260), 14, M.gra, 10, 4); }
+  // Grundrahmen des Stromabnehmers auf vier Isolatoren
+  for (const X of [250, 1050]) for (const s of [-1, 1]) iso(fest, P(X, s * 520, DACH - 20), P(X, s * 520, DACH + 210), 3, 62, 32, M.weiss, 25);
+  for (const s of [-1, 1]) B(150, 1150, s * 520 - 35, s * 520 + 35, DACH + 210, DACH + 260, M.gra); for (const X of [250, 1050]) B(X - 35, X + 35, -520, 520, DACH + 215, DACH + 255, M.gra); stab(fest, P(850, -430, DACH + 300), P(850, 430, DACH + 300), 48, M.alu, 20);
+  for (const m of verschmelzen(alleMeshes(fest))) bau3.add(new THREE.Mesh(m.g, m.mat));
+  // Arme: Einheitslänge 1 längs Z, je Bild gestreckt und gedreht
+  const arm = (r0, r1, y0, y1, m) => { const g = new THREE.Group(); for (const s of y0 || y1 ? [-1, 1] : [1]) { const q = new THREE.CylinderGeometry(r1, r0, 1, 16); q.rotateX(Math.PI / 2); q.translate(0, 0, .5); const A = q.attributes.position; for (let i = 0; i < A.count; i++) A.setY(i, A.getY(i) + s * (y0 + (y1 - y0) * A.getZ(i))); q.computeVertexNormals(); g.add(new THREE.Mesh(q, m)); } bau3.add(g); return g; };
+  T.unter = arm(62, 48, 0, 0, M.weiss); T.unterL = arm(12, 12, 90, 90, M.cy); T.ober = arm(30, 24, 90, 420, M.weiss); T.koppel = arm(14, 14, 0, 0, M.alu); T.knie = new THREE.Group(); stab(T.knie, P(0, -150, 0), P(0, 150, 0), 66, M.gra, 24); for (const s of [-1, 1]) stab(T.knie, P(0, s * 150, 0), P(0, s * 156, 0), 46, M.cy, 24); bau3.add(T.knie);
+  // Wippe, Oberkante Schleifstück = 0
+  const k = T.kopf = new THREE.Group(), kf = new THREE.Group(); for (const X of [-190, 190]) { box(kf, X - 20, X + 20, -600, 600, -28, 0, M.koh); box(kf, X - 26, X + 26, -610, 610, -62, -28, M.alu); for (const s of [-1, 1]) { const Q = []; for (let i = 0; i <= 14; i++) { const y = .6 + .375 * i / 14; Q.push(P(X, s * y * 1000, -14 - fall(y) * 1000)); } tube(kf, Q, 14, M.cy, 28); } }
+  for (const s of [-1, 1]) { box(kf, -190, 190, s * 420 - 20, s * 420 + 20, -100, -62, M.gra); stab(kf, P(0, s * 420, -135), P(0, s * 420, -60), 30, M.gra, 16); } stab(kf, P(0, -470, -135), P(0, 470, -135), 24, M.alu, 16); for (const m of verschmelzen(alleMeshes(kf))) k.add(new THREE.Mesh(m.g, m.mat)); bau3.add(k);
+  { const c = document.createElement('canvas'); c.width = 2048; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#04131b'; g.fillRect(0, 0, 2048, 256); g.textAlign = 'center'; g.font = '600 74px system-ui,Segoe UI,Roboto,sans-serif'; for (let q = -60; q <= 60; q += 2) { const X = 1024 + q / 60 * 960, ten = q % 10 === 0; g.fillStyle = q ? cy : '#ffd400'; g.fillRect(X - (ten ? 4 : 2), 0, ten ? 8 : 4, ten ? 90 : 46); if (ten) g.fillText(String(Math.abs(q)), X, 185); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const p = new THREE.Mesh(new THREE.PlaneGeometry(1280, 230), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })); p.rotation.z = Math.PI / 2; p.position.z = -40; k.add(p); T.lineal = p; }
+  // Anzeigen an der Flanke
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2700, 675), new THREE.MeshBasicMaterial({ map: tafel.t })); p.rotation.set(Math.PI / 2, 0, 0); if (s > 0) p.rotation.set(Math.PI / 2, Math.PI, 0); p.position.set(0, s * 1449, 1560); bau3.add(p); }
+  // Messmarken: Kontaktpunkte, Gleismitte, Maßlinie, Lichtfächer
+  const kugel = m => { const q = new THREE.Mesh(new THREE.SphereGeometry(30, 20, 14), m); bau3.add(q); return q; }; T.k = [kugel(M.mark), kugel(M.zwei)]; const zyl = (r, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), m); bau3.add(q); return q; }; T.mitte = zyl(5, M.mitte); T.mitte.rotation.x = Math.PI / 2; T.mass = zyl(11, M.mark);
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); T.faecher = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0x12c4f2, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false })); T.faecher.frustumCulled = false; bau3.add(T.faecher); }
+const strecke = (g, a, b) => { g.position.copy(a); const d = b.clone().sub(a); g.scale.set(1, 1, d.length()); g.rotation.set(0, Math.atan2(d.x, d.z), 0); };
+let jetzt = null;
+function stelle() { const m = jetzt = messe(Z.weg, Z.x), rot = Math.atan(steig(Z.weg, Z.x)); bau3.position.set(Z.x * 1000, yWeg(Z.weg, Z.x) * 1000, SO); bau3.rotation.z = rot;
+  for (const d of T.dg) { const X = Z.x + d.X / 1000 * Math.cos(rot); d.g.position.set(X * 1000, yWeg(Z.weg, X) * 1000, SO); d.g.rotation.z = Math.atan(steig(Z.weg, X)); d.rad.forEach(r => { r.rotation.y = Z.x / .42 % (2 * Math.PI); }); }
+  T.licht[0].material = Z.dir < 0 ? M.vorn : M.hint; T.licht[1].material = Z.dir > 0 ? M.vorn : M.hint;
+  // Stromabnehmer: Kopfhöhe aus den anliegenden Fahrdrähten, Knie als Schnitt zweier Kreise
+  const zk = m.kopf * 1000, B = V3(850, 0, DACH + 300), H = V3(0, 0, zk - 135), D = H.clone().sub(B), L1 = 1500, L2 = 1560, d = klemm(D.length(), 200, L1 + L2 - 10), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(L1 * L1 - a * a), e = D.clone().normalize(), n = V3(-e.z, 0, e.x), K = B.clone().addScaledVector(e, a).addScaledVector(n, h);
+  T.kopf.position.set(0, 0, zk); strecke(T.unter, B, K); strecke(T.unterL, B, K); strecke(T.ober, K, H); T.knie.position.copy(K); strecke(T.koppel, V3(B.x - 330, 0, B.z - 40), K.clone().lerp(H, -.09));
+  const rest = m.zwei.filter(q => q !== m.H); [m.H, rest[0]].forEach((q, i) => { T.k[i].visible = !!q; if (q) T.k[i].position.set(0, q.l * 1000, q.h * 1000 - 10); });
+  const zm = zk + 95, l = (m.H?.l || 0) * 1000; T.mitte.position.set(0, 0, (DACH + zm + 60) / 2); T.mitte.scale.y = zm + 60 - DACH; T.mass.position.set(0, l / 2, zm); T.mass.scale.y = Math.max(1, Math.abs(l)); M.mark.color.setHex(Math.abs(m.b) > Z.grenze ? 0xff2b3d : 0x00c2f0);
+  const p = T.faecher.geometry.attributes.position, w = 620; p.array.set([T.optik.x, T.optik.y, T.optik.z, 0, -w, m.kopf * 1000 + 4, 0, w, m.kopf * 1000 + 4]); p.needsUpdate = true;
+  T.klappe.forEach(k => { k.g.rotation.x = -k.s * glatt(Z.luke) * 1.95; }); T.buehne.position.z = 2600 + 780 * glatt(klemm(Z.luke * 2 - 1, 0, 1)); tafelMalen(m); }
+
+// ---------- Fahren ----------
+const passt = (a, b, x) => [-8, 0, 8].every(d => Math.abs(yWeg(a, x + d) - yWeg(b, x + d)) < .001);
+// Stelle, an der beide Fahrwege auf demselben Gleis liegen, möglichst nah
+function wechselOrt(a, b, x) { for (let d = 0; d <= 2 * XG; d += 1) for (const s of [-1, 1]) { const q = Math.round(x) + s * d; if (Math.abs(q) <= XG && passt(a, b, q)) return d ? q : x; } return null; }
+// Fahrplan zu einem anderen Fahrweg: nur über Weichen, das Fahrzeug springt nie
+function route(a, b, x) { const S = [[a, x, []]], da = new Set([a]); while (S.length) { const [w, q, P] = S.shift(); if (w === b) return P; for (const n in WEGE) { if (da.has(n)) continue; const o = wechselOrt(w, n, q); if (o == null) continue; da.add(n); S.push([n, o, [...P, { w, x: o }]]); } } return []; }
+const ende = w => { const l = Z.x + XG, r = XG - Z.x; return l > r ? -XG : XG; };
+function waehle(w) { const P = route(Z.weg, w, Z.x), x = P.length ? P[P.length - 1].x : Z.x; Z.ziel = w; Z.plan = [...P, { w, x: x > 0 ? -XG : XG }]; los(); }
+function alles() { for (const w in WEGE) REIHE[w].fill(NaN); Z.alles = true; const P = route(Z.weg, '1', Z.x); Z.ziel = null; Z.plan = [...P, { w: '1', x: -XG }, { w: '1', x: XG }, { w: 'B', x: -XG }, { w: '2', x: XG }, { w: 'A', x: -XG }]; los(); }
+const los = () => { Z.lukeZu = 0; Z.an = true; hudAn(); if (Z.kam === 'frei') kamera('mit'); anzeige(true); };
+function richtung(d) { Z.plan = []; Z.ziel = null; Z.alles = false; if (d > 0 ? Z.x >= XG - .01 : Z.x <= -XG + .01) d = -d; Z.dir = d; los(); }
+const halt = () => { Z.an = false; anzeige(true); };
+const bremsweg = v => v * v / (2 * 2.2);
+function fahre(dt) { let rest = dt; if (Z.plan.length) { const p = Z.plan[0]; if (p.w !== Z.weg) Z.weg = p.w; if (Math.abs(p.x - Z.x) < .02) { merke(Z.weg, Z.x, p.x); Z.x = p.x; Z.v = 0; Z.plan.shift(); if (!Z.plan.length) { Z.an = false; Z.alles = false; Z.ziel = null; Z.fertig?.(); Z.fertig = null; } return; } Z.dir = Math.sign(p.x - Z.x); }
+  const ziel = Z.plan.length ? Z.plan[0].x : Z.dir * XG, weit = Math.abs(ziel - Z.x), vs = Z.an ? Math.min(Z.soll / 3.6, Math.sqrt(2 * 2.2 * weit) + .15) : 0; Z.v = Z.v < vs ? Math.min(vs, Z.v + 2.2 * rest) : Math.max(vs, Z.v - (Z.an ? 6 : 5) * rest);
+  const alt = Z.x, ds = Math.min(weit, Z.v * rest) / Math.hypot(1, steig(Z.weg, Z.x)); Z.x = Math.abs(ziel - Z.x) < .02 ? ziel : klemm(Z.x + Z.dir * ds, -XG, XG); merke(Z.weg, alt, Z.x); if (!Z.plan.length && Z.an && Math.abs(Z.x) >= XG - .02) { Z.x = Z.dir * XG; Z.an = false; Z.v = 0; } }
+
+// ---------- Kamera ----------
+const ort3 = () => V3(Z.x * 1000, yWeg(Z.weg, Z.x) * 1000, SO);
+function kamera(k) { Z.kam = k; const p = ort3(), hk = camera.aspect < 1, s = amGleis1(Z.weg, Z.x) ? -1 : 1, r = steig(Z.weg, Z.x);   // von der Gleisseite aus, ohne Maste davor
+  if (k === 'mit') schau(p.clone().add(V3(0, 0, hk ? 3100 : 2500)), V3(-Z.dir * .8, s * .75, .3), hk ? 8200 : 17000, 6500); else if (k === 'wippe') schau(p.clone().add(V3(0, 0, 5480)), V3(-Z.dir * .95, -Z.dir * r + s * .28, .42), hk ? 1900 : 3300, 1500); else if (k === 'quer') schau(p.clone().add(V3(0, 0, 3300)), V3(-Z.dir, r * -Z.dir, .1), hk ? 4600 : 7000, 6600);
+  document.querySelectorAll('[data-mk]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mk === k)); neu = 3; }
+
+// ---------- Anzeige ----------
+const SVG = (t, a, x = '') => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}>${x}</${t}>`;
+const H = document.createElement('div'); H.id = 'mfh'; H.hidden = true; H.innerHTML = `<div class="mfz"><span class="mfk">b-Maß</span><b id="mfb">–</b><span class="mfk" id="mfw"></span></div><svg id="mfs" viewBox="-1000 -150 2000 400" role="img" aria-label="Lage der Fahrdrähte auf dem Schleifstück"></svg>
+  <div class="mft"><span id="mfo"></span><span id="mfe"></span></div><div class="mfg"><button type="button" data-mr="-1" aria-label="Nach links fahren">◀</button><button type="button" id="mfp" aria-label="Halt">■</button><button type="button" data-mr="1" aria-label="Nach rechts fahren">▶</button><button type="button" data-mk="mit">Mitfahren</button><button type="button" data-mk="wippe">Stromabnehmer</button><button type="button" data-mk="quer">Längs</button><button type="button" id="mfx" aria-label="Messanzeige schließen">✕</button></div>`;
+view.appendChild(H); new ResizeObserver(() => view.style.setProperty('--mfh', H.offsetHeight + 14 + 'px')).observe(H); const L = document.createElement('div'); L.id = 'mfl'; L.hidden = true; view.appendChild(L);
+const hudAn = () => { Z.hud = true; H.hidden = false; view.classList.add('mf'); }, hudAus = () => { Z.hud = false; halt(); H.hidden = true; view.classList.remove('mf'); Z.kam = 'frei'; neu = 2; };
+{ const F = []; for (let i = 0; i <= 40; i++) { const y = -.975 + 1.95 * i / 40; F.push(`${(y * 1000).toFixed(0)},${(fall(y) * 1000).toFixed(0)}`); } let t = ''; for (let q = -60; q <= 60; q += 10) t += SVG('path', { d: `M${q * 10} 24v${q % 20 ? 26 : 44}`, stroke: q ? '#5f8b99' : '#ffd400', 'stroke-width': q ? 6 : 10 }) + (q % 20 ? '' : SVG('text', { x: q * 10, y: 138, 'text-anchor': 'middle', fill: '#a9ccd8', 'font-size': 66 }, String(Math.abs(q))));
+  $('mfs').innerHTML = SVG('polyline', { points: F.join(' '), fill: 'none', stroke: '#cfe9f2', 'stroke-width': 24, 'stroke-linecap': 'round' }) + t + '<rect id="mfgz" y="-14" height="28" fill="#19d3ff" opacity=".28"/><g id="mfd"></g>'; }
+const bereich = x => (Z.weg === 'A' || Z.weg === 'B') && Math.abs(x + (Z.weg === 'A' ? XM : -XM)) < 2.6 ? 'Streckentrenner' : Object.values(KREUZ).some(k => Math.abs(x - k.x) < 1.6 && Math.abs(k.p.y / 1000 - yWeg(Z.weg, x)) < .8) ? 'Oberleitungskreuzung' : ORT.some(o => Math.abs(o.x - x) < 1 && Math.abs((o.g === 1 ? 0 : -GA) - yWeg(Z.weg, x)) < .6) ? 'Stützpunkt' : '';
+let zuletzt = 0, kartenWeg = '';
+function anzeige(sofort) { const t = performance.now(); if (!sofort && t - zuletzt < 70) return; zuletzt = t; const m = jetzt; if (!m) return; const zu = Math.abs(m.b) > Z.grenze;
+  $('mfb').textContent = zahl(m.b) + ' cm'; H.classList.toggle('zu', zu); $('mfw').textContent = zu ? 'über ' + Z.grenze + ' cm' : wohin(m.b);
+  // Bild quer: links = links in Fahrtrichtung
+  $('mfgz').setAttribute('x', -Z.grenze * 10); $('mfgz').setAttribute('width', Z.grenze * 20); $('mfd').innerHTML = m.D.filter(d => d.an || d.h + fall(d.l) - m.kopf < .15).map(d => SVG('circle', { cx: (-d.l * 1000 * Z.dir).toFixed(0), cy: (fall(d.l) * 1000 - 40 - klemm((d.h + fall(d.l) - m.kopf) * 1000, 0, 90)).toFixed(0), r: 34, fill: d === m.H ? (zu ? '#ff4d5e' : '#19d3ff') : '#ff9a1f', opacity: d.an ? 1 : .55, stroke: '#04131b', 'stroke-width': 8 })).join('');
+  const r = m.zwei.filter(d => d !== m.H)[0]; $('mfo').textContent = `${WEGE[Z.weg]}, ${f2(Math.abs(Z.x))} m ${Z.x < -.005 ? 'links' : Z.x > .005 ? 'rechts' : ''} der Mitte`.replace('  ', ' '); $('mfe').textContent = [`FH ${f2(m.hoehe)} m`, `${Math.round(Z.v * 3.6)} km/h`, bereich(Z.x), r && `2. Fahrdraht ${zahl(r.b)} cm`].filter(Boolean).join(' · ');
+  $('mfp').disabled = !Z.an; document.querySelectorAll('[data-mr]').forEach(b => b.setAttribute('aria-pressed', Z.an && Z.dir === +b.dataset.mr)); document.querySelectorAll('[data-mw]').forEach(b => b.setAttribute('aria-pressed', (Z.ziel || Z.weg) === b.dataset.mw)); $('mfalles').textContent = Z.alles ? 'Messfahrt läuft …' : 'Alles messen'; if (sofort || t - karteZeit > 350) karte(); }
+// Schaubild b über den Fahrweg, Prüfprotokoll und Tabelle der Stützpunkte
+let karteZeit = 0; const KX = x => 34 + (x + XG) / (2 * XG) * 300, KY_ = b => 74 - b;
+function karte() { karteZeit = performance.now(); const w = Z.weg, R = REIHE[w]; let d = '', offen = false; for (let i = 0; i < N; i++) { const b = R[i]; if (isNaN(b)) { offen = false; continue; } d += (offen ? 'L' : 'M') + KX(xAn(i)).toFixed(1) + ' ' + KY_(klemm(b, -60, 60)).toFixed(1); offen = true; }
+  const ln = (b, a) => SVG('line', { x1: 34, x2: 334, y1: KY_(b), y2: KY_(b), ...a }), tx = (x, y, t, a = 'middle') => SVG('text', { x, y, 'text-anchor': a, 'font-size': 10, fill: 'var(--muted)' }, t), g = Z.grenze;
+  $('mfc').innerHTML = [-60, -30, 0, 30, 60].map(b => ln(b, { stroke: 'var(--line)', 'stroke-width': b ? 1 : 1.5 }) + tx(30, KY_(b) + 3.5, b > 0 ? '+' + b : String(b).replace('-', '−'), 'end')).join('') + [-g, g].map(b => ln(b, { stroke: '#d0342c', 'stroke-dasharray': '4 3' })).join('') + [-280, -140, 0, 140, 280].map(x => tx(KX(x), 148, String(x).replace('-', '−'))).join('')
+    + SVG('path', { d: d || 'M0 0', fill: 'none', stroke: '#338ced', 'stroke-width': 2, 'stroke-linejoin': 'round' }) + SVG('circle', { cx: KX(Z.x), cy: KY_(klemm(jetzt?.b || 0, -60, 60)), r: 4.5, fill: '#338ced', stroke: 'var(--panel)', 'stroke-width': 2 }) + '<line id="mfcx" y1="14" y2="134" stroke="var(--muted)" visibility="hidden"/>'; $('mfct').textContent = `${WEGE[w]}: b in cm über den Ort in m (0 = Mitte), + vom Mast weg, rot = Grenzwert`;
+  $('mfpr').innerHTML = '<table><tr><th>Fahrweg</th><th class="n">größtes b</th><th class="n">bei</th><th class="n">gemessen</th></tr>' + Object.keys(WEGE).map(k => { let q = -1, n = 0, ueber = 0; REIHE[k].forEach((b, i) => { if (isNaN(b)) return; n++; if (Math.abs(b) > Z.grenze) ueber++; if (q < 0 || Math.abs(b) > Math.abs(REIHE[k][q])) q = i; }); return `<tr><td>${WEGE[k]}${n ? `<br><small>${ueber ? '⚠ ' + f2(ueber / 2) + ' m über Grenzwert' : '✓ bis hier im Grenzwert'}</small>` : ''}</td><td class="n">${n ? zahl(REIHE[k][q]) + ' cm' : '–'}</td><td class="n">${n ? String(Math.round(xAn(q))).replace('-', '−') + ' m' : '–'}</td><td class="n">${Math.floor(n / N * 100)} %</td></tr>`; }).join('') + '</table>';
+  if (kartenWeg !== w + g) { kartenWeg = w + g; const S_ = STP.map(x => { const m = messe(w, x); return `<tr><td>${String(x).replace('-', '−').replace('.', ',')} m</td><td class="n">${zahl(m.b)} cm</td><td class="n">${f2(m.hoehe)} m</td></tr>`; }).join(''); $('mfst').innerHTML = `<table><tr><th>${WEGE[w]}</th><th class="n">b</th><th class="n">FH</th></tr>${S_}</table>`; } }
+$('mfc').addEventListener('pointermove', e => { const q = $('mfc').getBoundingClientRect(), i = klemm(idx(((e.clientX - q.left) / q.width * 350 - 34) / 300 * 2 * XG - XG), 0, N - 1), b = REIHE[Z.weg][i], l = $('mfcx'), t = $('mfcw'); if (l) { l.setAttribute('x1', KX(xAn(i))); l.setAttribute('x2', KX(xAn(i))); l.setAttribute('visibility', 'visible'); } t.textContent = `${f2(xAn(i))} m: ${isNaN(b) ? 'noch nicht gemessen' : 'b ' + zahl(b) + ' cm'}`; });
+$('mfc').addEventListener('pointerleave', () => { $('mfcx')?.setAttribute('visibility', 'hidden'); $('mfcw').textContent = ''; });
+
+// ---------- Drohne: Start aus der Dachluke ----------
+const welt = p => p.clone().applyAxisAngle(V3(0, 0, 1), bau3.rotation.z).add(bau3.position);
+// Senkrechter Schacht neben dem Kettenwerk frei? Seile, Ausleger, Maste und Abspannungen mit Abstand
+function schacht(x, w) { const c = Math.cos(Math.atan(steig(w, x))), hx = x + LUKE.x / 1000 * c, y0 = yWeg(w, x) + steig(w, x) * LUKE.x / 1000 * c; if (ORT.some(o => Math.abs(o.x - hx) < 2.6) || Object.values(ABSP).some(a => Math.abs(a.p.x / 1000 - hx) < 10) || Math.abs(hx) > XG - 2) return null;
+  for (const d of [2, -2, 1.7, -1.7, 2.3, -2.3]) { const y = y0 + d; if (Object.values(KETTE).every(K => hx < K.x0 - 1 || hx > K.x1 + 1 || [K.fdW(hx), K.tsW(hx)].every(p => Math.abs(p.y / 1000 - y) > .85)) && y < 2.4 && y > -GA - 2.4) return { d, hx }; } return null; }
+const warteBis = f => new Promise(r => { const q = () => f() ? r() : setTimeout(q, 40); q(); });
+async function startplatz(hoch, abbruch = () => false) { if (!WG.fz.visible) return null; Z.plan = []; Z.alles = false; Z.ziel = null; Z.an = false; await warteBis(() => Z.v < .01 || abbruch()); let ort = null; for (let q = 0; q <= 60 && !ort; q += .5) for (const s of [1, -1]) { const x = Z.x + s * q; if (Math.abs(x) <= XG && schacht(x, Z.weg)) { ort = x; break; } } if (ort == null) return null;
+  if (Math.abs(ort - Z.x) > .02) { const alt = Z.soll; Z.soll = 60; await new Promise(r => { Z.fertig = r; Z.plan = [{ w: Z.weg, x: ort }]; Z.an = true; const q = () => abbruch() ? r() : Z.fertig && setTimeout(q, 100); q(); }); Z.soll = alt; } if (abbruch()) { Z.fertig = null; Z.plan = []; Z.an = false; return null; }
+  stelle(); const { d } = schacht(Z.x, Z.weg), s = Math.sign(d), P = (y, z) => welt(V3(LUKE.x, y, z)), auge = welt(V3(LUKE.x - 5600, s * 4300, 5000)), blick = P(0, 3900); Z.kam = 'frei'; Z.lukeZu = 1; neu = 3;
+  const oben = P(d * 1000, 4500); return { P: [P(0, 3000), P(0, 4330), oben, oben.clone().setZ(hoch)], auge, blick }; }
+const platzZu = () => { Z.lukeZu = 0; neu = 2; };
+
+// ---------- Takt aus der Zeichenschleife ----------
+let zeit = 0; const vorher = V3(0, 0, 0);
+function takt(t) { const dt = klemm((t - zeit) / 1000, 0, .1); zeit = t; const faehrt = Z.an || Z.v > 0, klappt = Z.luke !== Z.lukeZu; if (!faehrt && !klappt) return; vorher.copy(ort3());
+  if (klappt) Z.luke = Z.lukeZu > Z.luke ? Math.min(1, Z.luke + dt / 1.8) : Math.max(0, Z.luke - dt / 1.2); if (faehrt) fahre(dt); stelle(); const d = ort3().sub(vorher); if (Z.kam !== 'frei') { camera.position.add(d); controls.target.add(d); camera.updateMatrixWorld(); } anzeige(!Z.an && Z.v === 0); neu = Math.max(neu, 2); }
+const _p = V3(0, 0, 0);
+function nach() { const an = Z.hud && WG.fz.visible && jetzt; if (!an) { L.hidden = true; return; } _p.copy(welt(V3(0, jetzt.H ? jetzt.H.l * 500 : 0, jetzt.kopf * 1000 + 95))); const weit = camera.position.distanceTo(_p); _p.project(camera); const ok = _p.z < 1 && Math.abs(_p.x) < 1 && Math.abs(_p.y) < 1 && weit < 60000; L.hidden = !ok; if (!ok) return;
+  const s = zahl(jetzt.b) + ' cm'; if (L.textContent !== s) L.textContent = s; L.classList.toggle('zu', Math.abs(jetzt.b) > Z.grenze); L.style.transform = `translate(${(_p.x + 1) / 2 * view.clientWidth}px,${(1 - _p.y) / 2 * view.clientHeight - 16}px) translate(-50%,-100%)`; }
+
+// ---------- Bedienung ----------
+const app = () => { try { return parent !== window && parent.document.querySelector('.d3dr'); } catch { return null; } };
+fahrzeug(); stelle(); anzeige(true);
+document.querySelectorAll('[data-mw]').forEach(b => b.onclick = () => waehle(b.dataset.mw)); document.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => richtung(+b.dataset.mr)); document.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => kamera(b.dataset.mk));
+$('mfp').onclick = () => { Z.plan = []; Z.alles = false; Z.ziel = null; halt(); }; $('mfx').onclick = hudAus; $('mfalles').onclick = alles; $('mfan').onclick = () => { hudAn(); if (!WG.fz.visible) $('e_fz').click(); kamera('mit'); anzeige(true); };
+$('mfv').oninput = e => { Z.soll = +e.target.value; $('mfvw').textContent = Z.soll; }; $('mfgr').onchange = e => { const v = parseFloat(e.target.value.replace(',', '.')); if (v >= 5 && v <= 60) Z.grenze = v; e.target.value = Z.grenze; tafel.alt = ''; stelle(); anzeige(true); neu = 2; };
+$('mfdr').onclick = () => app()?.click(); setTimeout(() => { $('mfdr').hidden = !app(); }, 1500);
+if (/[?&]messfahrt\b/.test(location.search)) setTimeout(() => $('mfan').onclick(), 0);
+return { Z, takt, nach, messe, REIHE, WEGE, waehle, alles, richtung, halt, kamera, startplatz, platzZu, schacht, route, stelle, T, yWeg, frei: () => { Z.kam = 'frei'; document.querySelectorAll('[data-mk]').forEach(b => b.setAttribute('aria-pressed', false)); }, get jetzt() { return jetzt; } }; })();
 </script>
 </body>
 </html>

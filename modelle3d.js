@@ -53,6 +53,7 @@ const MODELLE = [
   ['Ausleger-Bauarten', 'Niedrige Systemhöhe SH 0,70 mit Beiseil', '30.04.01', FA('U120', VER('-0.4', '0.7', 'na'))],
   ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000, Re 200 mit Y-Seil, Hänger a bis u', '30.00.21 · 07.42.39 · 07.42.54', 'parallelfeld.html'],
   ['Überleitstelle', 'Zwei Gleise, zwei Verbindungen, Re 200, mit Streckentrennern und elektrischen Verbindern', '07.41.01 · 07.41.10-3 · 08.12.01 · 55.21.21', 'ueberleitstelle.html'],
+  ['Überleitstelle', 'OLA-Messfahrzeug: fährt über alle Gleise und Verbindungen, zeigt laufend das b-Maß', '07.41.01', 'ueberleitstelle.html?messfahrt'],
   ['Streckentrenner', 'Isolator kurz (Regel)', '08.12.01', 'streckentrenner.html?v=01&iso=kurz'],
   ['Streckentrenner', 'Isolator lang (große Schmutzgefahr)', '08.12.01', 'streckentrenner.html?v=01&iso=lang'],
   ['Streckentrenner', 'Einbau am Tragseil, Haupt- und Überholungsgleis', '08.12.02 a', 'streckentrenner.html?v=a'],
