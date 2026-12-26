@@ -147,11 +147,11 @@ window.addEventListener('keydown', taste, true);
 
 function auf() { if (W) return; zur = document.activeElement; zeile = -1;
   W = document.createElement('div'); W.id = 'd3'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-modal', 'true'); W.setAttribute('aria-labelledby', 'd3T');
-  const G = [...new Set(MODELLE.map(m => m[0]))];
+  const G = [...new Set(MODELLE.map(m => m[0]))], zahl = n => n === 1 ? '1 Modell' : `${n} Modelle`;   // Gruppen starten eingeklappt
   W.innerHTML = `<div class="d3h"><button type="button" class="d3b" hidden>← Zurück</button><div class="d3t"><b id="d3T"></b><span class="d3s"></span></div><button type="button" class="d3x" aria-label="Schließen">✕</button></div>
     <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Streckentrenner, elektrischer Verbinder und Seile sind nach ihren Blättern gebaut.</p>
       <div class="d3o1"><button type="button" class="d3all" hidden></button><span class="d3m" role="status"></span></div>
-      ${G.map(g => `<h2>${h(g)}</h2><div class="d3g">${MODELLE.map((m, i) => m[0] === g ? `<button type="button" data-i="${i}"><span class="d3n1">${h(m[1])}</span><span class="d3e">Ebs ${h(m[2])}</span><span class="d3o"></span></button>` : '').join('')}</div>`).join('')}</div>
+      ${G.map(g => `<details class="d3k"><summary><h2>${h(g)}</h2><span class="d3z">${zahl(MODELLE.filter(m => m[0] === g).length)}</span></summary><div class="d3g">${MODELLE.map((m, i) => m[0] === g ? `<button type="button" data-i="${i}"><span class="d3n1">${h(m[1])}</span><span class="d3e">Ebs ${h(m[2])}</span><span class="d3o"></span></button>` : '').join('')}</div></details>`).join('')}</div>
     <div class="d3v" hidden></div>`;
   gesperrt = [...document.body.children].filter(x => !x.inert && !/^(SCRIPT|STYLE)$/.test(x.tagName)); gesperrt.forEach(x => { x.inert = true; });
   document.body.appendChild(W);

@@ -56872,9 +56872,12 @@ function vorlage(art, sg, yL) { const key = art + sg + '|' + yL; if (VORL[key]) 
   const aus = AUSLR.map(({ a, r, phi, sd }, i) => { const g = r.geo, xs = (dop ? sd : 0) * 600, yH = yg + g.Hu[0] * 1000;
     const P = q => { const t = (g.Hu[0] - q[0]) * 1000; return V3(xs + t * Math.sin(phi), yH - t * Math.cos(phi), SO + q[1] * 1000); };
     return { rolle: a.rolle, a, r, zv: ZV[i], sd: dop ? sd : 0, spr: [P(g.SPR0), P(g.SPR1)], ts: P(g.TS), fd: (r.KH3D?.FD || P(g.FD)).clone(), up: r.FDup ? r.FDup.clone() : V3(0, 0, 1), msg: (r.msg || []).filter(m => m[0] === 'warn' || m[0] === 'fehler') }; });
+  // Quader der Auslegerteile für die Drohne, zugeordnet zum nächsten Ausleger (0 = haupt); Schlüssel wie im Rechenkern
+  const TQ = new Map(); for (const m of alleMeshes(groups.ausl.g)) { const t = m.userData.teil; if (t) (TQ.get(t) || TQ.set(t, new THREE.Box3()).get(t)).expandByObject(m, true); }
+  const flug = [...TQ].map(([t, b]) => { const c = b.getCenter(V3(0, 0, 0)); return { k: t.k, b, a: aus.length < 2 || Math.abs(c.x - aus[0].fd.x) < Math.abs(c.x - aus[1].fd.x) ? 0 : 1 }; });
   const A = groups.ausl.g.children.concat(groups.draht.g.children), B = []; for (const [k] of LAYERS) if (!['ausl', 'draht', 'mass'].includes(k)) B.push(...groups[k].g.children);
   if (W) B.push(...alleMeshes(WMAST.G));
-  const V = VORL[key] = { art, sg, aus, yg, wS, W, H: W ? WMAST.M.H : M.H, zG: W ? WMAST.zG : M.zG, mast: verschmelzen(B), ausl: verschmelzen(A), wm: W ? WMAST.M : null };
+  const V = VORL[key] = { art, sg, aus, flug, yg, wS, W, H: W ? WMAST.M.H : M.H, zG: W ? WMAST.zG : M.zG, mast: verschmelzen(B), ausl: verschmelzen(A), wm: W ? WMAST.M : null };
   V.mastF = grob(V.mast, 22); V.auslF = grob(V.ausl, 17);
   Object.keys(groups).forEach(clear); if (W) WMAST.leer(); return V; }
 
@@ -57212,7 +57215,24 @@ try { aufbau(); beschriften(); farben(); panel(); ebenen(); resize(); blick('ueb
 $('farbig').onchange = e => { S.farbig = e.target.checked; farben(); neu = 2; };
 document.querySelectorAll('#lay input[id^=e_]').forEach(c => c.onchange = () => { ebenen(); neu = 2; });
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { blick(b.dataset.v); neu = 3; });
-window.__ue = { get W41() { return W41; }, WECHSEL, PROT, WG, ORT, KETTE, KREUZ, TRL, ABSP, VORL, S, blick, renderer, scene, camera, controls, yVerb, V3, schau, jetzt: () => { controls.update(); fernStand(); renderer.render(scene, camera); labelsPos(); } };
+// ---------- Drohnenflug (app/drohne.js): Halte entlang der Verbindung A und die Bereiche, in denen genau geprüft wird ----------
+// Ein Bereich je Halteort, dazwischen fliegt die Drohne in der Höhe `hoch` über allem. b = Quader [Mitte, halbe Größe], k = Schlüssel in TEILE von drohne.js
+function flug() { const H = [], q = (p, x, y = x, z = x) => new THREE.Box3(V3(p.x - x, p.y - y, p.z - z), V3(p.x + x, p.y + y, p.z + z)), an = k => WG[k].visible, dazu = (ebene, r, n, e, b, u) => { if (an(ebene)) H.push({ n, e, b, u, r }); };
+  const plus = (p, x, y, z) => p.clone().add(V3(x, y, z)), r = ABSP.Arsp.p, f = ABSP.Afa.p, o = ort(1, -160.4), K1 = KREUZ.A1, W1 = o.aus[0], W2 = o.aus[1], T = TRL.A.mitte;
+  dazu('mast', 0, 'Radspanner, nebeneinander', '08.02.21', q(plus(r, 200, 0, -1700), 500, 450, 2300), 'Abspannung Verbindung'); dazu('mast', 0, 'Rad mit Spannseil', '08.02.21', q(plus(r, 0, 0, 95), 360, 60, 360), 'Abspannung Verbindung');
+  if (an('ausl')) for (const a of [0, 1]) o.V.flug.filter(t => t.a === a && t.k !== 'tdk69').forEach(t => H.push({ k: t.k, b: new THREE.Box3().setFromPoints([o.welt(t.b.min), o.welt(t.b.max)]), u: a ? 'Weiche, Verbindung' : 'Weiche, Hauptgleis', a, r: 1 }));
+  dazu('ausl', 1, 'Tragseildrehklemme', '05.96.65-2', q(plus(W1.ts, 0, 0, -20), 90, 60, 90), 'Weiche, Hauptgleis');
+  { const v = W1.zv.p; dazu('verb', 1, 'Zusatzverbinder an der Drehklemme', '55.01.11', q(plus(v, Math.sign(W1.zv.w.x) * 150, 0, -10), 210, 50, 110), 'Weiche, Hauptgleis'); }
+  dazu('verb', 1, 'Oberleitungskreuzung', '07.41.10-3', q(K1.o, 1900, 110, 50), 'Weiche'); dazu('verb', 1, 'Klemmbacken der Kreuzung', '07.41.10-3', q(K1.o.clone().addScaledVector(K1.t, -1280), 90, 40, 40), 'Weiche');
+  { const p = PROT.find(p => p.name === 'A1' && p.b.startsWith('55.21')), a = KETTE['1'].fdW(p.x), b = KETTE['1'].tsW(p.x); dazu('verb', 1, 'Elektrischer Verbinder', '55.21.21', q(a.clone().add(b).multiplyScalar(.5), 350, 220, (b.z - a.z) / 2 + 60), 'nach der Kreuzung'); }
+  { const w = WECHSEL.filter(w => w.n === 'A1').slice(0, 2), b = new THREE.Box3().setFromPoints(w.flatMap(w => [w.p, w.o])); dazu('kw', 1, 'Wechselhänger', '07.41.01', b.expandByScalar(40), 'Auflaufstelle'); }
+  { const p = PROT.find(p => p.name === 'A' && p.b.startsWith('55.11')), a = KETTE.A.fdW(p.x), b = KETTE.A.tsW(p.x); dazu('verb', 2, 'Ausgleichverbinder', '55.11.21', q(a.clone().add(b).multiplyScalar(.5), 300, 120, (b.z - a.z) / 2 + 50), 'neben dem Streckentrenner'); }
+  dazu('trenner', 2, 'Streckentrenner', '08.12.01', q(plus(T, 0, 0, 260), 1300, 250, 330), 'Mitte der Verbindung');
+  dazu('mast', 3, 'Feste Abfangung', '07.42.01', q(plus(f, 0, 0, -219), 700, 420, 330), 'Abspannung Verbindung');
+  const xy = (a, b) => [V3(a, -GA * 1000 - 7000, SO), V3(b, 7000, 0)], oben = Math.max(...ORT.map(o => o.V.H)) + 1800, B = (a, b) => { const [p, s] = xy(a, b); s.z = oben + 900; return new THREE.Box3(p, s); };
+  return { H, boden: SO, hoch: oben, bereiche: [B(r.x - 6000, r.x + 7500), B(-166500, -143500), B(-143000, -126000), B(f.x - 8500, 8000)], nah: FERN.map(q => q[0]), fern: FERN.map(q => q[1]), ohne: [WG.mass],
+    ueber: { p: V3(-176000, -19000, 17000), c: V3(-146000, -2000, 2500), fov: 58 } }; }
+window.__ue = { flug, mal: () => { neu = 2; }, get W41() { return W41; }, WECHSEL, PROT, WG, ORT, KETTE, KREUZ, TRL, ABSP, VORL, S, blick, renderer, scene, camera, controls, yVerb, V3, schau, jetzt: () => { controls.update(); fernStand(); renderer.render(scene, camera); labelsPos(); } };
 </script>
 </body>
 </html>

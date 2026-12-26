@@ -2,7 +2,7 @@
    Aufruf aus modelle3d.js: Drohne.kann(w) → Seite geeignet?, Drohne.start(w, halter, ende), Drohne.stop().  w = Fenster der 3D-Seite (iframe).
    three.js wird nicht nochmal geladen, die Klassen kommen aus den Objekten der Seite. Einheit mm, z nach oben.
    Teile erkennt der Flug an userData.teil.k (Schlüssel aus 3d/tools/teile-einbetten.py) bzw. userData.t (Streckentrenner, Verbinder).
-   Neues Teil = eine Zeile in TEILE. Ebs-Nummer nur eintragen, wenn sie für genau dieses Teil feststeht. */
+   Neues Teil = eine Zeile in TEILE. Große Anlage (Überleitstelle): die Seite liefert Halte und Bereiche selbst über __ue.flug(). Ebs-Nummer nur eintragen, wenn sie für genau dieses Teil feststeht. */
 (() => {
 // Schlüssel: [Name, Ebs-Nr., Reihenfolge am Ausleger, auch am 2. Ausleger zeigen]
 const TEILE = { iso31: ['Isolator am Auslegerrohr', '13.07.31', 2], gg09b: ['Gelenkgabel am Auslegerrohr', '05.96.09', 2], iso32: ['Isolator im Auslegerrohr', '13.07.32', 3], oes70: ['Ösenschelle am Auslegerrohr', '05.98.56', 4],
@@ -14,7 +14,7 @@ const R = 310, HALT = 5200, OHNE = new Set(['sperr', 'sweep', 'mass']);   // Hal
 const warte = () => new Promise(r => setTimeout(r, 0)), grenz = (v, a, b) => Math.min(b, Math.max(a, v)), weich = t => t * t * (3 - 2 * t);
 let F = null;
 
-function seite(w) { const A = w.__pf || w.__fm || w.__kl; if (!A?.camera || !A.controls) return null;
+function seite(w) { const A = w.__pf || w.__ue || w.__fm || w.__kl; if (!A?.camera || !A.controls) return null;
   let s = A.scene || Object.values(A.groups || {})[0]?.g; while (s?.parent) s = s.parent; return s?.isScene ? { w, A, s, cam: A.camera, ctl: A.controls, V: A.camera.position.constructor } : null; }
 const kann = w => { try { return !!seite(w); } catch { return false; } };
 
@@ -29,18 +29,25 @@ function netze(X) { const L = [], lage = new Map(Object.entries(X.A.groups || {}
   return L.filter(m => isFinite(m.b.min.x + m.b.max.x)); }
 
 // ---------- Raster: Abstand jeder Zelle zum nächsten Teil (3 = eine Zelle) ----------
-async function raster(X, L, boden) { const B = new X.B(); L.forEach(m => B.union(m.b)); B.expandByScalar(3500); if (boden != null) B.min.z = Math.max(B.min.z, boden - 200);
+async function raster(X, L, boden, BR) { const B = BR || new X.B(); if (!BR) { L.forEach(m => B.union(m.b)); B.expandByScalar(3500); if (boden != null) B.min.z = Math.max(B.min.z, boden - 200); }
   const g = B.getSize(new X.V()), c = Math.max(70, Math.cbrt(g.x * g.y * g.z / 2.4e6)), nx = Math.ceil(g.x / c), ny = Math.ceil(g.y / c), nz = Math.ceil(g.z / c), D = new Uint8Array(nx * ny * nz).fill(255);
   const o = B.min, st = c * .8, ein = (x, y, z) => { const i = (x - o.x) / c | 0, j = (y - o.y) / c | 0, k = (z - o.z) / c | 0; if (i >= 0 && j >= 0 && k >= 0 && i < nx && j < ny && k < nz) D[i + nx * (j + ny * k)] = 0; };
-  let uhr = performance.now(); const S = [];
-  for (const { o: m } of L) { const p = m.geometry.attributes.position, ix = m.geometry.index, e = m.matrixWorld.elements, n = p.count, P = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); P[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
-    const nf = ix ? ix.count : n;
-    for (let f = 0; f + 2 < nf; f += 3) { const q = [0, 1, 2].map(k => (ix ? ix.getX(f + k) : f + k) * 3); S.push([P[q[0]], P[q[0] + 1], P[q[0] + 2], P[q[1]], P[q[1] + 1], P[q[1] + 2], P[q[2]], P[q[2] + 1], P[q[2] + 2]]);
-      while (S.length) { const t = S.pop(), l = (a, b) => (t[a] - t[b]) ** 2 + (t[a + 1] - t[b + 1]) ** 2 + (t[a + 2] - t[b + 2]) ** 2, a = l(0, 3), b = l(3, 6), d = l(6, 0), mx = Math.max(a, b, d);
+  let uhr = performance.now(); const S = [], u0 = B.min, u1 = B.max;   // N = Dreiecke im Bereich (nur bei großen Anlagen)
+  let N = BR && new Float32Array(1 << 21), nN = 0;
+  const weit = t => Math.max(t[0], t[3], t[6]) < u0.x || Math.min(t[0], t[3], t[6]) > u1.x || Math.max(t[1], t[4], t[7]) < u0.y || Math.min(t[1], t[4], t[7]) > u1.y || Math.max(t[2], t[5], t[8]) < u0.z || Math.min(t[2], t[5], t[8]) > u1.z;
+  const teilen = () => { while (S.length) { const t = S.pop(); if (BR && weit(t)) continue; const l = (a, b) => (t[a] - t[b]) ** 2 + (t[a + 1] - t[b + 1]) ** 2 + (t[a + 2] - t[b + 2]) ** 2, a = l(0, 3), b = l(3, 6), d = l(6, 0), mx = Math.max(a, b, d);
         ein(t[0], t[1], t[2]); if (mx < st * st) { ein(t[3], t[4], t[5]); ein(t[6], t[7], t[8]); continue; }   // längste Kante halbieren
         const [u, v, r] = mx === a ? [0, 3, 6] : mx === b ? [3, 6, 0] : [6, 0, 3], h = [0, 1, 2].map(k => (t[u + k] + t[v + k]) / 2), s3 = k => [t[k], t[k + 1], t[k + 2]];
-        S.push([...s3(u), ...h, ...s3(r)], [...h, ...s3(v), ...s3(r)]); } }
+        S.push([...s3(u), ...h, ...s3(r)], [...h, ...s3(v), ...s3(r)]); } };
+  for (const { o: m, b, M } of L) { if (BR && !b.intersectsBox(B)) continue; const p = m.geometry.attributes.position, ix = m.geometry.index, e = (M || m.matrixWorld).elements, n = p.count, P = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); P[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+    const nf = ix ? ix.count : n;
+    if (BR) { for (let f = 0; f + 2 < nf; f += 3) { const a = (ix ? ix.getX(f) : f) * 3, v = (ix ? ix.getX(f + 1) : f + 1) * 3, d = (ix ? ix.getX(f + 2) : f + 2) * 3;   // schneller Weg: kleine Dreiecke ohne Teilen
+      const x0 = Math.min(P[a], P[v], P[d]), x1 = Math.max(P[a], P[v], P[d]); if (x0 > u1.x || x1 < u0.x) continue; const y0 = Math.min(P[a + 1], P[v + 1], P[d + 1]), y1 = Math.max(P[a + 1], P[v + 1], P[d + 1]); if (y0 > u1.y || y1 < u0.y) continue; const z0 = Math.min(P[a + 2], P[v + 2], P[d + 2]), z1 = Math.max(P[a + 2], P[v + 2], P[d + 2]); if (z0 > u1.z || z1 < u0.z) continue;
+      if (nN + 9 > N.length) { const g = new Float32Array(N.length * 2); g.set(N); N = g; } for (const k of [a, v, d]) { N[nN++] = P[k]; N[nN++] = P[k + 1]; N[nN++] = P[k + 2]; }
+      if (x1 - x0 + y1 - y0 + z1 - z0 < st) { ein(P[a], P[a + 1], P[a + 2]); continue; } S.push([P[a], P[a + 1], P[a + 2], P[v], P[v + 1], P[v + 2], P[d], P[d + 1], P[d + 2]]); teilen(); } }
+    else for (let f = 0; f + 2 < nf; f += 3) { const q = [0, 1, 2].map(k => (ix ? ix.getX(f + k) : f + k) * 3); S.push([P[q[0]], P[q[0] + 1], P[q[0] + 2], P[q[1]], P[q[1] + 1], P[q[1] + 2], P[q[2]], P[q[2] + 1], P[q[2] + 2]]);
+      teilen(); }
     if (performance.now() - uhr > 40) { await warte(); uhr = performance.now(); } }
   // Abstand in zwei Durchgängen (3-4-5)
   const nb = []; for (let k = -1; k <= 0; k++) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (k < 0 || j < 0 || (j === 0 && i < 0)) nb.push([i, j, k, i + nx * (j + ny * k), 2 + Math.abs(i) + Math.abs(j) + Math.abs(k)]);
@@ -51,10 +58,24 @@ async function raster(X, L, boden) { const B = new X.B(); L.forEach(m => B.union
   const soll = Math.ceil((R / c + 1) * 3);
   const frei = (x, y, z) => { if (boden != null && z < boden + 260) return false; const i = (x - o.x) / c | 0, j = (y - o.y) / c | 0, k = (z - o.z) / c | 0; return x < o.x || y < o.y || z < o.z || i >= nx || j >= ny || k >= nz || D[i + nx * (j + ny * k)] >= soll; };   // außerhalb steht nichts
   const linie = (a, b) => { const l = a.distanceTo(b), n = Math.ceil(l / (c * .6)) || 1; for (let i = 0; i <= n; i++) { const t = i / n; if (!frei(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)) return false; } return true; };
-  return { B, c, frei, linie }; }
+  return { B, c, frei, linie, N: N && N.slice(0, nN) }; }
+
+// ---------- Große Anlage (Überleitstelle, 560 m): je Halteort ein eigenes Raster, dazwischen in der Höhe über allem ----------
+async function anlage(X, A, sag) { const V = X.V, nah = new Set(A.nah), aus = new Set([...A.fern, ...A.ohne]), L = []; X.s.updateMatrixWorld(true);
+  (function geh(o) { if (aus.has(o) || (!o.visible && !nah.has(o))) return;
+    if (o.isMesh && o.geometry?.attributes.position && !(o.material.transparent && o.material.opacity < .9)) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); X.B ||= g.boundingBox.constructor;
+      if (!o.isInstancedMesh) L.push({ o, b: g.boundingBox.clone().applyMatrix4(o.matrixWorld) });
+      else for (let i = 0; i < o.count; i++) { const M = o.matrixWorld.clone(); o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); L.push({ o, M, b: g.boundingBox.clone().applyMatrix4(M) }); } }
+    o.children.forEach(geh); })(X.s);
+  const T = []; for (const [i, b] of A.bereiche.entries()) { sag(i); await warte(); T.push(await raster(X, L, A.boden, b.clone())); }
+  const inn = p => T.find(g => g.B.containsPoint(p)), frei = (x, y, z) => { if (z > A.hoch - 300) return true; const g = inn(new V(x, y, z)); return !!g && g.frei(x, y, z); };
+  const linie = (a, b) => { const l = a.distanceTo(b), n = Math.ceil(l / 60) || 1; for (let i = 0; i <= n; i++) { const t = i / n; if (!frei(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)) return false; } return true; };
+  const auf = p => { const g = inn(p); if (!g) return [p.clone()]; return suche(X, g, p, new V(p.x, p.y, A.hoch)); };
+  return { L: L.filter(m => !m.M), T, frei, linie, suche(a, b) { const g = inn(a); if (g && g === inn(b)) return suche(X, g, a, b); const p = auf(a), q = auf(b); return p && q && [...p, ...q.reverse()]; } }; }
 
 // ---------- Weg: gerade, sonst A* im doppelten Raster, dann begradigt und Ecken gerundet ----------
-function weg(X, G, a, b) { const V = X.V; if (G.linie(a, b)) return [a.clone(), b.clone()];
+function weg(X, G, a, b) { if (G.linie(a, b)) return [a.clone(), b.clone()]; const P = G.suche ? G.suche(a, b) : suche(X, G, a, b); return P && glatt(G, P); }
+function suche(X, G, a, b) { const V = X.V; if (G.linie(a, b)) return [a.clone(), b.clone()];
   const s = G.c * 2, o = G.B.min, g = G.B.getSize(new V()), n = [g.x, g.y, g.z].map(v => Math.ceil(v / s)), id = (i, j, k) => i + n[0] * (j + n[1] * k), pkt = q => { const k = Math.floor(q / (n[0] * n[1])), r = q - k * n[0] * n[1], j = Math.floor(r / n[0]); return new V(o.x + (r - j * n[0] + .5) * s, o.y + (j + .5) * s, o.z + (k + .5) * s); };
   const nah = p => { let best = null, bd = 1e18; const m = [p.x - o.x, p.y - o.y, p.z - o.z].map((v, x) => grenz(Math.floor(v / s), 1, n[x] - 2)); for (let e = 1; e <= 3 && best == null; e++) for (let k = -e; k <= e; k++) for (let j = -e; j <= e; j++) for (let i = -e; i <= e; i++) { const u = [m[0] + i, m[1] + j, m[2] + k]; if (u.some((v, x) => v < 0 || v >= n[x])) continue;
       const q = id(...u), w = pkt(q), d = w.distanceToSquared(p); if (d < bd && G.frei(w.x, w.y, w.z) && G.linie(p, w)) { bd = d; best = q; } } return best; };
@@ -68,8 +89,8 @@ function weg(X, G, a, b) { const V = X.V; if (G.linie(a, b)) return [a.clone(), 
     for (let k = -1; k <= 1; k++) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j && !k) continue; const u = i0 + i, v = j0 + j, w = k0 + k; if (u < 0 || v < 0 || w < 0 || u >= n[0] || v >= n[1] || w >= n[2]) continue;
       const m = id(u, v, w); if (zu[m]) continue; const e = pkt(m), d = kost[q] + p.distanceTo(e); if (d >= kost[m] || !G.frei(e.x, e.y, e.z) || !G.linie(p, e)) continue; kost[m] = d; von[m] = q; rein(d + e.distanceTo(z), m); } }
   if (!da) return null;
-  const P = [b.clone()]; for (let q = qb; q >= 0; q = von[q]) P.push(pkt(q)); P.push(a.clone()); P.reverse();
-  const Z = [P[0]]; for (let i = 0; i < P.length - 1;) { let j = P.length - 1; while (j > i + 1 && !G.linie(P[i], P[j])) j--; Z.push(P[j]); i = j; }
+  const P = [b.clone()]; for (let q = qb; q >= 0; q = von[q]) P.push(pkt(q)); P.push(a.clone()); return P.reverse(); }
+function glatt(G, P) { const Z = [P[0]]; for (let i = 0; i < P.length - 1;) { let j = P.length - 1; while (j > i + 1 && !G.linie(P[i], P[j])) j--; Z.push(P[j]); i = j; }
   const E = [Z[0]]; for (let i = 1; i < Z.length - 1; i++) { const p = Z[i], u = Z[i - 1], v = Z[i + 1]; let r = Math.min(1500, p.distanceTo(u) * .45, p.distanceTo(v) * .45), ok = null;
     for (let k = 0; k < 4 && !ok; k++, r /= 2) { const p0 = p.clone().lerp(u, r / p.distanceTo(u)), p1 = p.clone().lerp(v, r / p.distanceTo(v)), Q = [];
       for (let t = 0; t <= 8; t++) Q.push(p0.clone().lerp(p, t / 8).lerp(p.clone().lerp(p1, t / 8), t / 8)); if (Q.every((x, t) => !t || G.linie(Q[t - 1], x))) ok = Q; }
@@ -88,6 +109,10 @@ function halte(X, L, w) { const A = X.A, H = [], B = X.B, hull = l => l.reduce((
     const da = new Set(); [...M.values()].forEach(t => { const k = t.n.replace(/ [12]\b/, '') + t.e; if (da.has(k)) return; da.add(k); dazu(t.n, t.e.replace(/ Bl\..*$/, ''), t.l); });
     H.sort((a, b) => a.b.min.x + a.b.max.x - b.b.min.x - b.b.max.x); return { H, boden: null, alles: hull(L.filter(m => m.o.userData.t && m.b.max.x - m.b.min.x < 1700)) }; }
   // Parallelfeld: zwei Stützpunkte, Feldmitte, ein Hänger
+  if (A.flug) { const F = A.flug(), da = new Set(), Hk = F.H.filter(h => h.k).sort((a, b) => a.a - b.a || (TEILE[a.k]?.[2] ?? 99) - (TEILE[b.k]?.[2] ?? 99)), erste = F.H.findIndex(h => h.k);
+    const dg = F.H.filter(h => h.k === 'dg36' && !h.a).sort((a, b) => a.b.min.z - b.b.min.z), gel = (t, n) => t && dazu(n, '05.98.36', [], { b: t.b, u: t.u, r: t.r });
+    F.H.forEach((h, i) => { if (i === erste) { gel(dg[0], 'Drehgelenk unten'); if (dg[1]) gel(dg.at(-1), 'Drehgelenk oben'); } if (i === erste) for (const t of Hk) { const q = TEILE[t.k], s = q && q[0] + t.a; if (!q || da.has(s) || (t.a && !q[3])) continue; da.add(s); dazu(q[0], q[1], [], { b: t.b, u: t.u, r: t.r }); } if (!h.k) dazu(h.n, h.e, [], { b: h.b, u: h.u, r: h.r }); });
+    return { H, F, boden: F.boden }; }
   if (w.__pf) { const T = teile(L), xm = A.S.a * 500, K = A.KWR(), V = X.V, kl = (p, r) => new B(new V(p.x - r, p.y - r, p.z - r), new V(p.x + r, p.y + r, p.z + r));
     const s1 = T.filter(t => t.z.x < xm), s2 = T.filter(t => t.z.x >= xm); const dg = (s, u) => s.filter(t => t.k === 'dg36').sort((a, b) => a.z.z - b.z.z).slice(0, 1).forEach(t => dazu('Drehgelenk unten', '05.98.36', t.l, { u }));
     dg(s1, 'Stützpunkt 1'); erst(s1, 'Stützpunkt 1');
@@ -114,7 +139,18 @@ function halte(X, L, w) { const A = X.A, H = [], B = X.B, hull = l => l.reduce((
 // ---------- Standort je Halt: Blick auf das Teil frei, Drohne mit Abstand ----------
 function standort(X, G, L, h, mitte) { const V = X.V, c = h.b.getCenter(new V()), gr = h.b.getSize(new V()), eig = new Set(h.l.map(m => m.o)), asp = X.cam.aspect, P = [c.clone()];
   if (h.l.length && !h.ueber) { h.l.forEach(({ o }) => { const p = o.geometry.attributes.position, n = Math.max(2, Math.round(12 / h.l.length)); for (let i = 0; i < n; i++) { const q = new V().fromBufferAttribute(p, Math.floor((i + .5) / n * p.count)).applyMatrix4(o.matrixWorld); if (h.b.containsPoint(q)) P.push(q); } }); if (P.length > 4) P.shift(); }
-  const and = L.filter(m => !eig.has(m.o) && m.k !== 'mgas'), aus = c.clone().sub(mitte).setZ(0); const v0 = aus.length() > 250 ? Math.atan2(aus.y, aus.x) : -Math.PI / 2 + .6;
+  // Große Anlage: Teile sind zusammengefasst, deshalb Punkte und Verdeckung aus den Dreiecken des Bereichs
+  const N = G.T?.[h.r]?.N, dr = []; if (N) { const Q = [], w = Math.max(1500, gr.length() * 4), E = h.b.clone().expandByScalar(4), U = h.b.clone().expandByScalar(w);
+    for (let i = 0; i < N.length; i += 9) { const x0 = Math.min(N[i], N[i + 3], N[i + 6]); if (x0 > U.max.x) continue; const x1 = Math.max(N[i], N[i + 3], N[i + 6]); if (x1 < U.min.x) continue;
+      const y0 = Math.min(N[i + 1], N[i + 4], N[i + 7]), y1 = Math.max(N[i + 1], N[i + 4], N[i + 7]), z0 = Math.min(N[i + 2], N[i + 5], N[i + 8]), z1 = Math.max(N[i + 2], N[i + 5], N[i + 8]); if (y0 > U.max.y || y1 < U.min.y || z0 > U.max.z || z1 < U.min.z) continue;
+      if (x0 >= E.min.x && x1 <= E.max.x && y0 >= E.min.y && y1 <= E.max.y && z0 >= E.min.z && z1 <= E.max.z) Q.push(i); else dr.push([i, x0, x1, y0, y1, z0, z1]); }
+    for (let k = 0; k < 14 && Q.length; k++) { const i = Q[Math.floor((k + .5) / 14 * Q.length)]; P.push(new V(N[i], N[i + 1], N[i + 2])); } if (P.length > 4) P.shift(); }
+  const verdeckt = (a, z) => { const lo = [Math.min(a.x, z.x), Math.min(a.y, z.y), Math.min(a.z, z.z)], hi = [Math.max(a.x, z.x), Math.max(a.y, z.y), Math.max(a.z, z.z)], dx = z.x - a.x, dy = z.y - a.y, dz = z.z - a.z;
+    for (const t of dr) { if (t[1] > hi[0] || t[2] < lo[0] || t[3] > hi[1] || t[4] < lo[1] || t[5] > hi[2] || t[6] < lo[2]) continue;
+      const i = t[0], ux = N[i + 3] - N[i], uy = N[i + 4] - N[i + 1], uz = N[i + 5] - N[i + 2], vx = N[i + 6] - N[i], vy = N[i + 7] - N[i + 1], vz = N[i + 8] - N[i + 2], px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx, de = ux * px + uy * py + uz * pz; if (Math.abs(de) < 1e-6) continue;
+      const sx = a.x - N[i], sy = a.y - N[i + 1], sz = a.z - N[i + 2], u = (sx * px + sy * py + sz * pz) / de; if (u < 0 || u > 1) continue; const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) / de; if (v < 0 || u + v > 1) continue;
+      const s = (vx * qx + vy * qy + vz * qz) / de; if (s > 0 && s < .995) return true; } return false; };
+  const and = N ? [] : L.filter(m => !eig.has(m.o) && m.k !== 'mgas'), aus = c.clone().sub(mitte).setZ(0); const v0 = aus.length() > 250 ? Math.atan2(aus.y, aus.x) : -Math.PI / 2 + .6;
   const g2 = gr.clone().multiplyScalar(.5), tan = Math.tan((h.ueber ? 31 : 26) * Math.PI / 180), K = [];
   for (const f of [1, 1.5, 2.2]) for (let a = 0; a < 24; a++) for (const e of [10, 25, -12, 42, -30]) { const w = a * Math.PI / 12, el = e * Math.PI / 180, cw = Math.cos(w), sw = Math.sin(w);
     // halbe Bildhöhe, die das Teil aus dieser Richtung braucht (Quader, hochkant zählt die Breite)
@@ -122,7 +158,7 @@ function standort(X, G, L, h, mitte) { const V = X.V, c = h.b.getCenter(new V())
     const dw = Math.abs(((w - v0) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI), p = new V(c.x + d * Math.cos(w) * Math.cos(el), c.y + d * Math.sin(w) * Math.cos(el), c.z + d * Math.sin(el));
     if (G.frei(p.x, p.y, p.z)) K.push({ p, d, no, g: Math.abs(dw - .7) * .16 + Math.abs(e - 10) * .004 + (f - 1) * .25 }); }
   K.sort((a, b) => a.g - b.g); let best = null; const ray = { origin: new V(), direction: new V() };
-  for (const k of K.slice(0, 90)) { let gut = 0; for (const q of P) { ray.origin.copy(k.p); ray.direction.copy(q).sub(k.p); const l = ray.direction.length(); ray.direction.divideScalar(l); let zu = false;
+  for (const k of K.slice(0, 90)) { let gut = 0; for (const q of P) { if (N) { if (!verdeckt(k.p, q)) gut++; continue; } ray.origin.copy(k.p); ray.direction.copy(q).sub(k.p); const l = ray.direction.length(); ray.direction.divideScalar(l); let zu = false;
       for (const m of and) { const s = [], y = m.b; if (y.min.x > Math.max(k.p.x, q.x) || y.max.x < Math.min(k.p.x, q.x) || y.min.y > Math.max(k.p.y, q.y) || y.max.y < Math.min(k.p.y, q.y) || y.min.z > Math.max(k.p.z, q.z) || y.max.z < Math.min(k.p.z, q.z)) continue;
         m.o.raycast({ ray, near: 0, far: l - 3, camera: X.cam, params: {} }, s); if (s.length) { zu = true; break; } } if (!zu) gut++; }
     k.v = gut / P.length; const n = k.v - k.g; if (!best || n > best.n) best = { ...k, n }; if (k.v > .9) break; }
@@ -189,11 +225,12 @@ async function start(w, halter, ende) { stop(); const X = seite(w); if (!X) retu
   // Im Flug nur das Bild: Knöpfe, Maßzahlen und Bedienfeld der Seite solange weg
   const st = f.stil = w.document.createElement('style'); st.textContent = '#view>:not(canvas){visibility:hidden!important}aside{display:none!important}#app{height:100vh!important;grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}#view{height:100%!important}'; w.document.head.appendChild(st); w.dispatchEvent(new w.Event('resize'));
   f.mass = w.document.getElementById('e_mass'); if (f.mass?.checked) f.mass.click(); else f.mass = null;   // Parallelfeld: Maßpunkte sitzen auf den Klemmen
-  try { await new Promise(r => setTimeout(r, 60)); const L = netze(X), { H, boden, alles } = halte(X, L, w), G = await raster(X, L, boden); if (F !== f) return false;
-    const mitte = alles.getCenter(new V()), mm = w.__pf || boden == null ? mitte : new V(0, 0, 0), S = [];
-    const ue = standort(X, G, L, { n: 'Überblick', e: '', l: [], b: alles, ueber: 1 }, mm); if (ue) S.push(ue);
-    for (const [i, h] of H.entries()) { text('Drohne wird startklar gemacht …', `${i + 1} / ${H.length}`); await warte(); if (F !== f) return false; const s = standort(X, G, L, h, mm); if (s) S.push(s); }
-    f.weggelassen = H.filter(h => !S.some(s => s.b === h.b)).map(h => h.n); f.S = S; f.G = G; if (!S.length) throw new Error('kein Halt');
+  try { await new Promise(r => setTimeout(r, 60)); const gross = X.A.flug, L0 = gross ? [] : netze(X), { H, boden, alles, F: An } = halte(X, L0, w), G = gross ? await anlage(X, An, i => text('Drohne wird startklar gemacht …', `Umgebung ${i + 1} / ${An.bereiche.length}`)) : await raster(X, L0, boden), L = gross ? G.L : L0; if (F !== f) return false;
+    const mitte = gross ? null : alles.getCenter(new V()), mm = gross || w.__pf || boden == null ? mitte : new V(0, 0, 0), S = [];
+    const ue = gross ? { n: 'Überblick', e: '', l: [], ...An.ueber } : standort(X, G, L, { n: 'Überblick', e: '', l: [], b: alles, ueber: 1 }, mm); if (ue) S.push(ue);
+    for (const [i, h] of H.entries()) { text('Drohne wird startklar gemacht …', `${i + 1} / ${H.length}`); await warte(); if (F !== f) return false; const s = standort(X, G, L, h, gross ? An.bereiche[h.r].getCenter(new V()) : mm); if (s) S.push(s); }
+    f.weggelassen = H.filter(h => !S.some(s => s.b === h.b)).map(h => h.n); f.S = S; f.G = G; G.T?.forEach(g => { g.N = null; });   // Speicher frei
+    if (!S.length) throw new Error('kein Halt');
     lauf(f, L, G, S, $, text); B.forEach(b => { b.disabled = false; }); return true;
   } catch (e) { console.warn('Drohne', e); if (F === f) { text('Hier kann die Drohne nicht fliegen.', ''); } return false; } }
 
@@ -201,7 +238,7 @@ function lauf(f, L, G, S, $, text) { const { X, w } = f, { cam, ctl } = X, V = X
   ctl.enableDamping = false; ctl.minDistance = 0; ctl.maxDistance = Infinity; ctl.update(); cam.near = Math.min(cam.near, 20);
   const wink = v => [Math.atan2(v.y, v.x), Math.asin(grenz(v.z / v.length(), -1, 1))], um = (a, b, t) => a + (((b - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * t;
   let i = 0, von = null, pf = null, len = 0, t0 = 0, dau = 0, hier = S[0].p.clone(), [az, elv] = wink(S[0].c.clone().sub(S[0].p)), ab = S[0].c.distanceTo(S[0].p), fov = S[0].fov, halt = 0, pause = false, aussen = false, misch = null, letzt = 0, seh = null, neig = 0;
-  const kopf = () => { const s = S[i]; text(s.n, [s.e && `Ebs ${s.e}`, s.u, `${i + 1} / ${S.length}`].filter(Boolean).join(' · ')); };
+  const kopf = () => { const s = S[i]; text(s.n, [s.e && `Ebs ${s.e}`, s.u, `${i + 1}\u00a0/\u00a0${S.length}`].filter(Boolean).join(' · ')); };
   const zu = n => { i = (n + S.length) % S.length; const s = S[i], P = ruhig ? null : weg(X, G, hier, s.p); f.wege = (f.wege || 0) + 1; f.gesprungen = (f.gesprungen || 0) + (!ruhig && !P ? 1 : 0); halt = 0; kopf();
     if (!P) { hier.copy(s.p); [az, elv] = wink(s.c.clone().sub(s.p)); ab = s.c.distanceTo(s.p); fov = s.fov; pf = null; seh = null; return; }
     pf = P; pf.l = [0]; for (let k = 1; k < P.length; k++) pf.l.push(pf.l[k - 1] + P[k].distanceTo(P[k - 1])); len = pf.l.at(-1); von = { az, el: elv, ab, fov }; t0 = 0; dau = grenz(len / 1.9, 1300, 11000); };
