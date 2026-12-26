@@ -2,7 +2,7 @@
    Aufruf aus modelle3d.js: Drohne.kann(w) → Seite geeignet?, Drohne.start(w, halter, ende), Drohne.stop().  w = Fenster der 3D-Seite (iframe).
    three.js wird nicht nochmal geladen, die Klassen kommen aus den Objekten der Seite. Einheit mm, z nach oben.
    Teile erkennt der Flug an userData.teil.k (Schlüssel aus 3d/tools/teile-einbetten.py) bzw. userData.t (Streckentrenner, Verbinder).
-   Neues Teil = eine Zeile in TEILE. Große Anlage (Überleitstelle): die Seite liefert Halte und Bereiche selbst über __ue.flug() und den Start aus dem Messfahrzeug über __ue.startplatz(). Ebs-Nummer nur eintragen, wenn sie für genau dieses Teil feststeht. */
+   Neues Teil = eine Zeile in TEILE. Große Anlage (Überleitstelle): die Seite liefert Halte und Bereiche selbst über __ue.flug() und den Start aus dem Messfahrzeug über __ue.startplatz(). Gelandet wird auf demselben Weg rückwärts (Halt „Messfahrzeug“, Knopf „Im Zug landen“ bis NAH vom Zug). Ebs-Nummer nur eintragen, wenn sie für genau dieses Teil feststeht. */
 (() => {
 // Schlüssel: [Name, Ebs-Nr., Reihenfolge am Ausleger, auch am 2. Ausleger zeigen]
 const TEILE = { iso31: ['Isolator am Auslegerrohr', '13.07.31', 2], gg09b: ['Gelenkgabel am Auslegerrohr', '05.96.09', 2], iso32: ['Isolator im Auslegerrohr', '13.07.32', 3], oes70: ['Ösenschelle am Auslegerrohr', '05.98.56', 4],
@@ -10,7 +10,7 @@ const TEILE = { iso31: ['Isolator am Auslegerrohr', '13.07.31', 2], gg09b: ['Gel
   sh650: ['Seitenhalter am Fahrdraht', '05.95.23', 8, 1], sh875: ['Seitenhalter am Fahrdraht', '05.95.23', 8, 1], sh1050: ['Seitenhalter am Fahrdraht', '05.95.23', 8, 1], sh1200: ['Seitenhalter am Fahrdraht', '05.95.23', 8, 1],
   sh31: ['Gebogener Seitenhalter', '05.96.31', 8, 1], kh60a: ['Klemmenhalter am Fahrdraht', '05.96.60', 8, 1], oes24a: ['Ösenschelle der Windsicherung', '05.96.24', 9], oes24b: ['Ösenschelle der Windsicherung', '05.96.24', 9],
   hs27a: ['Hakenschelle am Stützrohr', '05.96.27', 10], hs27b: ['Hakenschelle am Stützrohr', '05.96.27', 10], kh21a: ['Klemmenhalter für Seil', '05.93.21', 11], tdk69: ['Tragseildrehklemme', '05.96.69', 12, 1], iso14: ['Isolator am Spitzenrohr', '13.07.14', 13] };
-const R = 310, HALT = 5200, OHNE = new Set(['sperr', 'sweep', 'mass']);   // Halbmesser Drohne + Luft [mm], Haltezeit je Teil [ms]
+const R = 310, HALT = 5200, NAH = 100000, OHNE = new Set(['sperr', 'sweep', 'mass']);   // Halbmesser Drohne + Luft [mm], Haltezeit je Teil [ms], Landeknopf bis zu diesem Abstand vom Zug [mm]
 const warte = () => new Promise(r => setTimeout(r, 0)), grenz = (v, a, b) => Math.min(b, Math.max(a, v)), weich = t => t * t * (3 - 2 * t);
 let F = null;
 
@@ -218,7 +218,7 @@ function hologramm(X, L) { const m0 = L.find(m => m.o.material.isMeshStandardMat
 // ---------- Flug ----------
 async function start(w, halter, ende) { stop(); const X = seite(w); if (!X) return false; const f = F = { w, X, ende, aus: false }, { cam, ctl } = X, V = X.V;
   const el = f.el = document.createElement('div'); el.className = 'd3f'; el.innerHTML = `<div class="d3fk" role="status"><b>Drohne wird startklar gemacht …</b><span></span></div>
-    <div class="d3fb"><button type="button" class="d3fa" aria-label="Voriges Teil">◀</button><button type="button" class="d3fp">Pause</button><button type="button" class="d3fw" aria-label="Nächstes Teil">▶</button><button type="button" class="d3fs">Drohne sehen</button><button type="button" class="d3fe">Beenden</button></div>`;
+    <div class="d3fb"><button type="button" class="d3fa" aria-label="Voriges Teil">◀</button><button type="button" class="d3fp">Pause</button><button type="button" class="d3fw" aria-label="Nächstes Teil">▶</button><button type="button" class="d3fs">Drohne sehen</button><button type="button" class="d3fl" style="display:none">Im Zug landen</button><button type="button" class="d3fe">Beenden</button></div>`;
   halter.appendChild(el); const $ = s => el.querySelector(s), B = [...el.querySelectorAll('.d3fa,.d3fp,.d3fw,.d3fs')]; B.forEach(b => { b.disabled = true; }); $('.d3fe').onclick = stop;
   f.alt = { p: cam.position.clone(), q: cam.quaternion.clone(), t: ctl.target.clone(), fov: cam.fov, near: cam.near, far: cam.far, dmp: ctl.enableDamping, min: ctl.minDistance, max: ctl.maxDistance };
   const text = (a, b) => { $('.d3fk b').textContent = a; $('.d3fk span').textContent = b; };
@@ -234,17 +234,22 @@ async function start(w, halter, ende) { stop(); const X = seite(w); if (!X) retu
     for (const [i, h] of H.entries()) { text('Drohne wird startklar gemacht …', `${i + 1} / ${H.length}`); await warte(); if (F !== f) return false; const s = standort(X, G, L, h, gross ? An.bereiche[h.r].getCenter(new V()) : mm); if (s) S.push(s); }
     f.weggelassen = H.filter(h => !S.some(s => s.b === h.b)).map(h => h.n); f.S = S; f.G = G; G.T?.forEach(g => { g.N = null; });   // Speicher frei
     if (!S.length) throw new Error('kein Halt');
+    if (f.platz) { const P = f.platz.P, p = P.at(-1).clone(), c = P[0].clone(); S.push({ n: 'Messfahrzeug', e: '', u: 'Dachluke offen', l: [], p, c, fov: 40 }); }   // letzter Halt: über dem Zug
     lauf(f, L, G, S, $, text); B.forEach(b => { b.disabled = false; }); return true;
   } catch (e) { console.warn('Drohne', e); if (F === f) { text('Hier kann die Drohne nicht fliegen.', ''); } return false; } }
 
 function lauf(f, L, G, S, $, text) { const { X, w } = f, { cam, ctl } = X, V = X.V, ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches, { d, prop } = bau(X, L), holo = hologramm(X, L); X.s.add(d, holo.g); f.d = d; f.holo = holo.g;
+  f.such = X.A.MF?.Z.nacht ? X.A.MF.suchlicht() : null;   // Überleitstelle bei Nacht: Suchscheinwerfer auf das gezeigte Teil
+  f.lande = f.platz ? X.A.MF?.landelicht() : null;   // Lampen um die Dachluke, an beim Anflug auf den Zug
   ctl.enableDamping = false; ctl.minDistance = 0; ctl.maxDistance = Infinity; ctl.update(); cam.near = Math.min(cam.near, 20);
   const wink = v => [Math.atan2(v.y, v.x), Math.asin(grenz(v.z / v.length(), -1, 1))], um = (a, b, t) => a + (((b - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * t;
-  let i = 0, von = null, pf = null, ab0 = f.platz && !ruhig ? { t: 0, P: f.platz.P } : null, len = 0, t0 = 0, dau = 0, hier = S[0].p.clone(), [az, elv] = wink(S[0].c.clone().sub(S[0].p)), ab = S[0].c.distanceTo(S[0].p), fov = S[0].fov, halt = 0, pause = false, aussen = false, misch = null, letzt = 0, seh = null, neig = 0;
+  let i = 0, von = null, pf = null, ab0 = f.platz && !ruhig ? { t: 0, P: f.platz.P } : null, len = 0, t0 = 0, dau = 0, hier = S[0].p.clone(), [az, elv] = wink(S[0].c.clone().sub(S[0].p)), ab = S[0].c.distanceTo(S[0].p), fov = S[0].fov, halt = 0, pause = false, aussen = false, misch = null, letzt = 0, seh = null, neig = 0, landen = false, lz = null;   // landen = unterwegs zum Zug, lz = Sinkflug in die Dachluke
   const kopf = () => { const s = S[i]; text(s.n, [s.e && `Ebs ${s.e}`, s.u, `${i + 1}\u00a0/\u00a0${S.length}`].filter(Boolean).join(' · ')); };
   const zu = n => { if (ab0) { ab0 = null; seh = null; misch = { t: 0, p: cam.position.clone(), z: ctl.target.clone(), fov: cam.fov }; } i = (n + S.length) % S.length; const s = S[i], P = ruhig ? null : weg(X, G, hier, s.p); f.wege = (f.wege || 0) + 1; f.gesprungen = (f.gesprungen || 0) + (!ruhig && !P ? 1 : 0); halt = 0; kopf();
     if (!P) { hier.copy(s.p); [az, elv] = wink(s.c.clone().sub(s.p)); ab = s.c.distanceTo(s.p); fov = s.fov; pf = null; seh = null; return; }
     pf = P; pf.l = [0]; for (let k = 1; k < P.length; k++) pf.l.push(pf.l[k - 1] + P[k].distanceTo(P[k - 1])); len = pf.l.at(-1); von = { az, el: elv, ab, fov }; t0 = 0; dau = grenz(len / 1.9, 1300, 11000); };
+  // Landung: zum Halt über dem Zug fliegen, dann den Startweg rückwärts durch die Dachluke
+  const land = () => { if (landen) return; if (pause) an(false); zu(S.length - 1); landen = true; text('Drohne fliegt zum Zug', ''); for (const k of ['.d3fa', '.d3fw', '.d3fs', '.d3fl']) $(k).disabled = true; };
   const auf = l => { let k = 1; while (k < pf.length - 1 && pf.l[k] < l) k++; return pf[k - 1].clone().lerp(pf[k], grenz((l - pf.l[k - 1]) / (pf.l[k] - pf.l[k - 1] || 1), 0, 1)); };
   const an = p => { pause = p; $('.d3fp').textContent = p ? 'Weiter' : 'Pause'; if (!p) { misch = { t: 0, p: cam.position.clone(), z: ctl.target.clone(), fov: cam.fov }; seh = null; } };
   // Blick von außen: schräg hinter der Drohne, möglichst ohne Teile dazwischen
@@ -254,29 +259,36 @@ function lauf(f, L, G, S, $, text) { const { X, w } = f, { cam, ctl } = X, V = X
     if (!ruhig) prop.forEach(([p, s]) => { p.rotation.z += s * dt * .045; });
     if (!pause) { const s = S[i];
       if (ab0) { ab0.t += dt; const P = ab0.P, D = [2600, 1500, 3000]; let q = ab0.t, k = 0; while (k < D.length && q >= D[k]) q -= D[k++]; [az, elv] = wink(s.c.clone().sub(P[0])); if (k >= D.length || k >= P.length - 1) { hier.copy(P.at(-1)); neig = 0; fov = 55; ab = s.c.distanceTo(hier); zu(0); } else { hier.copy(P[k]).lerp(P[k + 1], weich(q / D[k])); f.start = k; } }
+      else if (lz) { lz.t += dt; const P = lz.P, D = ruhig ? [0, 0, 0] : [3000, 1700, 3000]; let q = lz.t, k = 0; while (k < D.length && q >= D[k]) q -= D[k++]; lz.k = k; neig *= .9;
+        if (k < D.length) { hier.copy(P[k]).lerp(P[k + 1], weich(q / D[k])); if (k < 2) { const r = P.at(-1).clone().sub(hier); if (Math.hypot(r.x, r.y) > 50) [az, elv] = wink(r); ab = r.length(); } } else { hier.copy(P.at(-1)); if (!lz.zu) { lz.zu = true; X.A.platzZu?.(); text('Drohne ist im Zug gelandet', ''); $('.d3fp').disabled = true; } if (q > 2000) return stop(); } }
       else if (pf) { t0 += dt; const t = grenz(t0 / dau, 0, 1), e = weich(t), alt = hier.clone(); hier.copy(auf(len * e)); const [a1, e1] = wink(s.c.clone().sub(hier)), k = weich(grenz(t * 1.25, 0, 1)); az = um(von.az, a1, k); elv = von.el + (e1 - von.el) * k; ab = von.ab + (s.c.distanceTo(hier) - von.ab) * k;
         const m = Math.max(von.fov, s.fov, 45); fov = t < .5 ? von.fov + (m - von.fov) * weich(t * 2) : m + (s.fov - m) * weich(t * 2 - 1); neig += (grenz(hier.distanceTo(alt) / dt * .09, 0, .22) - neig) * .08; if (t >= 1) { pf = null; halt = 0; } }
+      else if (landen) { lz = { t: 0, k: 0, P: [...f.platz.P].reverse() }; aussen = false; misch = { t: 0, p: cam.position.clone(), z: ctl.target.clone(), fov: cam.fov }; text('Landung im Messfahrzeug', ''); }
       else { neig *= .9; halt += dt; if (halt > HALT) zu(i + 1); } }
-    d.position.copy(hier); d.rotation.set(0, 0, 0); d.rotation.order = 'ZXY'; d.rotation.z = az + Math.PI / 2; d.rotation.x = neig; d.visible = aussen || pause || !!ab0;
+    d.position.copy(hier); d.rotation.set(0, 0, 0); d.rotation.order = 'ZXY'; d.rotation.z = az + Math.PI / 2; d.rotation.x = neig; d.visible = aussen || pause || !!ab0 || !!lz;
+    if (f.platz) $('.d3fl').style.display = !ab0 && Math.hypot(hier.x - f.platz.P[0].x, hier.y - f.platz.P[0].y) < NAH ? '' : 'none';
     if (!pause) { const r = new V(Math.cos(az) * Math.cos(elv), Math.sin(az) * Math.cos(elv), Math.sin(elv)); let p, q, fo;
-      if (ab0) { p = f.platz.auge.clone(); q = f.platz.blick.clone().lerp(hier, .75); fo = cam.aspect < 1 ? 62 : 46; }
+      if (ab0 || lz) { p = f.platz.auge.clone(); q = f.platz.blick.clone().lerp(hier, .75); fo = cam.aspect < 1 ? 62 : 46; }
       else if (aussen) { const h = hinten(); if (!seh) seh = h.clone(); else seh.lerp(h, 1 - Math.exp(-dt / 700)); p = seh.clone(); const z = S[i].c.clone().sub(hier), zl = z.length() || 1; q = hier.clone().addScaledVector(z, Math.min(.3, (cam.aspect < 1 ? 380 : 900) / zl)); fo = cam.aspect < 1 ? 52 : 38; }
       else { p = hier.clone(); q = hier.clone().addScaledVector(r, Math.max(ab, 200)); fo = fov; }
-      if (misch) { misch.t += dt / (ruhig ? 1 : 900); const k = weich(grenz(misch.t, 0, 1)); if (k >= 1) misch = null; else { p = misch.p.clone().lerp(p, k); q = misch.z.clone().lerp(q, k); fo = misch.fov + (fo - misch.fov) * k; if (!aussen) d.visible = k < .5; } }
+      if (misch) { misch.t += dt / (ruhig ? 1 : 900); const k = weich(grenz(misch.t, 0, 1)); if (k >= 1) misch = null; else { p = misch.p.clone().lerp(p, k); q = misch.z.clone().lerp(q, k); fo = misch.fov + (fo - misch.fov) * k; if (!aussen && !lz) d.visible = k < .5; } }
       cam.position.copy(p); ctl.target.copy(q); cam.fov = fo; cam.updateProjectionMatrix(); ctl.update(); }
     // In der eigenen Kamera steht die Drohne nicht im Bild
     if (d.visible && cam.position.distanceTo(hier) < 420) d.visible = false;
     // Logo schwebt mit, bleibt aufrecht und dreht sich immer zum Betrachter
     const hg = holo.g; hg.visible = d.visible; if (hg.visible) { if (!ruhig) holo.zeit.value = z / 1000 % 1000; hg.position.copy(hier); hg.position.z += LZ; hg.rotation.z = Math.atan2(cam.position.y - hier.y, cam.position.x - hier.x) + Math.PI / 2 + (ruhig ? 0 : Math.sin(z / 1300) * .22); }
+    if (f.such) { const w1 = Math.max(ab, 200); f.such.richte(hier, new V(Math.cos(az) * Math.cos(elv), Math.sin(az) * Math.cos(elv), Math.sin(elv)).multiplyScalar(w1).add(hier), w1 * Math.tan(fov * Math.PI / 360) * .62 * Math.min(1, Math.max(cam.aspect, .7)), !d.visible && cam.position.distanceTo(hier) < 420, ruhig ? 0 : z / 1000, lz ? lz.k > 1 : !!ab0 && !f.start); }
+    f.lande?.zeig(!ab0 && !lz?.zu && (landen || i === S.length - 1), ruhig ? 0 : z / 1000, dt);
     X.A.mal?.(); };
   f.stand = () => ({ i, n: S.length, name: S[i].n, fliegt: !!pf, pause, hier: hier.clone(), frei: G.frei(hier.x, hier.y, hier.z), halt }); f.zu = zu; f.pfad = () => pf;
   $('.d3fa').onclick = () => { if (pause) an(false); zu(i - 1); }; $('.d3fw').onclick = () => { if (pause) an(false); zu(i + 1); }; $('.d3fp').onclick = () => an(!pause);
+  $('.d3fl').onclick = land;
   $('.d3fs').onclick = () => { aussen = !aussen; $('.d3fs').textContent = aussen ? 'Kamerabild' : 'Drohne sehen'; if (pause) an(false); else { misch = { t: 0, p: cam.position.clone(), z: ctl.target.clone(), fov: cam.fov }; seh = null; } };
   const v = ctl.domElement; f.zieh = () => { if (!pause) an(true); }; v.addEventListener('pointerdown', f.zieh); v.addEventListener('wheel', f.zieh, { passive: true }); f.v = v;
   misch = { t: 0, p: cam.position.clone(), z: ctl.target.clone(), fov: cam.fov }; kopf(); if (ab0) { hier.copy(ab0.P[0]); text('Start aus dem Messfahrzeug', ''); } f.raf = w.requestAnimationFrame(bild); }
 
 function stop() { const f = F; if (!f) return; F = null; f.el.remove(); const { X, alt } = f;
-  try { X.A.platzZu?.(); f.stil.remove(); f.mass?.click(); f.w.dispatchEvent(new f.w.Event('resize')); f.w.cancelAnimationFrame(f.raf); f.v?.removeEventListener('pointerdown', f.zieh); f.v?.removeEventListener('wheel', f.zieh);
+  try { f.such?.weg(); f.lande?.weg(); X.A.platzZu?.(); f.stil.remove(); f.mass?.click(); f.w.dispatchEvent(new f.w.Event('resize')); f.w.cancelAnimationFrame(f.raf); f.v?.removeEventListener('pointerdown', f.zieh); f.v?.removeEventListener('wheel', f.zieh);
     if (f.d) { X.s.remove(f.d, f.holo); for (const g of [f.d, f.holo]) g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); const { cam, ctl } = X;
       ctl.enableDamping = false; ctl.update(); cam.fov = alt.fov; cam.near = alt.near; cam.far = alt.far; ctl.minDistance = alt.min; ctl.maxDistance = alt.max; ctl.target.copy(alt.t); cam.position.copy(alt.p); cam.quaternion.copy(alt.q); cam.updateProjectionMatrix(); ctl.update(); ctl.enableDamping = alt.dmp; X.A.mal?.(); }
   } catch {} f.ende?.(); }

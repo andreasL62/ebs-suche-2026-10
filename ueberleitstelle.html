@@ -57323,13 +57323,14 @@ function huelle() { const XS_ = []; for (let i = -60; i <= 60; i++) XS_.push(HL 
 
 const zahl = b => isNaN(b) ? '–' : (b > .05 ? '+' : b < -.05 ? '−' : '') + Math.abs(b).toFixed(1).replace('.', ','), wohin = b => isNaN(b) ? '' : b > .05 ? 'vom Mast weg' : b < -.05 ? 'zum Mast' : 'Gleismitte';
 let NL = null;   // Scheinwerfer, erst beim ersten Einschalten der Nacht gebaut
-// b-Maß im Hologramm unter dem Bügel: rot, ganze Zentimeter ohne Einheit, immer zum Betrachter gedreht
-const holoB = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(1100, 550, 1); s.renderOrder = 5; return { g: c.getContext('2d'), t, s, alt: null }; })();
+// b-Maß im Hologramm unter dem Bügel: rot, ganze Zentimeter ohne Einheit. Darunter grün die Fahrdrahthöhe über SO in m. Immer zum Betrachter gedreht
+const holoB = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 820; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(1100, 881, 1); s.renderOrder = 5; return { g: c.getContext('2d'), t, s, alt: null }; })();
 const ganz = b => { if (isNaN(b)) return '–'; const r = Math.round(b); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r); };
-function holoMalen(m) { const t = ganz(m.b); if (t === holoB.alt) return; holoB.alt = t; const g = holoB.g; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 1024, 512); g.font = '700 400px system-ui,Segoe UI,Roboto,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+function holoMalen(m) { const t = ganz(m.b), fh = isNaN(m.hoehe) ? '–' : f2(m.hoehe); if (t + '|' + fh === holoB.alt) return; holoB.alt = t + '|' + fh; const g = holoB.g; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 1024, 820); g.font = '700 400px system-ui,Segoe UI,Roboto,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.shadowColor = '#ff1a2e'; g.shadowBlur = 46; g.fillStyle = 'rgba(255,40,58,.95)'; g.fillText(t, 512, 268); g.shadowBlur = 0; g.lineWidth = 6; g.strokeStyle = '#ffb3ba'; g.strokeText(t, 512, 268);
-  g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.3)'; for (let y = 0; y < 512; y += 16) g.fillRect(0, y, 1024, 5); holoB.t.needsUpdate = true; }
+  g.font = '700 290px system-ui,Segoe UI,Roboto,sans-serif'; g.shadowColor = '#00d455'; g.shadowBlur = 40; g.fillStyle = 'rgba(0,212,80,1)'; g.fillText(fh, 512, 640); g.shadowBlur = 0; g.lineWidth = 7; g.strokeStyle = '#008f38'; g.strokeText(fh, 512, 640);
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.3)'; for (let y = 0; y < 820; y += 16) g.fillRect(0, y, 1024, 5); holoB.t.needsUpdate = true; }
 const T = {};   // bewegte Teile
 function fahrzeug() { const fest = new THREE.Group(), B = (x0, x1, y0, y1, z0, z1, m, g = fest) => box(g, x0, x1, y0, y1, z0, z1, m), P = V3;
   G.add(bau3); const h = huelle(); bau3.add(h); T.huelle = h;
@@ -57372,7 +57373,7 @@ function stelle() { const m = jetzt = messe(Z.weg, Z.x), rot = Math.atan(steig(Z
   const rest = m.zwei.filter(q => q !== m.H); [m.H, rest[0]].forEach((q, i) => { T.k[i].visible = !!q; if (q) T.k[i].position.set(0, q.l * 1000, q.h * 1000 - 10); });
   const zm = zk + 95, l = (m.H?.l || 0) * 1000; T.mitte.position.set(0, 0, zm - 30); T.mitte.scale.y = 180; T.mass.position.set(0, l / 2, zm); T.mass.scale.y = Math.max(1, Math.abs(l)); M.mark.color.setHex(Math.abs(m.b) > Z.grenze ? 0xff2b3d : 0x00c2f0);
   const p = T.faecher.geometry.attributes.position, w = 620; p.array.set([T.optik.x, T.optik.y, T.optik.z, 0, -w, m.kopf * 1000 + 4, 0, w, m.kopf * 1000 + 4]); p.needsUpdate = true;
-  T.klappe.forEach(k => { k.g.rotation.x = -k.s * glatt(Z.luke) * 1.95; }); T.buehne.position.z = 2600 + 780 * glatt(klemm(Z.luke * 2 - 1, 0, 1)); holoB.s.position.set(0, 0, m.kopf * 1000 - 430); holoMalen(m); }
+  T.klappe.forEach(k => { k.g.rotation.x = -k.s * glatt(Z.luke) * 1.95; }); T.buehne.position.z = 2600 + 780 * glatt(klemm(Z.luke * 2 - 1, 0, 1)); holoB.s.position.set(0, 0, m.kopf * 1000 - 595); holoMalen(m); }
 
 // ---------- Fahren ----------
 const passt = (a, b, x) => [-8, 0, 8].every(d => Math.abs(yWeg(a, x + d) - yWeg(b, x + d)) < .001);
@@ -57452,8 +57453,10 @@ function takt(t) { const dt = klemm((t - zeit) / 1000, 0, .1); zeit = t; const f
   if (klappt) Z.luke = Z.lukeZu > Z.luke ? Math.min(1, Z.luke + dt / 1.8) : Math.max(0, Z.luke - dt / 1.2); if (faehrt) fahre(dt); stelle(); const d = ort3().sub(vorher); if (Z.kam !== 'frei') { camera.position.add(d); controls.target.add(d); camera.updateMatrixWorld(); } if (!Z.an && rahmen.classList.contains('still')) menue(true); anzeige(!Z.an && Z.v === 0); neu = Math.max(neu, 2); }
 // ---------- Nacht: Szene dunkel, Scheinwerfer in Fahrtrichtung, Schlusslicht hinten, Messlicht am Bügel ----------
 const lampen = scene.children.filter(o => o.isLight).map(o => ({ o, i: o.intensity, c: o.color.clone(), g: o.groundColor?.clone() })), dunkel = new Map();
-function scheinwerfer() { const g = new THREE.Group(), schein = (farbe, d) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), v = x.createRadialGradient(64, 64, 0, 64, 64, 64); v.addColorStop(0, '#fff'); v.addColorStop(.16, farbe + 'e0'); v.addColorStop(.45, farbe + '38'); v.addColorStop(1, farbe + '00'); x.fillStyle = v; x.fillRect(0, 0, 128, 128);
+// Lichtschein als Bild, das sich zum Betrachter dreht
+const schein = (farbe, d) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), v = x.createRadialGradient(64, 64, 0, 64, 64, 64); v.addColorStop(0, '#fff'); v.addColorStop(.16, farbe + 'e0'); v.addColorStop(.45, farbe + '38'); v.addColorStop(1, farbe + '00'); x.fillStyle = v; x.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(d, d, 1); return s; };
+function scheinwerfer() { const g = new THREE.Group();
   const spot = (farbe, i, weit, winkel, p, z) => { const l = new THREE.SpotLight(farbe, i, weit, winkel, .75, 0); l.position.copy(p); l.target.position.copy(z); g.add(l, l.target); return l; };
   spot(0xfff3dc, 2.6, 95000, .3, V3(HL + 60, 0, 1500), V3(HL + 60000, 0, 3300)); spot(0xfff3dc, 1.7, 42000, .62, V3(HL + 60, 0, 1500), V3(HL + 14000, 0, 500));   // Fernlicht und Nahlicht
   // Lichtkegel: durchscheinend, läuft nach vorn aus
@@ -57471,6 +57474,49 @@ function nacht(an) { Z.nacht = nachtAn = an; if (an && !NL) NL = scheinwerfer();
   if (!an) dunkel.clear(); himmel(); document.querySelectorAll('[data-nacht]').forEach(b => b.setAttribute('aria-pressed', an)); stelle(); neu = 3; }
 document.querySelectorAll('[data-nacht]').forEach(b => b.onclick = () => { nacht(!Z.nacht); if (!Z.nacht) return; if (!WG.fz.visible) $('e_fz').click(); if (!Z.hud) $('mfan').onclick(); if (!Z.an) kamera('vorn'); });
 
+// ---------- Suchscheinwerfer der Drohne bei Nacht (drohne.js ruft richte() je Bild): zwei Lichtstrahlen laufen auf dem gezeigten Teil zusammen ----------
+function suchlicht() { const g = new THREE.Group(), O = V3(0, 0, 1), U = [], netze = [], cyan = (o, x = {}) => new THREE.MeshBasicMaterial({ color: 0x4fe0ff, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, ...x });
+  const netz = (geo, m, wo) => { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; wo.add(q); netze.push(q); return q; }, n = 40, ring = new THREE.RingGeometry(.965, 1, 56);
+  for (const s of [-1, 1]) { const l = new THREE.SpotLight(0xd4f5ff, 1, 0, .3, .7, 2), b = new THREE.Group(); g.add(l, l.target, b);
+    // Strahl: Kegelmantel, Form je Bild neu, vorn hell und zum Teil hin schwächer
+    const P = new Float32Array(3 * (n + 1) * 3), C = [], I = []; for (const a of [.55, .2, .05]) for (let i = 0; i <= n; i++) C.push(1, 1, 1, a); for (const k of [0, 1]) for (let i = 0; i < n; i++) { const a = k * (n + 1) + i, c = a + n + 1; I.push(a, c, a + 1, c, c + 1, a + 1); }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); q.setIndex(I);
+    const strahl = netz(q, cyan(1, { vertexColors: true }), b), ringe = [0, 1, 2].map(() => netz(ring, cyan(.5), b)), lampe = netz(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: 0xeafcff }), b); U.push({ s, l, b, strahl, ringe, lampe }); }
+  // Zielrahmen um das Teil: vier Bögen, dreht sich langsam
+  const ziel = new THREE.Group(); g.add(ziel); for (let i = 0; i < 4; i++) netz(new THREE.RingGeometry(.97, 1, 20, 1, i * Math.PI / 2 + .3, .97), cyan(.6), ziel); // Positionslampen in Flugrichtung: links rot, rechts grün
+  const pos = [[-1, 0xff1626, '#ff1626'], [1, 0x12ff5a, '#12ff5a']].map(([s, c, css]) => { const p = new THREE.Group(), h = schein(css, 230); p.add(h); netze.push(h); netz(new THREE.SphereGeometry(11, 16, 12), new THREE.MeshBasicMaterial({ color: c }), p); g.add(p); return { s, p }; });
+  scene.add(g); let r0 = 0;
+  // von = Drohne, auf = Punkt auf dem Teil, rad = Halbmesser des Lichtflecks, innen = Blick aus der Drohne, t = Zeit in s, aus = Strahlen aus (Drohne im Schacht des Zugs)
+  function richte(von, auf, rad, innen, t, aus = false) { const v = auf.clone().sub(von), d = v.length() || 1; v.divideScalar(d); r0 = r0 ? r0 + (rad - r0) * .25 : rad; const quer = V3(v.y, -v.x, 0).normalize(), hoch = quer.clone().cross(v);
+    for (const u of U) { const p = von.clone().addScaledVector(quer, u.s * 215).addScaledVector(hoch, -70), w = auf.clone().sub(p), L = w.length() || 1, R = Math.min(r0, L * .75); u.l.position.copy(p); u.l.target.position.copy(auf); u.l.intensity = aus ? 0 : .75 * L * L; u.b.visible = !aus;   // am Teil immer gleich hell, dahinter fällt das Licht ab
+      u.l.angle = Math.min(1.2, Math.atan(R / L) * 1.5); u.b.position.copy(p); u.b.quaternion.setFromUnitVectors(O, w.divideScalar(L));
+      const A = u.strahl.geometry.attributes.position; [[0, 18], [.35, 18 + (R - 18) * .35], [1, R]].forEach(([z, r], k) => { for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI; A.setXYZ(k * (n + 1) + i, r * Math.cos(a), r * Math.sin(a), z * L); } }); A.needsUpdate = true; u.strahl.material.opacity = innen ? .16 : .6;
+      u.ringe.forEach((q, i) => { const k = (t * .35 + i / 3) % 1; q.position.z = L * k; q.scale.setScalar(18 + (R - 18) * k); q.material.opacity = (innen ? .12 : .5) * Math.sin(k * Math.PI); q.visible = !innen || k > .6; }); u.lampe.visible = !innen; }
+    for (const { s, p } of pos) { p.visible = !innen; p.position.copy(von).addScaledVector(quer, s * 205); p.position.z += 64; }
+    ziel.visible = !aus; ziel.position.copy(auf); ziel.quaternion.setFromUnitVectors(O, v.clone().negate()); ziel.rotateZ(t * .5); ziel.scale.setScalar(r0 * .92); ziel.children.forEach(q => { q.material.opacity = innen ? .3 : .6; }); }
+  return { richte, weg: () => { scene.remove(g); netze.forEach(q => { if (!q.isSprite) q.geometry.dispose(); q.material.map?.dispose(); q.material.dispose(); }); U.forEach(u => u.l.dispose()); neu = 3; } }; }
+
+// ---------- Landebeleuchtung um die Dachluke (drohne.js ruft zeig() je Bild): drei Lampenreihen laufen nach innen, darüber Lichttrichter ----------
+function landelicht() { const g = new THREE.Group(), netze = [], { x, l, b } = LUKE, GR = 0x35ff8c, add = (o, m = {}) => new THREE.MeshBasicMaterial({ color: GR, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, ...m });
+  const dazu = o => { o.frustumCulled = false; g.add(o); netze.push(o); return o; }, bild = schein('#35ff8c', 1), karte = bild.material.map; bild.material.dispose();
+  // Lampen: innen, Mitte, außen. Fassung dunkel, Kuppel leuchtet, dazu ein Schein
+  const reihen = [100, 220, 340].map(r => { const L = [], X = l + r, Y = b + r, nx = 6, ny = 4; for (let i = 0; i <= nx; i++) for (const s of [-1, 1]) L.push([x - X + 2 * X * i / nx, s * Y]); for (let i = 1; i < ny; i++) for (const s of [-1, 1]) L.push([x + s * X, -Y + 2 * Y * i / ny]);
+    const inst = (geo, m, z) => { const q = dazu(new THREE.InstancedMesh(geo, m, L.length)), M = new THREE.Matrix4(); L.forEach(([a, c], i) => q.setMatrixAt(i, M.makeTranslation(a, c, z))); return q; }, f = new THREE.CylinderGeometry(34, 40, 26, 20); f.rotateX(Math.PI / 2); inst(f, new THREE.MeshStandardMaterial({ color: 0x15191d, roughness: .6 }), DACH + 8);
+    const kuppel = inst(new THREE.SphereGeometry(25, 14, 10), new THREE.MeshBasicMaterial({ color: GR }), DACH + 22), pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap(([a, c]) => [a, c, DACH + 50]), 3));
+    const glanz = dazu(new THREE.Points(pg, new THREE.PointsMaterial({ map: karte, size: 300, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); return { kuppel, glanz }; });
+  // Trichter und sinkende Rahmen über der Luke: unten so groß wie die Luke, oben weiter
+  const h = 1500, mass = k => [l * (.95 + .55 * k), b * (.95 + .9 * k)], ecken = k => { const [a, c] = mass(k), z = DACH + 60 + h * k; return [[x - a, -c, z], [x + a, -c, z], [x + a, c, z], [x - a, c, z]]; }, u = ecken(0), o = ecken(1), P = [], C = [], I = [];
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, n = P.length / 3; P.push(...u[i], ...u[j], ...o[j], ...o[i]); C.push(1, 1, 1, .5, 1, 1, 1, .5, 1, 1, 1, 0, 1, 1, 1, 0); I.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); tg.setIndex(I); const trichter = dazu(new THREE.Mesh(tg, add(.5, { vertexColors: true })));
+  const rahmen = [0, 1, 2].map(() => { const q = new THREE.Group(); for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(2, .035, 14), add(.8)), c = new THREE.Mesh(new THREE.BoxGeometry(.025, 2, 14), a.material); a.position.y = s; c.position.x = s; q.add(a, c); netze.push(a, c); } q.position.x = x; g.add(q); return q; });
+  // bei Nacht hellt eine Lampe über der Luke das Dach auf
+  const licht = Z.nacht ? new THREE.PointLight(0x7dffb8, 0, 9000, 2) : null; if (licht) { licht.position.set(x, 0, DACH + 900); g.add(licht); } bau3.add(g); let hell = 0; g.visible = !!licht;
+  // an = Drohne im Anflug, t = Zeit in s (0 = ohne Bewegung), dt in ms
+  function zeig(an, t, dt) { hell = klemm(hell + (an ? dt : -dt) / 700, 0, 1); g.visible = hell > 0 || !!licht; g.children.forEach(q => { if (q !== licht) q.visible = hell > 0; }); if (licht) licht.intensity = 1.1e6 * hell; if (!hell) return;
+    reihen.forEach((q, i) => { const k = hell * (t ? .3 + .7 * Math.max(0, Math.cos((t * 1.1 + i / 3) * 2 * Math.PI)) : 1); q.kuppel.material.color.setHex(GR).multiplyScalar(.25 + .75 * k); q.glanz.material.opacity = k; });
+    trichter.material.opacity = .5 * hell; rahmen.forEach((q, i) => { const k = 1 - (t * .45 + i / 3) % 1, [a, c] = mass(k); q.scale.set(a, c, 1); q.position.z = DACH + 60 + h * k; q.children[0].material.opacity = q.children[2].material.opacity = .85 * hell * Math.sin(Math.min(1, (1 - k) * 2.5) * Math.PI / 2); }); }
+  return { zeig, weg: () => { bau3.remove(g); netze.forEach(q => { q.geometry.dispose(); q.material.dispose(); q.dispose?.(); }); karte.dispose(); licht?.dispose(); neu = 3; } }; }
+
 // ---------- Bedienung ----------
 const app = () => { try { return parent !== window && parent.document.querySelector('.d3dr'); } catch { return null; } };
 fahrzeug(); stelle(); anzeige(true);
@@ -57479,7 +57525,7 @@ $('mfp').onclick = () => { Z.plan = []; Z.alles = false; Z.ziel = null; halt(); 
 $('mfv').oninput = e => { Z.soll = +e.target.value; $('mfvw').textContent = Z.soll; }; 
 $('mfdr').onclick = () => app()?.click(); setTimeout(() => { $('mfdr').hidden = !app(); }, 1500);
 if (/[?&]messfahrt\b/.test(location.search)) setTimeout(() => $('mfan').onclick(), 0);
-return { Z, takt, nacht, messe, REIHE, WEGE, waehle, alles, richtung, halt, kamera, startplatz, platzZu, schacht, route, stelle, T, yWeg, frei: () => { Z.kam = 'frei'; document.querySelectorAll('[data-mk]').forEach(b => b.setAttribute('aria-pressed', false)); }, get jetzt() { return jetzt; } }; })();
+return { Z, takt, nacht, suchlicht, landelicht, messe, REIHE, WEGE, waehle, alles, richtung, halt, kamera, startplatz, platzZu, schacht, route, stelle, T, yWeg, frei: () => { Z.kam = 'frei'; document.querySelectorAll('[data-mk]').forEach(b => b.setAttribute('aria-pressed', false)); }, get jetzt() { return jetzt; } }; })();
 </script>
 </body>
 </html>
