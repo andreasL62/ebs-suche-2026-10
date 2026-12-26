@@ -53,17 +53,17 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;margin:10px 0 4px}
 }
 @media (max-width:820px){#vbtn{flex-wrap:nowrap;overflow-x:auto;max-width:none;right:0;padding-bottom:4px;touch-action:pan-x}#vbtn button{white-space:nowrap}}
 #mfh{position:absolute;left:8px;bottom:8px;width:min(620px,calc(100% - 16px));z-index:4;display:grid;grid-template-columns:auto minmax(130px,220px) 1fr;gap:4px 16px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(4,19,27,.9);color:#e9fbff;border:1px solid #1b6f86}
-#mfh[hidden],#mfl[hidden]{display:none}
+#mfh[hidden]{display:none}
 .mfz{display:grid;min-width:128px}.mfz b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.mfk{font-size:12px;color:#a9ccd8}
 #mfh.zu{border-color:#ff4d5e}#mfh.zu .mfz b,#mfh.zu #mfw{color:#ff8a95}
 #mfs{width:100%;height:56px;display:block}.mft{display:grid;font-size:12.5px;font-variant-numeric:tabular-nums}.mft span+span{color:#a9ccd8}
 .mfg{grid-column:1/-1;overflow-x:auto;display:flex;gap:6px;align-items:center}.mfg button{background:#0c2a36;color:#e9fbff;border-color:#24596a;min-height:36px}.mfg button[aria-pressed=true]{background:#19d3ff;border-color:#19d3ff;color:#04131b}.mfg button:disabled{opacity:.45}
 #vbtn #mfan{background:#04131b;color:#8fe9ff;border-color:#1b6f86}
-#mfl{position:absolute;left:0;top:0;z-index:3;pointer-events:none;font:700 15px/1.3 system-ui,Segoe UI,Roboto,sans-serif;font-variant-numeric:tabular-nums;background:rgba(4,19,27,.9);color:#8fe9ff;border:1px solid #19d3ff;border-radius:6px;padding:1px 7px;white-space:nowrap}#mfl.zu{color:#ff8a95;border-color:#ff4d5e}
+
 .mfw{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}.mfw button{min-height:38px}.mfw button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.mfw .breit{grid-column:1/-1}
 #mfc{width:100%;display:block;touch-action:pan-y}#mfcw{min-height:18px}
 @media (max-width:820px){#mfh{grid-template-columns:auto 1fr;padding:6px 8px;gap:2px 10px;left:4px;width:calc(100% - 8px);bottom:4px}.mfz{min-width:112px}.mfz b{font-size:24px}#mfs{height:44px}.mft{grid-column:1/-1;font-size:12px}.mfg button{padding:6px 9px;white-space:nowrap}}
-#app.still #mfh{display:none}#app.still #mfl{font-size:22px;padding:3px 10px}
+#app.still #mfh{display:none}
 #mfhin{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);z-index:4;pointer-events:none;padding:8px 14px;border-radius:10px;background:rgba(4,19,27,.9);color:#e9fbff;font-size:14px;white-space:nowrap}#mfhin[hidden]{display:none}
 @media (max-width:820px){#app.still{grid-template-rows:minmax(0,1fr)!important;height:100vh;height:100dvh}#app.still #view{height:auto;min-height:0}#app.still aside{display:none}}
 </style>
@@ -82,9 +82,10 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;margin:10px 0 4px}
     <div class="mfw">
       <button type="button" class="breit" id="mfalles">Alles messen</button>
       <button type="button" data-mw="1">Gleis 1</button><button type="button" data-mw="2">Gleis 2</button><button type="button" data-mw="A">Verbindung A</button><button type="button" data-mw="B">Verbindung B</button>
+      <button type="button" class="breit" data-nacht aria-pressed="false">Nachtfahrt mit Scheinwerfern</button>
       <button type="button" class="breit" id="mfdr" hidden>Drohne aus dem Fahrzeug starten</button>
     </div>
-    <div class="rg"><div class="rgk"><label for="mfv">Geschwindigkeit</label><b id="mfvw">10</b><span class="u" style="width:auto">km/h</span></div><div class="rgz"><input type="range" id="mfv" min="1" max="10" step="1" value="10"></div></div>
+    <div class="rg"><div class="rgk"><label for="mfv">Geschwindigkeit</label><b id="mfvw">10</b><span class="u" style="width:auto">km/h</span></div><div class="rgz"><input type="range" id="mfv" min="5" max="40" step="5" value="10"></div></div>
     <div class="note">b-Maß höchstens ±40 cm</div>
     <svg id="mfc" viewBox="0 0 350 152" role="img" aria-labelledby="mfct"></svg>
     <div class="note" id="mfct"></div><div class="note" id="mfcw"></div>
@@ -57233,11 +57234,12 @@ function blick(a) { const x = -XM * 1000, hk = camera.aspect < 1;
 
 function resize() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); neu = 3; }
 let neu = 3; new ResizeObserver(resize).observe(view); controls.addEventListener('change', () => { neu = 2; }); controls.minDistance = 300; controls.maxDistance = 900000;
-const bg = () => { scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#dfe6ee'); neu = 2; };
-matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', bg); bg();
+let nachtAn = false;   // siehe nacht() in messfahrzeug.js
+function himmel() { scene.background = new THREE.Color(nachtAn ? '#04070d' : getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#dfe6ee'); neu = 2; }
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', himmel); himmel();
 // nur zeichnen, wenn sich etwas ändert (schont den Akku); einmal je Sekunde als Sicherheit für Farbwechsel aus der App
 let MF = null;   // Messfahrzeug, siehe messfahrzeug.js
-let zul = 0; (function loop(t) { requestAnimationFrame(loop); MF?.takt(t); controls.update(); if (neu > 0 || t - zul > 1000) { neu--; zul = t; fernStand(); renderer.render(scene, camera); labelsPos(); MF?.nach(); } })(0);
+let zul = 0; (function loop(t) { requestAnimationFrame(loop); MF?.takt(t); controls.update(); if (neu > 0 || t - zul > 1000) { neu--; zul = t; fernStand(); renderer.render(scene, camera); labelsPos(); } })(0);
 try { aufbau(); beschriften(); panel(); ebenen(); resize(); blick('ueber'); } catch (e) { console.error(e); $('ann').innerHTML = `<div class="w bad">Fehler beim Aufbau: ${esc(e.message)}</div>`; }
 document.querySelectorAll('#lay input[id^=e_]').forEach(c => c.onchange = () => { ebenen(); neu = 2; });
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { MF?.frei(); blick(b.dataset.v); neu = 3; });
@@ -57258,7 +57260,7 @@ function flug() { const H = [], q = (p, x, y = x, z = x) => new THREE.Box3(V3(p.
   const xy = (a, b) => [V3(a, -GA * 1000 - 7000, SO), V3(b, 7000, 0)], oben = Math.max(...ORT.map(o => o.V.H)) + 1800, B = (a, b) => { const [p, s] = xy(a, b); s.z = oben + 900; return new THREE.Box3(p, s); };
   return { H, boden: SO, hoch: oben, bereiche: [B(r.x - 6000, r.x + 7500), B(-166500, -143500), B(-143000, -126000), B(f.x - 8500, 8000)], nah: FERN.map(q => q[0]), fern: FERN.map(q => q[1]), ohne: [WG.mass],
     ueber: { p: V3(-176000, -19000, 17000), c: V3(-146000, -2000, 2500), fov: 58 } }; }
-window.__ue = { flug, startplatz: (...a) => MF?.startplatz(...a), platzZu: () => MF?.platzZu(), get MF() { return MF; }, mal: () => { neu = 2; }, get W41() { return W41; }, WECHSEL, PROT, WG, ORT, KETTE, KREUZ, TRL, ABSP, VORL, blick, renderer, scene, camera, controls, yVerb, V3, schau, jetzt: () => { controls.update(); fernStand(); renderer.render(scene, camera); labelsPos(); MF?.nach(); } };
+window.__ue = { flug, startplatz: (...a) => MF?.startplatz(...a), platzZu: () => MF?.platzZu(), get MF() { return MF; }, mal: () => { neu = 2; }, get W41() { return W41; }, WECHSEL, PROT, WG, ORT, KETTE, KREUZ, TRL, ABSP, VORL, blick, renderer, scene, camera, controls, yVerb, V3, schau, jetzt: () => { controls.update(); fernStand(); renderer.render(scene, camera); labelsPos(); } };
 /* ======================= OLA-Messfahrzeug: fährt auf beiden Gleisen und über beide Verbindungen und misst laufend das b-Maß =======================
    b = Abstand des Fahrdrahts von der Gleismitte, quer zur Gleisachse in Fahrdrahthöhe, gerechnet aus den Fahrdrähten des Modells (KETTE[..].fdW) und der Gleisachse (yWeg).
    Vorzeichen wie in der App: + = vom Mast weg, − = zum Mast. In der Verbindung zählt bis zur Mitte die Mastseite von Gleis 1, danach die von Gleis 2 (dort ist b = 0, kein Sprung).
@@ -57319,13 +57321,15 @@ function huelle() { const XS_ = []; for (let i = -60; i <= 60; i++) XS_.push(HL 
   if (O.getZ(Math.floor(XS_.length / 2) * n + F.findIndex(f => f > 1.5)) < 0) { for (let i = 0; i < O.count; i++) O.setXYZ(i, -O.getX(i), -O.getY(i), -O.getZ(i)); for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; g.setIndex(ix); }
   return new THREE.Mesh(g, lackieren()); }
 
-// Tafel an beiden Flanken und Lineal auf der Wippe
-const tafel = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { c, g: c.getContext('2d'), t, alt: '' }; })();
 const zahl = b => isNaN(b) ? '–' : (b > .05 ? '+' : b < -.05 ? '−' : '') + Math.abs(b).toFixed(1).replace('.', ','), wohin = b => isNaN(b) ? '' : b > .05 ? 'vom Mast weg' : b < -.05 ? 'zum Mast' : 'Gleismitte';
-function tafelMalen(m) { const t = zahl(m.b) + wohin(m.b) + m.zwei.length + Z.grenze; if (t === tafel.alt) return; tafel.alt = t; const g = tafel.g, zu = Math.abs(m.b) > Z.grenze; g.fillStyle = '#030a10'; g.fillRect(0, 0, 1024, 256); g.strokeStyle = zu ? '#ff4d5e' : cy; g.lineWidth = 6; g.strokeRect(6, 6, 1012, 244);
-  g.fillStyle = '#8fdcf0'; g.font = '600 34px system-ui,Segoe UI,Roboto,sans-serif'; g.textAlign = 'left'; g.fillText('b-MASS', 34, 58); g.textAlign = 'right'; g.fillText(wohin(m.b), 990, 58);
-  g.fillStyle = zu ? '#ff6b79' : '#e9fbff'; g.font = '700 150px system-ui,Segoe UI,Roboto,sans-serif'; g.textAlign = 'center'; g.fillText(zahl(m.b) + ' cm', 512, 190);
-  g.fillStyle = '#12313c'; g.fillRect(62, 216, 900, 12); g.fillStyle = '#ffd400'; g.fillRect(510, 208, 4, 28); g.fillStyle = zu ? '#ff4d5e' : cy; g.beginPath(); g.arc(512 + klemm(m.b || 0, -60, 60) * 7.5, 222, 13, 0, 7); g.fill(); tafel.t.needsUpdate = true; }
+let NL = null;   // Scheinwerfer, erst beim ersten Einschalten der Nacht gebaut
+// b-Maß im Hologramm unter dem Bügel: rot, ganze Zentimeter ohne Einheit, immer zum Betrachter gedreht
+const holoB = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(1100, 550, 1); s.renderOrder = 5; return { g: c.getContext('2d'), t, s, alt: null }; })();
+const ganz = b => { if (isNaN(b)) return '–'; const r = Math.round(b); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r); };
+function holoMalen(m) { const t = ganz(m.b); if (t === holoB.alt) return; holoB.alt = t; const g = holoB.g; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 1024, 512); g.font = '700 400px system-ui,Segoe UI,Roboto,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = '#ff1a2e'; g.shadowBlur = 46; g.fillStyle = 'rgba(255,40,58,.95)'; g.fillText(t, 512, 268); g.shadowBlur = 0; g.lineWidth = 6; g.strokeStyle = '#ffb3ba'; g.strokeText(t, 512, 268);
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.3)'; for (let y = 0; y < 512; y += 16) g.fillRect(0, y, 1024, 5); holoB.t.needsUpdate = true; }
 const T = {};   // bewegte Teile
 function fahrzeug() { const fest = new THREE.Group(), B = (x0, x1, y0, y1, z0, z1, m, g = fest) => box(g, x0, x1, y0, y1, z0, z1, m), P = V3;
   G.add(bau3); const h = huelle(); bau3.add(h); T.huelle = h;
@@ -57352,8 +57356,7 @@ function fahrzeug() { const fest = new THREE.Group(), B = (x0, x1, y0, y1, z0, z
   for (const s of [-1, 1]) { box(kf, -190, 190, s * 420 - 20, s * 420 + 20, -100, -62, M.holo); stab(kf, P(0, s * 420, -135), P(0, s * 420, -60), 30, M.holo, 16); } stab(kf, P(0, -470, -135), P(0, 470, -135), 24, M.holo, 16); for (const m of verschmelzen(alleMeshes(kf))) k.add(new THREE.Mesh(m.g, m.mat)); bau3.add(k);
   { const c = document.createElement('canvas'); c.width = 2048; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#04131b'; g.fillRect(0, 0, 2048, 256); g.textAlign = 'center'; g.font = '600 74px system-ui,Segoe UI,Roboto,sans-serif'; for (let q = -60; q <= 60; q += 2) { const X = 1024 + q / 60 * 960, ten = q % 10 === 0; g.fillStyle = q ? cy : '#ffd400'; g.fillRect(X - (ten ? 4 : 2), 0, ten ? 8 : 4, ten ? 90 : 46); if (ten) g.fillText(String(Math.abs(q)), X, 185); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const p = new THREE.Mesh(new THREE.PlaneGeometry(1280, 230), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, transparent: true, opacity: .75, depthWrite: false })); p.rotation.z = Math.PI / 2; p.position.z = -40; k.add(p); T.lineal = p; }
-  // Anzeigen an der Flanke
-  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2700, 675), new THREE.MeshBasicMaterial({ map: tafel.t })); p.rotation.set(Math.PI / 2, 0, 0); if (s > 0) p.rotation.set(Math.PI / 2, Math.PI, 0); p.position.set(0, s * 1449, 1560); bau3.add(p); }
+  bau3.add(holoB.s);
   // Messmarken: Kontaktpunkte, Gleismitte, Maßlinie, Lichtfächer
   const kugel = m => { const q = new THREE.Mesh(new THREE.SphereGeometry(30, 20, 14), m); bau3.add(q); return q; }; T.k = [kugel(M.mark), kugel(M.zwei)]; const zyl = (r, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), m); bau3.add(q); return q; }; T.mitte = zyl(5, M.mitte); T.mitte.rotation.x = Math.PI / 2; T.mass = zyl(11, M.mark);
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); T.faecher = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0x12c4f2, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false })); T.faecher.frustumCulled = false; bau3.add(T.faecher);
@@ -57363,13 +57366,13 @@ function fahrzeug() { const fest = new THREE.Group(), B = (x0, x1, y0, y1, z0, z
 let jetzt = null;
 function stelle() { const m = jetzt = messe(Z.weg, Z.x), rot = Math.atan(steig(Z.weg, Z.x)); bau3.position.set(Z.x * 1000, yWeg(Z.weg, Z.x) * 1000, SO); bau3.rotation.z = rot;
   for (const d of T.dg) { const X = Z.x + d.X / 1000 * Math.cos(rot); d.g.position.set(X * 1000, yWeg(Z.weg, X) * 1000, SO); d.g.rotation.z = Math.atan(steig(Z.weg, X)); d.rad.forEach(r => { r.rotation.y = Z.x / .42 % (2 * Math.PI); }); }
-  T.licht[0].material = Z.dir < 0 ? M.vorn : M.hint; T.licht[1].material = Z.dir > 0 ? M.vorn : M.hint;
+  T.licht[0].material = Z.dir < 0 ? M.vorn : M.hint; T.licht[1].material = Z.dir > 0 ? M.vorn : M.hint; if (NL) { NL.g.rotation.z = Z.dir > 0 ? 0 : Math.PI; NL.mess.target.position.set(0, 0, m.kopf * 1000); }
   // Stromabnehmer schwebt: Höhe aus den anliegenden Fahrdrähten
   const zk = m.kopf * 1000; T.kopf.position.set(0, 0, zk); T.kegel.scale.z = Math.max(1, zk - 100 - DACH - 72); HZ.value = performance.now() / 1000 % 1000;
   const rest = m.zwei.filter(q => q !== m.H); [m.H, rest[0]].forEach((q, i) => { T.k[i].visible = !!q; if (q) T.k[i].position.set(0, q.l * 1000, q.h * 1000 - 10); });
   const zm = zk + 95, l = (m.H?.l || 0) * 1000; T.mitte.position.set(0, 0, zm - 30); T.mitte.scale.y = 180; T.mass.position.set(0, l / 2, zm); T.mass.scale.y = Math.max(1, Math.abs(l)); M.mark.color.setHex(Math.abs(m.b) > Z.grenze ? 0xff2b3d : 0x00c2f0);
   const p = T.faecher.geometry.attributes.position, w = 620; p.array.set([T.optik.x, T.optik.y, T.optik.z, 0, -w, m.kopf * 1000 + 4, 0, w, m.kopf * 1000 + 4]); p.needsUpdate = true;
-  T.klappe.forEach(k => { k.g.rotation.x = -k.s * glatt(Z.luke) * 1.95; }); T.buehne.position.z = 2600 + 780 * glatt(klemm(Z.luke * 2 - 1, 0, 1)); tafelMalen(m); }
+  T.klappe.forEach(k => { k.g.rotation.x = -k.s * glatt(Z.luke) * 1.95; }); T.buehne.position.z = 2600 + 780 * glatt(klemm(Z.luke * 2 - 1, 0, 1)); holoB.s.position.set(0, 0, m.kopf * 1000 - 430); holoMalen(m); }
 
 // ---------- Fahren ----------
 const passt = (a, b, x) => [-8, 0, 8].every(d => Math.abs(yWeg(a, x + d) - yWeg(b, x + d)) < .001);
@@ -57391,14 +57394,14 @@ function fahre(dt) { let rest = dt; if (Z.plan.length) { const p = Z.plan[0]; if
 // ---------- Kamera ----------
 const ort3 = () => V3(Z.x * 1000, yWeg(Z.weg, Z.x) * 1000, SO);
 function kamera(k) { Z.kam = k; const p = ort3(), hk = camera.aspect < 1, s = amGleis1(Z.weg, Z.x) ? -1 : 1, r = steig(Z.weg, Z.x);   // von der Gleisseite aus, ohne Maste davor
-  if (k === 'mit') schau(p.clone().add(V3(0, 0, hk ? 3100 : 2500)), V3(-Z.dir * .8, s * .75, .3), hk ? 8200 : 17000, 6500); else if (k === 'wippe') schau(p.clone().add(V3(0, 0, 5480)), V3(-Z.dir * .95, -Z.dir * r + s * .28, .42), hk ? 1900 : 3300, 1500); else if (k === 'quer') schau(p.clone().add(V3(0, 0, 3300)), V3(-Z.dir, r * -Z.dir, .1), hk ? 4600 : 7000, 6600);
+  if (k === 'vorn') schau(p.clone().add(V3(Z.dir * (hk ? 4500 : 7500), 0, 1700)), V3(Z.dir * .8, s * .55, .16), hk ? 13000 : 20000, 9000); else if (k === 'mit') schau(p.clone().add(V3(0, 0, hk ? 3100 : 2500)), V3(-Z.dir * .8, s * .75, .3), hk ? 8200 : 17000, 6500); else if (k === 'wippe') schau(p.clone().add(V3(0, 0, 5480)), V3(-Z.dir * .95, -Z.dir * r + s * .28, .42), hk ? 1900 : 3300, 1500); else if (k === 'quer') schau(p.clone().add(V3(0, 0, 3300)), V3(-Z.dir, r * -Z.dir, .1), hk ? 4600 : 7000, 6600);
   document.querySelectorAll('[data-mk]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mk === k)); neu = 3; }
 
 // ---------- Anzeige ----------
 const SVG = (t, a, x = '') => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}>${x}</${t}>`;
 const H = document.createElement('div'); H.id = 'mfh'; H.hidden = true; H.innerHTML = `<div class="mfz"><span class="mfk">b-Maß</span><b id="mfb">–</b><span class="mfk" id="mfw"></span></div><svg id="mfs" viewBox="-1000 -150 2000 400" role="img" aria-label="Lage der Fahrdrähte auf dem Schleifstück"></svg>
-  <div class="mft"><span id="mfo"></span><span id="mfe"></span></div><div class="mfg"><button type="button" data-mr="-1" aria-label="Nach links fahren">◀</button><button type="button" id="mfp" aria-label="Halt">■</button><button type="button" data-mr="1" aria-label="Nach rechts fahren">▶</button><button type="button" data-mk="mit">Mitfahren</button><button type="button" data-mk="wippe">Stromabnehmer</button><button type="button" data-mk="quer">Längs</button><button type="button" id="mfx" aria-label="Messanzeige schließen">✕</button></div>`;
-view.appendChild(H); const L = document.createElement('div'); L.id = 'mfl'; L.hidden = true; view.appendChild(L);
+  <div class="mft"><span id="mfo"></span><span id="mfe"></span></div><div class="mfg"><button type="button" data-mr="-1" aria-label="Nach links fahren">◀</button><button type="button" id="mfp" aria-label="Halt">■</button><button type="button" data-mr="1" aria-label="Nach rechts fahren">▶</button><button type="button" data-mk="mit">Mitfahren</button><button type="button" data-mk="wippe">Stromabnehmer</button><button type="button" data-mk="quer">Längs</button><button type="button" data-mk="vorn">Vorn</button><button type="button" data-nacht aria-pressed="false">Nacht</button><button type="button" id="mfx" aria-label="Messanzeige schließen">✕</button></div>`;
+view.appendChild(H);
 const hudAn = () => { Z.hud = true; H.hidden = false; view.classList.add('mf'); }, hudAus = () => { Z.hud = false; halt(); H.hidden = true; view.classList.remove('mf'); Z.kam = 'frei'; neu = 2; };
 { const F = []; for (let i = 0; i <= 40; i++) { const y = -.975 + 1.95 * i / 40; F.push(`${(y * 1000).toFixed(0)},${(fall(y) * 1000).toFixed(0)}`); } let t = ''; for (let q = -60; q <= 60; q += 10) t += SVG('path', { d: `M${q * 10} 24v${q % 20 ? 26 : 44}`, stroke: q ? '#5f8b99' : '#ffd400', 'stroke-width': q ? 6 : 10 }) + (q % 20 ? '' : SVG('text', { x: q * 10, y: 138, 'text-anchor': 'middle', fill: '#a9ccd8', 'font-size': 66 }, String(Math.abs(q))));
   $('mfs').innerHTML = SVG('polyline', { points: F.join(' '), fill: 'none', stroke: '#cfe9f2', 'stroke-width': 24, 'stroke-linecap': 'round' }) + t + '<rect id="mfgz" y="-14" height="28" fill="#19d3ff" opacity=".28"/><g id="mfd"></g>'; }
@@ -57447,9 +57450,26 @@ function menue(an, dauer = 6000) { clearTimeout(menUhr); const zu = !an && Z.an 
 let zeit = 0; const vorher = V3(0, 0, 0);
 function takt(t) { const dt = klemm((t - zeit) / 1000, 0, .1); zeit = t; const faehrt = Z.an || Z.v > 0, klappt = Z.luke !== Z.lukeZu; if (!faehrt && !klappt) return; vorher.copy(ort3());
   if (klappt) Z.luke = Z.lukeZu > Z.luke ? Math.min(1, Z.luke + dt / 1.8) : Math.max(0, Z.luke - dt / 1.2); if (faehrt) fahre(dt); stelle(); const d = ort3().sub(vorher); if (Z.kam !== 'frei') { camera.position.add(d); controls.target.add(d); camera.updateMatrixWorld(); } if (!Z.an && rahmen.classList.contains('still')) menue(true); anzeige(!Z.an && Z.v === 0); neu = Math.max(neu, 2); }
-const _p = V3(0, 0, 0);
-function nach() { const an = Z.hud && WG.fz.visible && jetzt; if (!an) { L.hidden = true; return; } _p.copy(welt(V3(0, jetzt.H ? jetzt.H.l * 500 : 0, jetzt.kopf * 1000 + 95))); const weit = camera.position.distanceTo(_p); _p.project(camera); const ok = _p.z < 1 && Math.abs(_p.x) < 1 && Math.abs(_p.y) < 1 && weit < 60000; L.hidden = !ok; if (!ok) return;
-  const s = zahl(jetzt.b) + ' cm'; if (L.textContent !== s) L.textContent = s; L.classList.toggle('zu', Math.abs(jetzt.b) > Z.grenze); L.style.transform = `translate(${(_p.x + 1) / 2 * view.clientWidth}px,${(1 - _p.y) / 2 * view.clientHeight - 16}px) translate(-50%,-100%)`; }
+// ---------- Nacht: Szene dunkel, Scheinwerfer in Fahrtrichtung, Schlusslicht hinten, Messlicht am Bügel ----------
+const lampen = scene.children.filter(o => o.isLight).map(o => ({ o, i: o.intensity, c: o.color.clone(), g: o.groundColor?.clone() })), dunkel = new Map();
+function scheinwerfer() { const g = new THREE.Group(), schein = (farbe, d) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), v = x.createRadialGradient(64, 64, 0, 64, 64, 64); v.addColorStop(0, '#fff'); v.addColorStop(.16, farbe + 'e0'); v.addColorStop(.45, farbe + '38'); v.addColorStop(1, farbe + '00'); x.fillStyle = v; x.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(d, d, 1); return s; };
+  const spot = (farbe, i, weit, winkel, p, z) => { const l = new THREE.SpotLight(farbe, i, weit, winkel, .75, 0); l.position.copy(p); l.target.position.copy(z); g.add(l, l.target); return l; };
+  spot(0xfff3dc, 2.6, 95000, .3, V3(HL + 60, 0, 1500), V3(HL + 60000, 0, 3300)); spot(0xfff3dc, 1.7, 42000, .62, V3(HL + 60, 0, 1500), V3(HL + 14000, 0, 500));   // Fernlicht und Nahlicht
+  // Lichtkegel: durchscheinend, läuft nach vorn aus
+  for (const s of [-1, 1]) { const y = s * 760, L = 17000, n = 40, P = [], C = [], I = []; for (const [x, r, a] of [[0, 70, .3], [L * .3, 640, .1], [L, 1900, 0]]) for (let i = 0; i <= n; i++) { const w = i / n * 2 * Math.PI; P.push(HL - 40 + x, y + r * Math.cos(w), 1180 + r * .8 * Math.sin(w) + x * .012); C.push(1, .95, .84, a); }
+    for (const k of [0, 1]) for (let i = 0; i < n; i++) { const a = k * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, b, b + 1, a + 1); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); q.setIndex(I);
+    g.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })));
+    const v = schein('#ffedc8', 1500), h = schein('#ff2036', 900); v.position.set(HL + 90, y, 1180); h.position.set(-HL - 90, y, 1100); g.add(v, h); }
+  const mess = new THREE.SpotLight(0xcfeeff, 3, 9000, .75, .6, 0); mess.position.set(0, 0, DACH + 90); bau3.add(mess, mess.target); bau3.add(g); return { g, mess }; }
+function nacht(an) { Z.nacht = nachtAn = an; if (an && !NL) NL = scheinwerfer(); if (NL) NL.g.visible = NL.mess.visible = an;
+  for (const l of lampen) { l.o.intensity = an ? l.i * (l.o.isHemisphereLight ? .2 : .1) : l.i; l.o.color.copy(l.c); if (an) l.o.color.set(0x8fa9d8); if (l.g) l.o.groundColor.copy(an ? new THREE.Color(0x10151d) : l.g); }
+  // Linien und leuchtende Flächen außerhalb des Fahrzeugs kennen kein Licht: Farbe selbst abdunkeln. Am Fahrzeug die Spiegelung
+  const mats = o => o.material ? [].concat(o.material) : [], merk = (m, wert) => { if (!dunkel.has(m)) dunkel.set(m, wert); };
+  if (an) { const zug = new Set(); G.traverse(o => mats(o).forEach(m => { zug.add(m); if (m.envMapIntensity != null) merk(m, m.envMapIntensity); })); scene.traverse(o => { if (o.isSprite) return; mats(o).forEach(m => { if (!zug.has(m) && (m.isLineBasicMaterial || m.isMeshBasicMaterial) && m.color) merk(m, m.color.clone()); }); }); }
+  for (const [m, w] of dunkel) if (w.isColor) { m.color.copy(w); if (an) m.color.multiplyScalar(.16); } else m.envMapIntensity = an ? w * .1 : w;
+  if (!an) dunkel.clear(); himmel(); document.querySelectorAll('[data-nacht]').forEach(b => b.setAttribute('aria-pressed', an)); stelle(); neu = 3; }
+document.querySelectorAll('[data-nacht]').forEach(b => b.onclick = () => { nacht(!Z.nacht); if (!Z.nacht) return; if (!WG.fz.visible) $('e_fz').click(); if (!Z.hud) $('mfan').onclick(); if (!Z.an) kamera('vorn'); });
 
 // ---------- Bedienung ----------
 const app = () => { try { return parent !== window && parent.document.querySelector('.d3dr'); } catch { return null; } };
@@ -57459,7 +57479,7 @@ $('mfp').onclick = () => { Z.plan = []; Z.alles = false; Z.ziel = null; halt(); 
 $('mfv').oninput = e => { Z.soll = +e.target.value; $('mfvw').textContent = Z.soll; }; 
 $('mfdr').onclick = () => app()?.click(); setTimeout(() => { $('mfdr').hidden = !app(); }, 1500);
 if (/[?&]messfahrt\b/.test(location.search)) setTimeout(() => $('mfan').onclick(), 0);
-return { Z, takt, nach, messe, REIHE, WEGE, waehle, alles, richtung, halt, kamera, startplatz, platzZu, schacht, route, stelle, T, yWeg, frei: () => { Z.kam = 'frei'; document.querySelectorAll('[data-mk]').forEach(b => b.setAttribute('aria-pressed', false)); }, get jetzt() { return jetzt; } }; })();
+return { Z, takt, nacht, messe, REIHE, WEGE, waehle, alles, richtung, halt, kamera, startplatz, platzZu, schacht, route, stelle, T, yWeg, frei: () => { Z.kam = 'frei'; document.querySelectorAll('[data-mk]').forEach(b => b.setAttribute('aria-pressed', false)); }, get jetzt() { return jetzt; } }; })();
 </script>
 </body>
 </html>
