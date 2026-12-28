@@ -135,18 +135,25 @@ async function da() { try { const c = await caches.open(LAGER); return new Set((
 // Seite holen; der Service Worker legt sie dabei ab
 // '' = da, sonst der Grund: netz | schl (Schlüssel fehlt/passt nicht) | alt (Browser) | neu (App neu starten)
 const grund = r => r.ok ? '' : ({ 401: 'schl', 501: 'alt', 404: 'neu' })[r.status] || 'netz';
-async function holen(f) { try { const r = await fetch(f); await r.blob(); return grund(r); } catch { return 'netz'; } }
+async function holen(f, neu) { try { const r = await fetch(f); await r.blob(); const g = grund(r);
+  return g === 'schl' && !neu && await schlRetten() ? holen(f, 1) : g; } catch { return 'netz'; } }
 const GRUND = { netz: 'Dieses Modell ist noch nicht auf dem Gerät, und es ist kein Netz da. Einmal mit Netz öffnen, danach geht es auch ohne.',
   alt: 'Dieser Browser ist zu alt für die 3D-Modelle. Auf dem iPhone braucht es iOS 16.4 oder neuer.', neu: 'Das Modell wurde nicht gefunden. App schließen, neu öffnen und nochmal versuchen.' };
 
 /* 3D-Schlüssel (Nutzer 2026-12-28: Dateien verschlüsseln): 25 Zeichen, einmal je Gerät. Er steht nur auf dem PC (%USERPROFILE%\.ebs3d-schluessel.txt),
    auf dem Gerät im Speicher SCHL, den sw.js zum Öffnen liest. „Admin abmelden“ löscht ihn. */
 const SCHL = 'ebs3d-schluessel';
+// Zweitkopie bei den Einstellungen (localStorage, wie die Admin-Anmeldung): in Chrome am PC war der Cache mit dem Schlüssel nach einer neuen
+// Version weg, die Admin-Anmeldung aber noch da (Nutzer 2026-12-28, Auslöser unbekannt). schlRetten gleicht beide ab, true = Schlüssel im Cache wiederhergestellt.
+const SCHL2 = 'ebs3d.schluessel', kopie = k => { try { k ? localStorage.setItem(SCHL2, k) : localStorage.removeItem(SCHL2); } catch {} };
+async function schlRetten() { try { const c = await caches.open(SCHL), r = await c.match('schluessel'), k = localStorage.getItem(SCHL2);
+  if (r) { if (!k) kopie(await r.text()); return false; }
+  if (!k) return false; await c.put('schluessel', new Response(k)); return true; } catch { return false; } }
 const schlNorm = s => s.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
 const schlDa = async () => { try { return !!await (await caches.open(SCHL)).match('schluessel'); } catch { return false; } };
 async function schlSetzen(k) { const c = await caches.open(SCHL), alt = await c.match('schluessel'); await c.put('schluessel', new Response(k));
   let g; try { g = grund(await fetch('pruef.html')); } catch { g = 'netz'; }
-  if (!g) { await caches.delete(LAGER); return ''; }   // mit einem alten Schlüssel abgelegte Dateien neu holen
+  if (!g) { kopie(k); await caches.delete(LAGER); return ''; }   // mit einem alten Schlüssel abgelegte Dateien neu holen
   if (alt) await c.put('schluessel', alt); else await c.delete('schluessel'); return g; }
 function schlFrage(v, weiter) { v.innerHTML = `<form class="d3s1"><label for="d3Sch"><b>3D-Schlüssel</b></label>
     <p>Einmal auf diesem Gerät eingeben. Er steht auf deinem PC in der Datei <b>.ebs3d-schluessel.txt</b> in deinem Benutzerordner.</p>
@@ -197,7 +204,7 @@ function drohne(w, v, re) { if (!window.Drohne?.kann(w)) return; const b = docum
   b.onclick = () => { b.hidden = true; Drohne.start(w, v, () => { b.hidden = false; }); }; v.appendChild(b); }
 
 async function alle() { const k = $('.d3all'), m = $('.d3m'), fehlt = []; k.disabled = true; m.dataset.f = '1';
-  if (!await schlDa() && await fetch('pruef.html').then(grund, () => '') === 'schl') { if (!W) return; k.disabled = false; delete m.dataset.f; lauf++;
+  await schlRetten(); if (!await schlDa() && await fetch('pruef.html').then(grund, () => '') === 'schl') { if (!W) return; k.disabled = false; delete m.dataset.f; lauf++;
     W.classList.add('bild'); $('.d3l').hidden = true; $('.d3v').hidden = false; $('.d3b').hidden = false; schlFrage($('.d3v'), () => { liste(); alle(); }); return; }
   const d = await da(), L = Object.keys(SEITEN).filter(x => !d.has(x));
   for (const [j, f] of L.entries()) { if (!W) return; m.textContent = `Lade ${j + 1} von ${L.length} …`; if (await holen(f)) fehlt.push(f); if (!W) return; await stand(); }
@@ -215,8 +222,8 @@ let warFrei = null;
 function sperre() { const f = frei(); if (f === warFrei) return; warFrei = f;
   document.documentElement.classList.toggle('d3frei', f); if (f) return;
   zu(); window.caches?.delete(LAGER).catch(() => {}); }
-window.D3 = { sperre, vergessen: () => window.caches?.delete(SCHL).catch(() => {}) };
-window.addEventListener('storage', sperre); sperre();
+window.D3 = { sperre, vergessen: () => { kopie(''); window.caches?.delete(SCHL).catch(() => {}); } };
+window.addEventListener('storage', sperre); sperre(); if (frei()) schlRetten();
 
 function auf() { if (W || !frei()) return; zur = document.activeElement; zeile = -1;
   W = document.createElement('div'); W.id = 'd3'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-modal', 'true'); W.setAttribute('aria-labelledby', 'd3T');
