@@ -54,8 +54,29 @@ const MODELLE = [
   ['Ausleger-Bauarten', 'Versetzte Isolation, angelenkt', '30.02.01', FA('U120', VER('-0.4', '1.8', 'va'))],
   ['Ausleger-Bauarten', 'Versetzte Isolation, umgelenkt', '30.02.01', FA('U120', VER('0.4', '1.8', 'vu'))],
   ['Ausleger-Bauarten', 'Niedrige Systemhöhe SH 0,70 mit Beiseil', '30.04.01', FA('U120', VER('-0.4', '0.7', 'na'))],
-  ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000, Re 200 mit Y-Seil, Hänger a bis u', '30.00.21 · 07.42.39 · 07.42.54', 'parallelfeld.html'],
+  ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000, Re 200 mit Y-Seil', '30.00.21 · 07.42.39 · 07.42.54', 'parallelfeld.html'],
   ['Parallelfeld', 'OLA-Messfahrzeug: fährt durch das Parallelfeld, zeigt laufend das b-Maß', '30.00.21', 'parallelfeld.html?messfahrt'],
+  ['Hänger', 'Alle 20 Bauarten a bis u nebeneinander', '07.42.54', 'haenger.html'],
+  ['Hänger', 'Bauart a: Fahrdraht + Seil 25', '07.42.54/a', 'haenger.html?ba=a'],
+  ['Hänger', 'Bauart b: Doppel-Fahrdraht + Seil 25', '07.42.54/b', 'haenger.html?ba=b'],
+  ['Hänger', 'Bauart c: Fahrdraht + Seil 35', '07.42.54/c', 'haenger.html?ba=c'],
+  ['Hänger', 'Bauart d: Fahrdraht + Seil 50', '07.42.54/d', 'haenger.html?ba=d'],
+  ['Hänger', 'Bauart e: Fahrdraht + Seil 70', '07.42.54/e', 'haenger.html?ba=e'],
+  ['Hänger', 'Bauart f: Doppel-Fahrdraht + Seil 95', '07.42.54/f', 'haenger.html?ba=f'],
+  ['Hänger', 'Bauart g: Fahrdraht + Seil 35, stromfest', '07.42.54/g', 'haenger.html?ba=g'],
+  ['Hänger', 'Bauart h: Fahrdraht + Seil 50, stromfest', '07.42.54/h', 'haenger.html?ba=h'],
+  ['Hänger', 'Bauart i: Fahrdraht + Seil 70, stromfest', '07.42.54/i', 'haenger.html?ba=i'],
+  ['Hänger', 'Bauart k: Doppel-Fahrdraht + Seil 95, stromfest', '07.42.54/k', 'haenger.html?ba=k'],
+  ['Hänger', 'Bauart l: Fahrdraht + Seil 120, stromfest', '07.42.54/l', 'haenger.html?ba=l'],
+  ['Hänger', 'Bauart m, Gs: Doppel-Fahrdraht + Seil 25, stromfest', '07.42.54/m', 'haenger.html?ba=m'],
+  ['Hänger', 'Bauart n, Gs: Doppel-Fahrdraht + Seil 70, stromfest', '07.42.54/n', 'haenger.html?ba=n'],
+  ['Hänger', 'Bauart o, Gs: Doppel-Fahrdraht + Seil 150, stromfest', '07.42.54/o', 'haenger.html?ba=o'],
+  ['Hänger', 'Bauart p: Gleithänger, Fahrdraht + Seil 50–120, Länge ≈ 58', '07.42.54/p', 'haenger.html?ba=p'],
+  ['Hänger', 'Bauart q: Gleithänger, Doppel-Fahrdraht + Seil 50–120, Länge ≈ 58', '07.42.54/q', 'haenger.html?ba=q'],
+  ['Hänger', 'Bauart r: Gleithänger, Fahrdraht + Seil 50–120, 100 bis 300', '07.42.54/r', 'haenger.html?ba=r'],
+  ['Hänger', 'Bauart s: Gleithänger, Doppel-Fahrdraht + Seil 50–120, 100 bis 300', '07.42.54/s', 'haenger.html?ba=s'],
+  ['Hänger', 'Bauart t: Gleithänger, Fahrdraht + Seil 50–120, über 300', '07.42.54/t', 'haenger.html?ba=t'],
+  ['Hänger', 'Bauart u: Gleithänger, Doppel-Fahrdraht + Seil 50–120, über 300', '07.42.54/u', 'haenger.html?ba=u'],
   ['Überleitstelle', 'Zwei Gleise, zwei Verbindungen, Re 200, mit Streckentrennern und elektrischen Verbindern', '07.41.01 · 07.41.10-3 · 08.12.01 · 55.21.21', 'ueberleitstelle.html'],
   ['Überleitstelle', 'OLA-Messfahrzeug: fährt über alle Gleise und Verbindungen, zeigt laufend das b-Maß', '07.41.01', 'ueberleitstelle.html?messfahrt'],
   ['Streckentrenner', 'Isolator kurz (Regel)', '08.12.01', 'streckentrenner.html?v=01&iso=kurz'],
@@ -101,9 +122,9 @@ const MODELLE = [
   ['Fahrdrähte', 'AC-100, Cu Sn 0,1, eine Kennrille', '20.01.03 Nr. 8', 'fahrdraehte.html?nr=8'],
   ['Fahrdrähte', 'AC-120, Cu Sn 0,1, eine Kennrille', '20.01.03 Nr. 9', 'fahrdraehte.html?nr=9'],
 ];
-const SEITEN = { 'klauen.html': 3.6, 'flachmast.html': 3.5, 'parallelfeld.html': 4.3, 'ueberleitstelle.html': 5.1, 'streckentrenner.html': 1.6, 'verbinder.html': 1.8, 'seile.html': 0.3, 'fahrdraehte.html': 0.3 };   // MB auf dem Gerät (verschlüsselt und gepackt)
+const SEITEN = { 'klauen.html': 3.6, 'flachmast.html': 3.5, 'parallelfeld.html': 4.3, 'ueberleitstelle.html': 5.1, 'streckentrenner.html': 1.6, 'verbinder.html': 1.8, 'seile.html': 0.3, 'fahrdraehte.html': 0.3, 'haenger.html': 0.8 };   // MB auf dem Gerät (verschlüsselt und gepackt)
 // Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
-const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'], 'fahrdraehte.html': ['Fahrdrähte', 'Ebs 20.01.03'] };
+const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'], 'fahrdraehte.html': ['Fahrdrähte', 'Ebs 20.01.03'], 'haenger.html': ['Hänger', 'Ebs 07.42.54'] };
 
 const LAGER = 'ebs2-3dx';   // Cache in sw.js, bleibt bei App-Updates liegen
 const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -201,7 +222,7 @@ function auf() { if (W || !frei()) return; zur = document.activeElement; zeile =
   W = document.createElement('div'); W.id = 'd3'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-modal', 'true'); W.setAttribute('aria-labelledby', 'd3T');
   const G = [...new Set(MODELLE.map(m => m[0]))], zahl = n => n === 1 ? '1 Modell' : `${n} Modelle`;   // Gruppen starten eingeklappt
   W.innerHTML = `<div class="d3h"><button type="button" class="d3b" hidden>← Zurück</button><div class="d3t"><b id="d3T"></b><span class="d3s"></span></div><button type="button" class="d3x" aria-label="Schließen">✕</button></div>
-    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Streckentrenner, elektrischer Verbinder, Seile und Fahrdrähte sind nach ihren Blättern gebaut.</p>
+    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Hänger, Streckentrenner, elektrischer Verbinder, Seile und Fahrdrähte sind nach ihren Blättern gebaut.</p>
       <div class="d3o1"><button type="button" class="d3all" hidden></button><span class="d3m" role="status"></span></div>
       ${G.map(g => `<details class="d3k"><summary><h2>${h(g)}</h2><span class="d3z">${zahl(MODELLE.filter(m => m[0] === g).length)}</span></summary><div class="d3g">${MODELLE.map((m, i) => m[0] === g ? `<button type="button" data-i="${i}"><span class="d3n1">${h(m[1])}</span><span class="d3e">Ebs ${h(m[2])}</span><span class="d3o"></span></button>` : '').join('')}</div></details>`).join('')}</div>
     <div class="d3v" hidden></div>`;
