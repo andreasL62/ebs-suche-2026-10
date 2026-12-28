@@ -672,7 +672,7 @@ const klVal = (m, c, v, sd, key = '') => v == null ? '' : klBadK(m, c, v, sd, ke
 // FA (07.42.01): Bestückliste = Mitte, Tragseil-Winkel +219, Fahrdraht-Winkel −219 mm; jeder Winkel mit Klauen und Zugstange in seiner Höhe
 const FA_D = 0.219, r3 = v => Math.round(v * 1000) / 1000;
 // FP-Anker (Festpunkt-/FP-Ankermast lt. Masttafel): nur ein Winkel, Wert = Höhe Klauen/Zugstange; sonst feste Abfangung FA mit zwei Winkeln
-const isFP = m => !!B.festpunktMaste?.[m.id];
+const isFP = m => !!B.festpunktMaste?.[m.id] && !(B.kettenwerke || []).some(k => (k.von === m.id && k.vonFD === 'f') || (k.bis === m.id && k.bisFD === 'f'));   // FA am selben Mast (N111-24): Wert der Liste = FA, zwei Winkel
 function effA(m, a) { const k = S.kl?.[m.id]; if (!a || !k) return a; const r = { ...a, ab: [...(a.ab || [])], rsp: [...(a.rsp || [])], fa: [...(a.fa || [])] };
   [0, 1].forEach(i => { const w = k['ab' + i]; if (w == null || a.ab?.[i] == null) return; r.ab[i] = w; if (a.ab[i + 2] != null) r.ab[i + 2] = Math.round((a.ab[i + 2] + w - a.ab[i]) * 100) / 100; });
   r.rsp = r.rsp.map((v, i) => k['rsp' + i] ?? v); r.fa = r.fa.map((v, i) => isFP(m) ? k['fa' + i] ?? v : k['fa' + i + 't'] == null && k['fa' + i + 'f'] == null ? v : Math.round(((k['fa' + i + 't'] ?? v + FA_D) + (k['fa' + i + 'f'] ?? v - FA_D)) / 2 * 1000) / 1000); if (k.mga != null && a.mga != null) r.mga = k.mga; return r; }

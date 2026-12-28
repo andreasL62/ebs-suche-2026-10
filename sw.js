@@ -1,6 +1,6 @@
 // Offline-Start der App: App-Dateien kommen aus dem Gerätespeicher, Updates werden im Hintergrund geholt.
 // PDF und Suchdaten liegen nicht hier, sondern im Dateispeicher der App (siehe store.js).
-const CACHE = 'ebs2-v306';
+const CACHE = 'ebs2-v307';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'verteil.js', 'opfs-worker.js', 'style.css', 'olreg.js', 'olreg.css', 'qr.js', 'scan.js', 'drohne.js', 'modelle3d.js', 'manifest.webmanifest',
   'logo.svg', 'logo-180.png', 'logo-192.png', 'logo-512.png', 'logo-maskable-512.png', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'lib/jsqr.min.js'];
 // 3D-Seiten (Schaltfläche „3D-Modelle“, je ca. 7 MB) nicht in SHELL: sie kommen beim ersten Öffnen in einen eigenen Speicher und
