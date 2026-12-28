@@ -1,12 +1,12 @@
 // Offline-Start der App: App-Dateien kommen aus dem Gerätespeicher, Updates werden im Hintergrund geholt.
 // PDF und Suchdaten liegen nicht hier, sondern im Dateispeicher der App (siehe store.js).
-const CACHE = 'ebs2-v309';
+const CACHE = 'ebs2-v310';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'verteil.js', 'opfs-worker.js', 'style.css', 'olreg.js', 'olreg.css', 'qr.js', 'scan.js', 'drohne.js', 'modelle3d.js', 'manifest.webmanifest',
   'logo.svg', 'logo-180.png', 'logo-192.png', 'logo-512.png', 'logo-maskable-512.png', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'lib/jsqr.min.js'];
 // 3D-Seiten (Schaltfläche „3D-Modelle“, je ca. 7 MB) nicht in SHELL: sie kommen beim ersten Öffnen in einen eigenen Speicher und
 // bleiben bei App-Updates liegen. 3D-Datei geändert → hier ihre Nummer hochzählen, sonst zeigen die Geräte weiter die alte.
 const CACHE3D = 'ebs2-3dx';   // enthält die verschlüsselten Dateien, so wie sie online liegen
-const D3 = { 'klauen.html': 8, 'flachmast.html': 7, 'parallelfeld.html': 12, 'ueberleitstelle.html': 14, 'streckentrenner.html': 2, 'verbinder.html': 4, 'seile.html': 2, 'fahrdraehte.html': 1, 'haenger.html': 1 };
+const D3 = { 'klauen.html': 8, 'flachmast.html': 7, 'parallelfeld.html': 12, 'ueberleitstelle.html': 14, 'streckentrenner.html': 2, 'verbinder.html': 4, 'seile.html': 2, 'fahrdraehte.html': 1, 'haenger.html': 2 };
 const d3Key = f => new URL(`${f}?v=${D3[f]}`, self.registration.scope).href;
 /* 3D nur für den Admin (Nutzer 2026-12-28): online liegen die 3D-Seiten nur verschlüsselt (3d/<Name>.bin, erzeugt von verschluesseln-3d.ps1 beim
    Veröffentlichen). Hier werden sie mit dem Schlüssel des Geräts geöffnet; modelle3d.js legt ihn nach der Eingabe in SCHL ab. pruef.html = nur Schlüssel prüfen.
