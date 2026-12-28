@@ -54,7 +54,7 @@ const MODELLE = [
   ['Ausleger-Bauarten', 'Versetzte Isolation, angelenkt', '30.02.01', FA('U120', VER('-0.4', '1.8', 'va'))],
   ['Ausleger-Bauarten', 'Versetzte Isolation, umgelenkt', '30.02.01', FA('U120', VER('0.4', '1.8', 'vu'))],
   ['Ausleger-Bauarten', 'Niedrige Systemhöhe SH 0,70 mit Beiseil', '30.04.01', FA('U120', VER('-0.4', '0.7', 'na'))],
-  ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000, Re 200 mit Y-Seil, Hänger a bis u', '30.00.21 · 07.42.39 · 07.42.54', 'parallelfeld.html'],
+  ['Parallelfeld', 'Dreifeldrig, Mittelfeld r ≥ 4000, Re 200 mit Y-Seil, Hänger a bis u', '30.00.21 · 07.42.39 · 07.42.54', 'parallelfeld.html'],
   ['Parallelfeld', 'OLA-Messfahrzeug: fährt durch das Parallelfeld, zeigt laufend das b-Maß', '30.00.21', 'parallelfeld.html?messfahrt'],
   ['Überleitstelle', 'Zwei Gleise, zwei Verbindungen, Re 200, mit Streckentrennern und elektrischen Verbindern', '07.41.01 · 07.41.10-3 · 08.12.01 · 55.21.21', 'ueberleitstelle.html'],
   ['Überleitstelle', 'OLA-Messfahrzeug: fährt über alle Gleise und Verbindungen, zeigt laufend das b-Maß', '07.41.01', 'ueberleitstelle.html?messfahrt'],
