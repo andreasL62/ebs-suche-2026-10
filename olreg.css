@@ -1,0 +1,468 @@
+/* Modul OL-Regulierung – alle Regeln unter #reg, eigene Klassen mit Präfix r */
+#reg { position: fixed; inset: 0; z-index: 9; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+#reg[hidden] { display: none; }
+body.regopen { overflow: hidden; }
+#reg .rhead { background: var(--panel); border-bottom: 3px solid var(--accent); padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+#reg .rrow1 { display: flex; gap: 8px; align-items: center; }
+#reg .rrow1 .iconbtn { height: 38px; display: inline-flex; align-items: center; }
+#reg .rrow1 b { font-size: 16px; white-space: nowrap; }
+#reg .rrow1 select { flex: 1; min-width: 0; }
+#reg .rsub { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+#reg .rbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; }
+#reg .rbar label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; }
+#reg .rhead { padding-bottom: 6px; }
+#reg .rmore { margin-top: 6px; }
+#reg .rmore .rbar { margin-top: 4px; }
+#reg .rbar label.rfile { font-size: 15px; color: var(--text); flex-direction: row; }
+#reg select.rkwsel { display: block; width: 100%; margin-top: 6px; }
+#reg .rkwrow { display: flex; gap: 6px; align-items: flex-end; } #reg .rkwrow select.rkwsel { flex: 1; min-width: 0; }
+#reg .rkwrow .iconbtn { height: 38px; padding: 0 12px; flex: 0 0 auto; }
+#reg button.rkwpb { margin-left: auto; padding: 4px 12px; }
+#reg .rbar2 { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+#reg .rbar2 #rQ { flex: 1; }
+#reg .rtin { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 13px; }
+#reg .rbar2 input[type=number] { width: 58px; }
+#reg #rT:placeholder-shown { border-color: #d4a017; background: #fff7dc; }
+#reg select#rT { min-width: 4.2em; font-size: 16px; }
+#reg select#rT:has(option[value=""]:checked) { border-color: #d4a017; background: #fff7dc; }
+#reg .rhead input, #reg .rhead select { font-size: 16px; }
+@media (max-width: 600px) { #reg .rtitle { display: none; } #reg .rtabs { gap: 3px; } #reg .rtabs button { padding: 6px 8px; font-size: 13px; flex: 0 0 auto; } }
+#reg input, #reg select, #reg textarea { font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+#reg input[type=number] { width: 92px; }
+#reg input[type=checkbox] { width: 20px; height: 20px; }
+#reg textarea { width: 100%; }
+#reg .rtabs { display: flex; gap: 4px; margin-top: 8px; overflow-x: auto; }
+#reg .rtabs button { border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 7px 12px; border-radius: 16px; font-size: 14px; white-space: nowrap; cursor: pointer; }
+#reg .rtabs button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+#reg .rmain { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px calc(30px + env(safe-area-inset-bottom)); }
+#reg .rmain > section { max-width: 1100px; margin: 0 auto; }
+#reg .rcard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 8px; overflow: hidden; }
+#reg .rpad { padding: 10px 12px; }
+#reg .rcard h3 { margin: 0 0 6px; font-size: 15px; }
+#reg .rcard > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#reg .rcard > summary::-webkit-details-marker { display: none; }
+#reg .rmid { font-weight: 700; min-width: 76px; }
+#reg .rtag { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+#reg .rtag.ok { background: #d8f0de; color: #1a6b33; border-color: transparent; }
+#reg .rtag.nok { background: #fbe0de; color: #a8261c; border-color: transparent; }
+#reg .rtag.open { background: #fff1c9; color: #8a6200; border-color: transparent; }
+#reg .rebs { cursor: pointer; color: var(--accent); border-color: var(--accent); }
+#reg .rebs:hover { background: var(--accent); color: var(--accent-ink); }
+#reg .rbody { padding: 0 12px 12px; border-top: 1px solid var(--line); }
+#reg .rstamm { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px 12px; font-size: 13px; margin: 10px 0; }
+#reg .rstamm b { display: block; font-size: 13px; color: var(--muted); font-weight: 500; }
+#reg .rstamm input { width: 100%; }
+#reg .rstp { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-top: 8px; }
+#reg .rstp h4 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+#reg .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 6px; }
+#reg .rf { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); gap: 2px; }
+#reg .rf > b { font-size: 13px; color: var(--text); }
+#reg .rrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#reg .rok { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--gut); white-space: nowrap; }
+#reg .rsoll { width: 74px !important; padding: 3px 6px !important; font-size: 13px !important; }
+#reg .rd { font-size: 12px; font-weight: 600; }
+#reg .rd.ok, #reg b.ok { color: var(--gut); } #reg .rd.nok, #reg b.nok { color: var(--schlecht); }
+#reg .rhint { font-size: 12px; color: var(--muted); }
+#reg .rnote { background: #fff1c9; color: #6b4c00; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; }
+#reg table { border-collapse: collapse; width: 100%; font-size: 13px; }
+#reg th, #reg td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
+#reg th { font-size: 12px; color: var(--muted); }
+#reg .rtw { overflow-x: auto; }
+#reg .rstats { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+#reg .rstats div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 100px; font-size: 13px; }
+#reg .rstats b { display: block; font-size: 20px; }
+#reg .primarybtn { width: auto; }
+#reg .rfile input { display: none; }
+#reg .iconbtn.rfile { display: inline-flex; align-items: center; height: 38px; }
+@media (max-width: 600px) { #reg .rgrid { grid-template-columns: 1fr 1fr; } #reg input[type=number] { width: 78px; } #reg #rKw { max-width: 100%; } }
+#reg .rkor { border-color: #d97706 !important; background: #fff1c9 !important; color: #6b4c00 !important; }
+#reg .rkortxt { color: #b45309; }
+#reg .rpm { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 4px 9px; font-size: 15px; cursor: pointer; }
+#reg input[data-f="fh"], #reg input[data-f="sh"], #reg input[data-f="sl"], #reg input[data-f="aus"] { width: 84px; }
+#reg input.riok { border-color: #1a7f37; background: #d8f0de; color: #1a6b33; }
+#reg input.rinok { border-color: #c0392b; background: #fbe0de; color: #a8261c; }
+#reg input.rL { width: 64px; }
+#reg .rtag:empty { display: none; }
+#reg .rsm { display: none; }
+@media (max-width: 430px) { #reg .rlg { display: none; } #reg .rsm { display: inline; } }
+#reg input.rv { width: 72px; padding: 5px 6px; font-size: 16px; }
+#reg input.rv.rvs { width: 58px; }
+#reg .rpre { display: inline-block; width: 30px; font-size: 12px; color: var(--muted); }
+#reg .rrow.rhint { flex-wrap: nowrap; white-space: nowrap; }
+#reg .rf > .rrow:has(.rpre) { flex-wrap: nowrap; gap: 4px; }
+#reg input.rv { width: 64px; }
+#reg .rpre { width: 26px; }
+#reg .rok input[type=checkbox] { flex: 0 0 auto; }
+#reg input.rv[readonly] { background: var(--panel); }
+#reg .rsm { display: none; }
+@media (max-width: 430px) { #reg .rlg { display: none; } #reg .rsm { display: inline; } }
+#reg table.rart { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; }
+#reg table.rart th { position: sticky; top: -10px; z-index: 2; background: var(--panel); border-bottom: 2px solid var(--accent); padding: 6px 4px; font-size: 13px; }
+#reg table.rart td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: center; font-variant-numeric: tabular-nums; }
+#reg table.rart td.rarm { text-align: left; }
+#reg table.rart td.rarm span { display: block; font-size: 12px; color: var(--muted); }
+#reg table.rart td.rarm span.rkortxt { color: #b45309; }
+#reg table.rart tr.rardone td { background: color-mix(in srgb, #1a7f37 14%, transparent); }
+#reg table.rbet td { font-size: 14px; line-height: 1.25; }
+#reg table.rbet .rgfw { display: block; font-size: 12px; color: var(--muted); }
+#reg a.iconbtn.rfile { text-decoration: none; color: var(--text); }
+#reg a.iconbtn[hidden] { display: none; }
+#reg button.rlpb { font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+#rLp { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; }
+#rLp[hidden] { display: none; }
+#rLp .rlph { display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--panel); border-bottom: 3px solid var(--accent); }
+#rLp .rlph b { font-size: 18px; } #rLp .rlph .rhint { flex: 1; }
+#rLp .rlph .iconbtn { min-width: 40px; height: 38px; justify-content: center; font-size: 15px; padding: 0 10px; display: inline-flex; align-items: center; }
+#rLp .rlph .iconbtn[hidden] { display: none; }
+#rLp .rlpw { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: #fff; display: flex; }
+#rLp img { flex: 0 0 auto; width: auto; max-width: none; height: auto; margin: auto; display: block; cursor: zoom-out; }
+#rLp img.rfit { flex: 1 1 auto; width: 100%; max-width: 100%; cursor: zoom-in; }
+#reg .rwho { display: block; font-size: 12px; line-height: 1.15; color: var(--muted); white-space: nowrap; }
+#reg .rwhol { margin-top: 4px; }
+#reg .rsync h3 { margin-top: 0; }
+#reg .rprl .rmg { font-size: 12px; padding: 2px 8px; min-height: 0; }
+#reg .rsyok { background: #e6f4ea; color: #1a5e2a; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; }
+#reg .rsyd { font-size: 13px; font-weight: 700; padding: 0 4px; white-space: nowrap; }
+#reg .rsyd.on { color: var(--gut); } #reg .rsyd.off { color: var(--muted); } #reg .rsyd.err { color: var(--schlecht); }
+.rprl { margin-top: 6px; font-size: 13px; }
+.rprl td:nth-child(2) { text-align: right; }
+.rsomf { white-space: nowrap; }
+/* v42: Kopf wie Zellen ausrichten, Haken-Spalte schmal (Name/Zeit darf umbrechen) */
+#reg table.rart th { text-align: center; vertical-align: bottom; }
+#reg table.rart th:first-child { text-align: left; }
+#reg table.rart th:last-child, #reg table.rart td:last-child { width: 1%; }
+#reg table.rart td:last-child input[type=checkbox] { margin: 0; }
+#reg table.rart .rwho { white-space: normal; width: 72px; margin: 2px auto 0; overflow-wrap: break-word; hyphens: auto; }
+#reg table.rbet { max-width: 900px; }
+#reg table.rbet button.rlpb { white-space: nowrap; text-align: left; line-height: 1.2; }
+@media (max-width: 520px) {
+  #reg table.rbet td, #reg table.rbet th { padding: 5px 2px; }
+  #reg table.rbet td { font-size: 13px; }
+  #reg table.rart .rwho { width: 50px; font-size: 11px; }
+}
+/* v43: Best. – Werte von Schienenoberkante (Ausl. SO, SO/MF) farbig */
+#reg { --so: #0e7490; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg { --so: #93c5fd; } }
+:root[data-theme="dark"] #reg { --so: #93c5fd; }
+#reg table.rbet td:nth-child(3), #reg table.rbet td:nth-child(4), #reg table.rbet th:nth-child(3), #reg table.rbet th:nth-child(4) { color: var(--so); }
+/* v45: Name gesperrt + „ändern“ */
+#reg .rnmw { display: flex; gap: 6px; align-items: center; }
+#reg .rnmw input { flex: 1 1 auto; min-width: 0; }
+#reg .rnmw input[readonly] { opacity: .75; }
+#reg .rnmw button { flex: none; }
+/* v46: PIN-Dialog mit Ziffernblock */
+#reg .rpin { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-start; justify-content: center;
+  padding: calc(60px + env(safe-area-inset-top)) 16px 16px; background: rgba(0,0,0,.5); }
+#reg .rpinb { width: 100%; max-width: 360px; background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: 14px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+#reg .rpinb p { margin: 0 0 10px; }
+#reg .rpinb label { display: block; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
+#reg .rpinb input { display: block; width: 100%; margin-top: 4px; font-size: 22px; letter-spacing: 6px; text-align: center; padding: 8px; }
+#reg .rpinb [data-err] { color: var(--schlecht); min-height: 1em; }
+
+/* Hinweis bei automatisch geladener Baustellen-Datei (verteil.js) */
+.rtoast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 520px);
+  padding: 10px 14px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+.rtoast[hidden] { display: none; }
+
+/* Lageplan-Streifen je Kettenwerk: Höhe füllt das Fenster, quer wischen; „Ganz“ = ganze Breite */
+#rKp { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; }
+#rKp[hidden] { display: none; }
+#rKp .rlph { display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--panel); border-bottom: 3px solid var(--accent); }
+#rKp .rlph { flex-wrap: wrap; } #rKp .rlph b { font-size: 18px; flex: 1; min-width: 0; } #rKp .rlph .rhint { order: 9; flex: 1 0 100%; }
+#rKp .rlph .iconbtn { min-width: 40px; height: 38px; justify-content: center; font-size: 15px; padding: 0 10px; display: inline-flex; align-items: center; }
+#rKp .rlph .iconbtn[hidden] { display: none; }
+#rKp .rlpw { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: #fff; }
+#rKp .rkpi { position: relative; height: 100%; width: auto; }
+#rKp .rkpi img { display: block; height: 100%; width: 100%; max-width: none; }
+#rKp.rganz .rkpi { height: auto; width: 100%; }
+#rKp .rkpm { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 0; background: transparent; cursor: pointer; padding: 0; }
+#rKp .rkpm:focus-visible, #rKp .rkpm:hover { background: rgba(200, 0, 200, .18); }
+/* Kopf einklappen beim Scrollen: nur Umschalter und Reiter bleiben */
+#reg .rcoll { max-height: 90vh; overflow: hidden; transition: max-height .25s ease, opacity .2s ease; }
+#reg.rhid .rcoll { max-height: 0; opacity: 0; pointer-events: none; }
+#reg.rhid .modesw { margin-bottom: 0; }
+/* Griff-Strich unter den Reitern: antippen = Kopfzeilen ein-/ausklappen */
+#reg .rgrip { display: block; width: 100%; height: 18px; margin: 4px 0 -4px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
+#reg .rgrip::before { content: ""; position: absolute; left: 50%; top: 7px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--muted); opacity: .55; }
+#reg .rgrip:hover::before, #reg .rgrip:focus-visible::before { opacity: .9; }
+#rOn td + td { white-space: nowrap; }
+/* Grüner Haken „reguliert“ in der Mastzeile */
+#reg .rdone { color: var(--gut); font-weight: 700; font-size: 20px; line-height: 1; margin-left: auto; }
+#reg .rdone:empty { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg .rdone { color: #86efac; } }
+:root[data-theme="dark"] #reg .rdone { color: #86efac; }
+/* „Mein Gerät“ (Prüfer/Trupp, Import, Ordner) oben unter ⚙ */
+#reg .rmain > .rdev { max-width: 1100px; margin: 0 auto 8px; }
+#reg .rdev[hidden] { display: none; }
+#reg .rdev .rbar { margin-top: 0; }
+/* Ausrichtung: Tabelle passt immer in die Breite, Seite lässt sich nicht seitlich verschieben */
+#reg #r-ar { overflow-x: clip; touch-action: pan-y; }
+#reg .rmain { overscroll-behavior-x: none; }
+@media (max-width: 420px) {
+  #reg table.rart { font-size: 14px; }
+  #reg table.rart th, #reg table.rart td { padding: 6px 2px; }
+  #reg table.rart th { font-size: 12px; }
+  #reg table.rart .rwho { width: 40px; font-size: 11px; }
+}
+/* Ausrichtung: feste Spaltenanteile – die Tabelle passt sich jeder Bildschirmbreite an (iPhone mini bis Pro Max, PC) */
+#reg table.rart { table-layout: fixed; }
+#reg table.rart th:nth-child(1) { width: 26%; }
+#reg table.rart th:nth-child(2) { width: 10%; }
+#reg table.rart th:nth-child(n+3):nth-child(-n+6) { width: 13%; }
+#reg table.rart th:nth-child(7) { width: 12%; }
+#reg table.rart th, #reg table.rart td { overflow: hidden; text-overflow: ellipsis; }
+#reg table.rart td.rarm { overflow-wrap: anywhere; }
+#reg table.rart .rwho { width: auto; max-width: 100%; }
+#reg .rmain { overflow-x: hidden; }
+@media (max-width: 380px) {
+  #reg table.rart th:nth-child(1) { width: 22%; }
+  #reg table.rart th:nth-child(2) { width: 12%; }
+  #reg table.rart th:nth-child(7) { width: 14%; }
+  #reg table.rart th { font-size: 12px; }
+}
+/* Kettenwerke: Tabelle passt ohne Wischen in jede Bildschirmbreite */
+#reg table.rkwt { table-layout: fixed; width: 100%; }
+#reg table.rkwt th:nth-child(1) { width: 26%; }
+#reg table.rkwt th:nth-child(2) { width: 13%; }
+#reg table.rkwt th:nth-child(3) { width: 25%; }
+#reg table.rkwt th:nth-child(4) { width: 18%; }
+#reg table.rkwt th:nth-child(5) { width: 18%; }
+#reg table.rkwt th, #reg table.rkwt td { padding: 5px 3px; overflow: hidden; overflow-wrap: anywhere; }
+#reg table.rkwt input:not([type=checkbox]) { width: 100%; min-width: 0; box-sizing: border-box; padding-left: 4px; padding-right: 4px; }
+#reg table.rkwt .rok { white-space: normal; flex-wrap: wrap; }
+#reg #r-kw .rtw { overflow-x: clip; }
+#reg table.rkwt th { overflow-wrap: normal; text-overflow: ellipsis; }
+@media (max-width: 380px) {
+  #reg table.rkwt th:nth-child(1) { width: 28%; }
+  #reg table.rkwt th:nth-child(2) { width: 12%; }
+  #reg table.rkwt th:nth-child(3) { width: 24%; }
+  #reg table.rkwt th { font-size: 12px; }
+}
+/* Bestücken: eigene feste Spaltenanteile (8 Spalten), passt ohne Wischen in jede Bildschirmbreite */
+#reg table.rart.rbet th:nth-child(1) { width: 12%; }
+#reg table.rart.rbet th:nth-child(2), #reg table.rart.rbet th:nth-child(3) { width: 11%; }
+#reg table.rart.rbet th:nth-child(4) { width: 12%; }
+#reg table.rart.rbet th:nth-child(5), #reg table.rart.rbet th:nth-child(6) { width: 11%; }
+#reg table.rart.rbet th:nth-child(7) { width: 15%; }
+#reg table.rart.rbet th:nth-child(8) { width: 12%; }
+#reg table.rbet th, #reg table.rbet td { text-overflow: clip; }
+#reg table.rbet td.rsomf { white-space: normal; }
+#reg table.rbet td.rarm { overflow-wrap: anywhere; }
+#reg table.rart.rbet td .rgfw { overflow-wrap: normal; word-break: normal; }
+@media (max-width: 380px) {
+  #reg table.rbet td { font-size: 12px; }
+  #reg table.rbet th { font-size: 11px; }
+  #reg table.rbet .rgfw { font-size: 11px; }
+  #reg table.rart.rbet th:nth-child(1) { width: 12%; }
+  #reg table.rart.rbet th:nth-child(8) { width: 11%; }
+}
+/* Mastbreite berechnen (Best.) */
+#reg .rmb { overflow: visible; }
+#reg .rmb[hidden] { display: none; }
+#reg .rmbh { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+#reg .rmbback { background: var(--accent); border: 1px solid var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; padding: 8px 14px; border-radius: 8px; }
+#reg .rmbg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#reg .rmbg label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+#reg .rmbg label:first-child { grid-column: 1 / -1; }
+#reg .rmbg select, #reg .rmbg input { width: 100%; min-width: 0; box-sizing: border-box; font-size: 16px; }
+#reg .rmbo { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 6px; font-size: 15px; }
+#reg .rmbo b { font-size: 20px; }
+#reg table.rmbt { width: 100%; table-layout: fixed; margin: 6px 0; }
+#reg table.rmbt th, #reg table.rmbt td { padding: 4px 3px; overflow-wrap: anywhere; }
+#reg .rklok { color: var(--gut); font-weight: 600; }
+#reg .rklno { color: var(--schlecht); font-weight: 600; }
+#reg .rklz { margin: 4px 0 8px; }
+#reg table.rmbt th:nth-child(1){width:27%} #reg table.rmbt th:nth-child(2){width:17%} #reg table.rmbt th:nth-child(3){width:28%}
+#reg button.rklb { all: unset; cursor: pointer; color: var(--schlecht); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+#reg td.rklm > b, #reg td.rklm > .rlpb { color: var(--schlecht); }
+#reg .rklch { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+#reg .rklch span { flex: 1 0 100%; }
+#reg button.rklc { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--schlecht); background: transparent; color: var(--schlecht); font-weight: 600; font-size: 14px; }
+#reg button.rklc.on { background: #c0392b; color: #fff; }
+#reg table.rmbt tr.rmbr { cursor: pointer; }
+#reg table.rmbt tr.rklsel td { background: color-mix(in srgb, #c0392b 12%, transparent); }
+#reg .rmbz { display: flex; gap: 6px; align-items: stretch; }
+#reg .rmbz input { flex: 1 1 auto; }
+#reg .rmbz button { flex: 0 0 auto; white-space: nowrap; padding: 4px 8px; font-size: 13px; }
+#reg table.rbet tr.rflash td { background: color-mix(in srgb, #c0392b 22%, transparent); transition: background .4s; }
+/* 3D-Klauenprüfung (klauen.html) als Vollbild */
+#reg .rkl3d { font: inherit; font-size: .8em; font-weight: 600; padding: 1px 7px; margin-right: 6px; border-radius: 6px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; }
+.rkl3dv { position: fixed; inset: 0; z-index: 9999; background: #15181c; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.rkl3dv iframe { width: 100%; height: 100%; border: 0; display: block; }
+.rkl3db { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); right: 6px; display: flex; gap: 6px; }
+.rkl3db button { height: 30px; padding: 0 10px; border-radius: 15px; border: 0; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.rkl3dok { background: #2e9d57; color: #fff; }
+.rkl3dno { background: rgba(0,0,0,.6); color: #fff; }
+/* PC (3D-Seitenleiste rechts, 380 px): Knöpfe oben rechts über der 3D-Ansicht statt über dem Höhenfeld */
+@media (min-width: 821px) { .rkl3dv .rkl3db, .rkl3dv .rkl3dx { top: 12px; right: 392px; } .rkl3db { gap: 8px; } .rkl3db button { height: 38px; padding: 0 16px; border-radius: 19px; font-size: 14px; } }
+#reg button.rklc small { display: block; font-size: 12px; font-weight: 400; opacity: .85; }
+#reg button.rklc.kor { border-color: #2e9d57; color: #2e9d57; }
+#reg button.rklc.kor.on { background: #2e9d57; color: #fff; }
+#reg .rmbfree { display: inline-block; margin-top: 4px; font-size: 12px; padding: 3px 8px; border: 1px solid var(--border, #888); border-radius: 6px; background: transparent; color: var(--text); }
+#reg .rfat { font-size: 12px; color: var(--muted); margin-right: 2px; }
+#reg .rkord { display: block; font-size: 12px; letter-spacing: -.2px; font-weight: 600; color: #2e9d57; white-space: nowrap; }
+#reg button.rklb.rkorv { color: #2e9d57; }
+#reg button.rklall { flex: 1 0 100%; padding: 8px 10px; border-radius: 8px; border: 0; background: #2e9d57; color: #fff; font-weight: 600; font-size: 14px; }
+#reg .rkor { color: #2e9d57; font-weight: 700; margin-left: 3px; cursor: help; }
+#reg button.rklr { display: inline-block; max-width: 100%; margin-top: 2px; padding: 1px 3px; font-size: 12px; letter-spacing: -.2px; line-height: 1.3; border-radius: 5px; border: 1px solid var(--line); background: var(--panel); color: var(--text); white-space: nowrap; cursor: pointer; }
+.rkl3dx { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); right: 6px; width: 32px; height: 32px; border-radius: 16px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; cursor: pointer; }
+#reg .rkord.rkdn { color: #2f80ed; }
+#reg b.rhoch, #reg b.rtief { display: inline-block; padding: 1px 7px; border-radius: 5px; color: #fff; background: #e67e22; }
+#reg b.rtief { background: #2f80ed; }
+#reg button.rsob { padding: 2px 4px; border: 1px dashed var(--border, #888); border-radius: 5px; background: transparent; color: var(--text); font: inherit; white-space: nowrap; }
+#reg button.rsob.rkorv { border-style: solid; border-color: #2e9d57; color: #2e9d57; font-weight: 600; }
+#reg button.ranb { display: inline-block; margin: 6px 6px 0 0; padding: 5px 10px; border-radius: 7px; border: 2px solid; background: transparent; font: inherit; font-weight: 600; }
+#reg button.ranb small { font-weight: 400; }
+#reg button.ranb.up { border-color: #e67e22; color: #e67e22; }
+#reg button.ranb.dn { border-color: #2f80ed; color: #2f80ed; }
+#reg button.ranb.rec.up { background: #e67e22; color: #fff; }
+#reg button.ranb.rec.dn { background: #2f80ed; color: #fff; }
+.rfm3d { margin-left: 6px; padding: 1px 7px; border-radius: 9px; border: 1px solid #46704f; background: transparent; color: #46704f; font: 600 11px/1.5 system-ui, sans-serif; cursor: pointer; vertical-align: middle; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rfm3d { color: #8fc19a; border-color: #8fc19a; } }
+
+/* Mast hat Ausleger in der 3D-Ansicht */
+#reg .raus3d, #reg table.rart td.rarm span.raus3d { display: inline-block; margin: 2px 0 0 0; color: #1b1d20; padding: 0 5px; border-radius: 6px; font-size: .72em; font-weight: 700; line-height: 1.5; background: #e8b931; color: #1b1d20; vertical-align: middle; white-space: nowrap; }
+/* Mast-Karte: Ansichten Stützpunkt · Lageplan · Querprofil · Ausrichten · Bestücken (aktive nochmal antippen = weiter) */
+#reg .rvbar { display: flex; gap: 4px; padding: 8px 10px 6px; position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; }
+#reg .rvbar button { flex: 1 1 0; min-width: 0; min-height: 36px; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 14px; padding: 5px 8px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+#reg .rvbar button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+#reg .rvbar button.on::after { content: ' ›'; }
+#reg .rvbar button:disabled { opacity: .35; cursor: default; }
+#reg .rview { padding: 8px 10px 10px; }
+#reg .rview > .rstamm:first-child { margin-top: 0; }
+#reg .rvimg img { display: block; max-width: 100%; height: auto; margin: 0 auto 4px; border-radius: 6px; background: #fff; cursor: zoom-in; }
+#reg .rvimg .rhint { display: block; text-align: center; }
+#reg .rkwall > summary { gap: 8px; }
+@media (max-width: 430px) { #reg .rvbar { padding: 6px 6px 5px; gap: 3px; } #reg .rvbar button { padding: 5px 4px; font-size: 13px; } #reg .rview { padding: 6px; } }
+
+
+/* Codes für neuen Kollegen (Admin) */
+#reg .rqrw .rqrb { max-width: 820px; max-height: 92vh; overflow: auto; }
+.rqrl { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.rqrf { margin: 0; flex: 1 1 230px; max-width: 260px; text-align: center; }
+.rqrf svg { width: 100%; height: auto; max-width: 240px; background: #fff; border-radius: 6px; }
+.rqrf .rhint { text-align: left; }
+.rkl3db button[hidden] { display: none; }
+
+/* Mast-Karte schließen / alle schließen */
+#reg details[data-m] > summary .rmzu { display: none; margin-left: auto; padding: 2px 10px; border-radius: 12px; border: 1px solid var(--line); font-size: 13px; font-weight: 600; white-space: nowrap; }
+#reg details[data-m][open] > summary .rmzu { display: inline-block; }
+#reg .rallzu { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 60; height: 38px; padding: 0 16px; border-radius: 19px; border: 0;
+  background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
+#reg .rallzu[hidden] { display: none; }
+
+/* Bauart 3D (Nutzer 2026-12-18): Knopf in der Mastkarte, 3D nur zum Ansehen mit Bauart-Kasten unten links */
+#reg button.rba3d { margin: 6px 0 2px; padding: 5px 12px; border-radius: 8px; border: 1px solid currentColor; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.rba3dv .rkl3dx { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); right: 6px; }
+@media (min-width: 821px) { .rba3dv .rkl3dx { top: 12px; right: 12px; } }
+.rba3di { position: absolute; left: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); max-width: min(560px, calc(100% - 16px)); max-height: 45vh; overflow: auto; background: rgba(22,26,31,.9); color: #e8eaed; border: 1px solid #3a4048; border-radius: 10px; font: 13px/1.35 system-ui, sans-serif; }
+.rba3di .rba3dk { padding: 7px 10px; font-weight: 700; cursor: pointer; }
+.rba3di .rba3db { padding: 0 10px 8px; }
+.rba3di.zu .rba3db { display: none; }
+.rba3di.zu .rba3dk span { display: inline-block; transform: rotate(-90deg); }
+.rba3di .rba3dz { padding: 6px 0; border-top: 1px solid #3a4048; }
+.rba3di .rhint { color: #aab1b9; font-size: 12px; }
+.rba3di .rklno { color: #ff6b5e; font-weight: 700; }
+
+
+/* Nacht fest/auto auch bei hell eingestelltem Gerät (Tag/Nacht 2026-12-19) */
+:root[data-theme="dark"] #reg { --so: #93c5fd; }
+:root[data-theme="dark"] #reg .rdone { color: #86efac; }
+:root[data-theme="dark"] .rfm3d { color: #8fc19a; border-color: #8fc19a; }
+
+/* Download-Knöpfe Gesamtpläne (2026-12-21) */
+#reg .rkwrow #rDl { display: contents; } #reg .rkwrow #rDl[hidden] { display: none; }
+#reg .rkwrow #rDl a.iconbtn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+#reg .rkwrow select.rkwsel { min-width: 120px; }   /* Smartphone: Kettenwerk-Auswahl bleibt sichtbar, Knöpfe kurz „⤓ LP / ⤓ QP“ (2026-12-21) */
+@media (max-width: 430px) { #reg .rkwrow .iconbtn { padding: 0 8px; } }
+/* Nacht (N2 Petrol, 2026-12-21): Hinweise und leeres T-Feld nicht hell-gelb, sonst blendet es */
+:root[data-theme="dark"] #reg .rnote { background: #2a2510; color: #f2dc9a; }
+:root[data-theme="dark"] #reg select#rT:has(option[value=""]:checked), :root[data-theme="dark"] #reg #rT:placeholder-shown { background: #2a2510; border-color: #d4a017; color: #f2dc9a; }
+/* Tippflächen für Handschuhe: mindestens 44 px, die Mastzeilen bleiben gleich hoch */
+#reg .rok input[type=checkbox] { width: 24px; height: 24px; margin: 0; }
+#reg .rok { min-width: 44px; padding: 10px 6px 10px 4px; margin: -10px -6px -10px -4px; cursor: pointer; }
+#reg table.rkwt .rok { padding: 10px 0; margin: -5px 0; }
+#reg .rcard > summary .rmid .rlpb { padding: 11px 10px 11px 12px; margin: -11px -10px -11px -12px; }
+#reg .rstp .rrow:not(.rhint) > input.rv, #reg table.rkwt input.rL { min-height: 44px; }
+#reg .rstp h4 .rebs { position: relative; min-height: 32px; margin: 3px 0; }
+#reg .rstp h4 .rebs::after { content: ""; position: absolute; inset: -6px -2px; }
+#reg button.rkwpb { min-height: 44px; }
+#reg .rgrip { height: 24px; z-index: 1; }
+#reg .rgrip::before { top: 10px; }
+#reg .rgrip::after { content: ""; position: absolute; inset: -4px 0 -16px; }
+#reg .rstp .rgrid { margin-bottom: 10px; }
+/* Handy, offene Karte mit Status: Auslegerstellung steht in der Karte – so bleibt die Zeile einzeilig und nichts springt beim Eintippen */
+@media (max-width: 430px) { #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) { column-gap: 4px; } #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) [data-asum] { display: none; } #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) .rmid { min-width: 0; } }
+/* Abfangung/Festpunkt am Mast: eigenes Blau, Rot bleibt nur für „außer Tol.“ */
+#reg .rtag.abf { background: #dbe7fb; color: #123f8a; border-color: transparent; }
+:root[data-theme="dark"] #reg .rtag.abf { background: #1a2d4a; color: #a9c8ff; }
+/* Nacht: dunkle Schilder und Felder, Pläne abgedunkelt (Farben bleiben erkennbar) */
+:root[data-theme="dark"] #reg .rtag.ok, :root[data-theme="dark"] #reg input.riok { background: #173526; color: #86efac; }
+:root[data-theme="dark"] #reg .rtag.nok, :root[data-theme="dark"] #reg input.rinok { background: #45201f; color: #ffb4ab; }
+:root[data-theme="dark"] #reg .rtag.open { background: #332b10; color: #f2dc9a; }
+:root[data-theme="dark"] #reg .rkor { background: #332b10 !important; color: #f2dc9a !important; }
+:root[data-theme="dark"] #rLp .rlpw, :root[data-theme="dark"] #rKp .rlpw { background: #000; }
+:root[data-theme="dark"] #reg .rvimg { background: #000; border-radius: 6px; }
+:root[data-theme="dark"] #rLp .rlpw img, :root[data-theme="dark"] #rKp .rlpw img, :root[data-theme="dark"] #reg .rvimg img, :root[data-theme="dark"] .rqrf svg { opacity: var(--hell, .65); }
+/* Auslegerstellung ohne T/L: nur der Hinweis, ohne leeres Feld */
+#reg [data-asv][hidden] { display: none; }
+#reg .rrow:has([data-asv][hidden]) { min-height: 34px; }
+@media (prefers-reduced-motion: reduce) { #reg *, #reg *::before, #reg *::after { transition: none !important; animation: none !important; } }
+/* Bestücken am Handy: Maß mit Pfeil nicht anschneiden */
+@media (max-width: 430px) { #reg table.rart.rbet td.rsomf { padding-left: 0; padding-right: 0; letter-spacing: -.4px; } #reg table.rart.rbet td:not(.rarm) { overflow: visible; } }
+/* Kopf und Plan-Fenster: 44 px hohe Knöpfe und Auswahlfelder */
+#reg .rhead select, #reg .rhead input, #reg .rtabs button { min-height: 44px; }
+#reg .rtabs button { border-radius: 22px; min-width: 44px; }
+#reg .rkwrow .iconbtn, #reg .rrow1 .iconbtn, #reg .iconbtn.rfile { height: 44px; }
+#rLp .rlph .iconbtn, #rKp .rlph .iconbtn { height: 44px; min-width: 44px; }
+#reg .rtabs { margin-top: 6px; }
+#reg .modesw { margin-bottom: 6px; }
+/* v258: alle Bildschirmgrößen */
+#reg .rhead, #reg .rmain, #rLp .rlph, #rKp .rlph { padding-left: max(12px, var(--sl)); padding-right: max(12px, var(--sr)); }
+#reg .rallzu { right: max(12px, var(--sr)); }
+@media (max-width: 345px) { #reg .rgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #reg .rgrid .rrow input:not([type=checkbox]) { width: 62px; } }
+/* Breit (Tablet quer, Notebook, PC): Baustelle, Kettenwerk und T/Mast/Filter in einer Zeile, Reihenfolge wie bisher */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+  #reg .rcoll { display: flex; gap: 8px; align-items: center; }
+  #reg .rcoll > * { min-width: 0; margin: 0; }
+  #reg .rrow1 { flex: 3 1 0; } #reg .rkwrow { flex: 5 1 0; } #reg .rbar2 { flex: 4 1 0; }
+  #reg .rkwrow select.rkwsel { margin-top: 0; }
+  #reg .rbar2 #rQ { width: 60px; }
+  #reg .rcoll, #reg .rtabs { max-width: 1100px; margin-left: auto; margin-right: auto; }
+}
+/* Handy quer: Regulieren/Fertigmeldung/Einstellungen rechts neben den Bereichs-Umschalter */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+  #reg .rhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 2px; }
+  #reg .rhead > * { grid-column: 1 / 3; width: 100%; }
+  #reg .rhead > .modesw { grid-column: 1; grid-row: 1; margin: 0 0 6px; }
+  #reg .rhead > .rtabs { grid-column: 2; grid-row: 1; margin: 0 0 6px; }
+  #reg .rcoll { max-width: none; } #reg .rbar2 { flex: 0 0 292px; } #reg .rbar2 #rFlt { width: 84px; flex: none; } #reg .rbar2 #rQ { min-width: 90px; }
+  #reg .rgrip { height: 16px; margin: 0; } #reg .rgrip::before { top: 6px; } #reg .rgrip::after { inset: 0 0 -20px; }
+}
+/* v261: Einstellungen: Felder und Knöpfe einer Zeile gleich hoch, auf einer Linie */
+#reg #r-cfg input:not([type=checkbox]):not([type=file]), #reg #rDev input:not([type=file]):not([type=date]) { min-height: 44px; }
+#reg #r-cfg .rrow > .secbtn, #reg #r-cfg .rbar > .secbtn { padding-top: 0; padding-bottom: 0; min-height: 44px; }
+/* v261: Hinweise in ganzen Sätzen eine Stufe größer als Marken und Spaltenköpfe; Ziffern gleich breit */
+#reg p.rhint { font-size: 13px; line-height: 1.45; max-width: 75ch; text-wrap: pretty; }
+#reg { font-variant-numeric: tabular-nums; }
+@media (max-width: 430px) { #reg table.rbet .rfat { font-size: 11px; margin-right: 1px; } }
+/* v262: Lageplan je Mast = Streifen des gewählten Kettenwerks, seitlich schiebbar */
+#reg .rvstr { position: relative; aspect-ratio: 817 / 775; max-height: min(603px, 70vh); width: 100%; margin: 0 auto 4px; }
+#reg .rvstr, #rLpK { overflow: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; background: #fff; cursor: grab; }
+#reg .rvstr { border-radius: 6px; }
+#rLpK { flex: 1; min-width: 0; display: flex; }
+#rLpK[hidden], #rLpI[hidden] { display: none; }
+.rstri { position: relative; flex: none; margin: auto; }
+#reg .rvimg .rstri img, #rLp .rstri img { display: block; width: 100%; height: 100%; max-width: none; margin: 0; border-radius: 0; cursor: inherit; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.rstrm { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.rstrm.on::before { content: ""; position: absolute; inset: calc(22px - var(--r, 14px)); border-radius: 50%; box-shadow: 0 0 0 3px #c800c8; }   /* voller Ring = dieser Mast, gestrichelt = übrige Maste des KW */
+:root[data-theme="dark"] #reg .rvstr, :root[data-theme="dark"] #rLpK { background: #000; }
+/* v264: Zoomen in den KW-Lageplänen, Knöpfe unten rechts über dem Bild */
+.rzoom { position: relative; flex: none; height: 0; z-index: 2; }
+.rzoom[hidden] { display: none; }
+.rzoom button { position: absolute; right: max(12px, var(--sr)); bottom: 20px; width: 52px; height: 52px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; touch-action: manipulation; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.rzoom button:first-child { bottom: 82px; }
+#rKp .rlpw { cursor: grab; }
+/* v266: Lageplan/Querprofil quer am Handy und Tablet: Helligkeitsregler weg (Nutzer 2026-12-23), eingestellte Helligkeit gilt weiter. Am PC bleibt er */
+@media (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (hover: none) and (pointer: coarse) { #rLp .hellr, #rKp .hellr { display: none !important; } }
