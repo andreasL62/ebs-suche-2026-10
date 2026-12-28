@@ -41,6 +41,10 @@ body.regopen { overflow: hidden; }
 #reg .rcard h3 { margin: 0 0 6px; font-size: 15px; }
 #reg .rcard > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 #reg .rcard > summary::-webkit-details-marker { display: none; }
+#reg .rcfg > summary { min-height: 48px; box-sizing: border-box; font-size: 15px; }
+#reg .rcfg > summary::after { content: '▾'; margin-left: auto; color: var(--muted); }
+#reg .rcfg[open] > summary::after { content: '▴'; }
+#reg .rcfg > .rpad { padding-top: 0; }
 #reg .rmid { font-weight: 700; min-width: 76px; }
 #reg .rtag { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
 #reg .rtag.ok { background: #d8f0de; color: #1a6b33; border-color: transparent; }
@@ -105,8 +109,6 @@ body.regopen { overflow: hidden; }
 #reg table.rart tr.rardone td { background: color-mix(in srgb, #1a7f37 14%, transparent); }
 #reg table.rbet td { font-size: 14px; line-height: 1.25; }
 #reg table.rbet .rgfw { display: block; font-size: 12px; color: var(--muted); }
-#reg a.iconbtn.rfile { text-decoration: none; color: var(--text); }
-#reg a.iconbtn[hidden] { display: none; }
 #reg button.rlpb { font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 #rLp { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; }
 #rLp[hidden] { display: none; }
@@ -192,10 +194,12 @@ body.regopen { overflow: hidden; }
 #reg .rdone:empty { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #reg .rdone { color: #86efac; } }
 :root[data-theme="dark"] #reg .rdone { color: #86efac; }
-/* „Mein Gerät“ (Prüfer/Trupp, Import, Ordner) oben unter ⚙ */
+/* „Mein Gerät“ (Prüfer/Trupp, Baustelle einrichten) oben unter ⚙ */
 #reg .rmain > .rdev { max-width: 1100px; margin: 0 auto 8px; }
 #reg .rdev[hidden] { display: none; }
 #reg .rdev .rbar { margin-top: 0; }
+#reg .rimpb { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+#reg .rimpb[hidden] { display: none; }
 /* Ausrichtung: Tabelle passt immer in die Breite, Seite lässt sich nicht seitlich verschieben */
 #reg #r-ar { overflow-x: clip; touch-action: pan-y; }
 #reg .rmain { overscroll-behavior-x: none; }

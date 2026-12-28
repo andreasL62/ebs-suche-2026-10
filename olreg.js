@@ -159,14 +159,14 @@ function shell() {
     <div class="rcard rpad rdev" id="rDev" hidden><h3>Mein Gerät</h3><div id="rSub" hidden></div><input id="rDate" type="date" hidden>
       <div class="rbar">
         <label>Prüfer / Trupp<span class="rnmw"><input id="rName"><button type="button" class="iconbtn" id="rNameCh" hidden>ändern</button></span></label>
-        <label class="iconbtn rfile" title="Baustelle importieren (.olreg)">Import<input type="file" id="rImp" hidden></label>
-        <a id="rFolder" class="iconbtn rfile" target="_blank" rel="noopener" title="OneDrive-Ordner mit den Baustellen-Dateien öffnen" hidden>Ordner</a>
-      </div></div>
+      </div>
+      <div class="rimpb" id="rImpB" hidden><h3>Baustelle einrichten</h3>
+        <p class="rhint">Baustellen-Datei (<b>*.olreg</b>) auf diesem Gerät auswählen. Mit Online-Abgleich ist das nicht nötig, dann kommen die Baustellen von selbst.</p>
+        <p class="rrow"><label class="secbtn rfile">Baustelle importieren (.olreg)<input type="file" id="rImp" hidden></label></p></div></div>
     <section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
   q('#rClose').onclick = close; window.ebsTagNacht?.();   // Tag/Nacht-Knopf gleich mit dem richtigen Zeichen
   try { localStorage.removeItem('ebs2.kopfunten'); } catch { }   // Schalter aus v255 entfällt, Kopf bleibt oben
-  const fldUp = () => { const lk = window.EBS_LINK?.() || '', fo = q('#rFolder'); fo.hidden = !lk; if (lk) fo.href = lk; };   // OneDrive-Ordner-Knopf nur mit hinterlegtem Link
-  fldUp();
+  devUp();
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   q('#rBs').onchange = e => e.target.value === '' ? null : loadBs(e.target.value);
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); allZu(); };
@@ -175,14 +175,17 @@ function shell() {
   q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
   q('#rFlt').onchange = renderStp;
 /* Griff-Strich unter den Reitern: Baustelle, Kettenwerk, Temperatur/Suche ein-/ausklappen (nur per Antippen, nicht beim Scrollen) */
-  q('#rGrip').onclick = () => { const on = !REG.classList.contains('rhid'); if (on) document.activeElement?.blur?.(); else fldUp(); REG.classList.toggle('rhid', on); };
+  q('#rGrip').onclick = () => { const on = !REG.classList.contains('rhid'); if (on) document.activeElement?.blur?.(); else devUp(); REG.classList.toggle('rhid', on); };
 }
+/* „Baustelle einrichten“ unter „Mein Gerät“: Import nur ohne Online-Abgleich (sonst kommen die Baustellen von selbst, olDist). Der OneDrive-Ordner steht unter EBS-Suche → Daten. */
+function devUp() { const im = q('#rImpB'); if (im) im.hidden = !!syCfg(); }
 const tab = () => q('#rTabs button.on').dataset.t;
-function render() { window.D3?.sperre(); q('#rDev').hidden = !!B && tab() !== 'cfg';   // Name, Import, Ordner unter ⚙ (ohne Baustelle immer sichtbar, für den Import)
+function render() { window.D3?.sperre(); devUp(); q('#rDev').hidden = !!B && tab() !== 'cfg';   // Name, Import unter ⚙ (ohne Baustelle immer sichtbar)
   if (!B) return renderEmpty(); ['stp', 'kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = t !== tab());
   ({ stp: renderStp, kw: renderKw, ar: renderAr, be: renderBe, aus: renderAus, cfg: renderCfg })[tab()](); }
+const neuHint = () => syCfg() ? 'Eine neue Datei vom PC kommt über den Online-Abgleich von selbst.' : 'Neue .olreg vom PC importieren.';
 function renderEmpty() { ['kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = true); q('#r-stp').hidden = false;
-  q('#rSub').textContent = ''; q('#r-stp').innerHTML = `<div class="rnote">Noch keine Baustelle auf diesem Gerät. Die Baustellen-Datei (<b>*.olreg</b>) wird am PC erzeugt und hier über <b>Import</b> geladen.</div>
+  q('#rSub').textContent = ''; q('#r-stp').innerHTML = `<div class="rnote">Noch keine Baustelle auf diesem Gerät. ${syCfg() ? 'Die Baustellen kommen über den Online-Abgleich von selbst, sobald das Gerät Netz hat.' : 'Die Baustellen-Datei (<b>*.olreg</b>) wird am PC erzeugt und oben unter <b>Baustelle einrichten</b> importiert.'}</div>
     ${syCfg() ? '' : '<div class="rcard rpad"><p class="rhint">Neu hier? Dein Admin zeigt dir Code 2 und 3, danach kommen die Baustellen von selbst.</p><p class="rrow"><button type="button" class="primarybtn" data-scan>Code 2 und 3 einlesen</button></p></div>'}`; }
 function head() {
   const sel = q('#rBs'); sel.innerHTML = list.map(b => `<option value="${h(b.id)}">${h(b.name)}</option>`).join('') + (list.length ? '' : '<option value="">– keine Baustelle –</option>');
@@ -208,7 +211,7 @@ const AR_HEAD = '<thead><tr><th>Mast</th><th></th><th>vorne</th><th>hinten</th><
 const arHint = () => `Eckstiel-Abstand zur Lotrechten in mm/m (Waage 1,0 m), Blick vom Gleis zum Mast. FM = Flachmast, WM = Winkelmast.<br>Prüfen: ${ebsTag('02.03.13', 'Ebs 02.03.13 Bl. 1')} ${ebsTag('02.03.14', 'Ebs 02.03.14 Bl. 1')}`;
 function renderAr() {
   const A = B.ausrichtung, qq = (q('#rQ').value || '').toLowerCase(), ks = kwSel();
-  if (!A) { q('#r-ar').innerHTML = '<div class="rnote">Diese Baustellen-Datei enthält noch keine Ausrichtwerte. Neue .olreg vom PC importieren.</div>'; return; }
+  if (!A) { q('#r-ar').innerHTML = `<div class="rnote">Diese Baustellen-Datei enthält noch keine Ausrichtwerte. ${neuHint()}</div>`; return; }
   let o = '';
   B.maste.forEach(m => { const a = A[m.id]; if (!a) return;
     if (qq && !(m.id + ' ' + (m.bem || '')).toLowerCase().includes(qq)) return;
@@ -758,7 +761,7 @@ function beRow(m) { const A = B.bestueckung, two = (a, b) => [a, b].filter(v => 
 const mbCard = () => `<div class="rcard rmb" id="rMb"${MB.open ? '' : ' hidden'}><div class="rmbh"><button type="button" class="rmbback" data-mbback="1">← Zurück zur Karte</button><b>Mastbreite · Klaue</b></div><div class="rpad" id="rMbB">${B?.bestueckung ? mbBody() : ''}</div></div>`;
 function renderBe() {
   const A = B.bestueckung, qq = (q('#rQ').value || '').toLowerCase(), ks = kwSel();
-  if (!A) { q('#r-be').innerHTML = '<div class="rnote">Diese Baustellen-Datei enthält noch keine Montagehöhen. Neue .olreg vom PC importieren.</div>'; return; }
+  if (!A) { q('#r-be').innerHTML = `<div class="rnote">Diese Baustellen-Datei enthält noch keine Montagehöhen. ${neuHint()}</div>`; return; }
   const two = (a, b) => [a, b].filter(v => v != null).map(mtF).join('<br>');
   let o = '';
   B.maste.forEach(m => { if (!A[m.id] || !mastVis(m, qq, ks)) return; o += beRow(m); });
@@ -954,7 +957,7 @@ function renderAus() {
   q('#rOnlyNok').onchange = e => qa('#rAt tr[data-st]').forEach(t => t.hidden = e.target.checked && t.dataset.st !== 'nok');
   q('#rXlsx').onclick = exportXlsx;
   q('#rBak').onclick = shareStand;
-  const go = q('#rSyGo'); if (go) go.onclick = () => { q('#rTabs button[data-t="cfg"]').click(); q('#rSyC')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const go = q('#rSyGo'); if (go) go.onclick = () => { q('#rTabs button[data-t="cfg"]').click(); cfgAuf('sync')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   qa('[data-mg]').forEach(b => { b.onclick = () => mergeName(b.dataset.mg); });
   syShow();
   q('#rBakIn').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) readStand(fs); };
@@ -1155,18 +1158,23 @@ async function readStand(fs) { let n = 0, f0 = 0; const von = [];
 /* App-Version = Name des Service-Worker-Caches (sw.js: CACHE = 'ebs2-vNN'). Zwei Caches = neue Version geladen, aber noch nicht neu gestartet. */
 async function appVer() { try { const v = (await caches.keys()).map(k => +(k.match(/^ebs2-v(\d+)$/) || [])[1]).filter(n => n).sort((a, b) => a - b);
   return v.length ? `App-Version v${v[0]}${v.length > 1 ? ` · v${v[v.length - 1]} ist geladen – App neu starten` : ''}` : 'App-Version: unbekannt (ohne Offline-Speicher)'; } catch { return ''; } }
+/* Einstellungen: Abschnitte eingeklappt, Antippen klappt auf (Nutzer 2026-12-28); CFGO merkt sich offene, bis die App neu startet */
+const CFGO = new Set();
+const cfgBox = (k, t, inh, tag = '') => `<details class="rcard rcfg" data-cb="${k}"${CFGO.has(k) ? ' open' : ''}><summary><b>${t}</b>${tag}</summary><div class="rpad">${inh}</div></details>`;
+function cfgAuf(k) { CFGO.add(k); const d = q(`#r-cfg details[data-cb="${k}"]`); if (d) d.open = true; return d; }
 function renderCfg() { const c = cfg(), i = (k, l, u) => `<label class="rf">${l}<span class="rrow"><input type="number" data-cfg="${k}" value="${c[k]}"> ${u}</span></label>`;
-  q('#r-cfg').innerHTML = `<div class="rcard rpad"><h3>Regelwerte</h3><div class="rgrid">${i('fh', 'Regel-FH', 'mm')}${i('sh', 'Regel-SH', 'mm')}${i('sl', 'Regel-b-Maß ±', 'mm')}</div>
-    <p class="rhint">b-Maß von Gleismitte (0): Pfeil zum Mast = −, Pfeil vom Mast weg = +. Pfeil ohne Zahl = Regelmaß. Werte hier in mm, in der Erfassung FH/SH in m, b-Maß in cm.</p></div>
-    <div class="rcard rpad"><h3>Toleranzen</h3><div class="rgrid">${i('tolFH', 'FH ±', 'mm')}${i('tolSL', 'b-Maß ±', 'mm')}${i('tolSH', 'SH ±', 'mm')}${i('tolAus', 'Auslegerstellung ±', 'mm')}${i('tolRS', 'Radspanner-Gewicht ±', 'mm')}</div>
-    <p class="rhint">Auslegerstellung ±50 mm nach ${ebsTag('02.05.33', 'Ebs 02.05.33')}. Übrige Toleranzen mit den Abnahmewerten abgleichen.</p></div>
-    <div class="rcard rpad"><h3>Temperaturdehnung</h3><div class="rgrid">${i('alpha', 'α (×10⁻⁶ /K)', '')}${i('tm', 'Mittelstellung bei', '°C')}${i('rsMitte', 'Radspanner a bei Tm', 'mm')}${i('rsUe', 'Radspanner Übersetzung 1:', '')}</div></div>
-    <div class="rcard rpad" id="rSyC"></div>
-    <div class="rcard rpad">${admCard()}</div>
-    <div class="rcard rpad"><h3>Baustelle</h3><p class="rhint">${h(B.meta.name)} · erstellt ${h(B.meta.erstellt || '')}<br>Quellen: ${(B.meta.quellen || []).map(h).join(' · ')}</p>
+  q('#r-cfg').innerHTML = `${cfgBox('regel', 'Regelwerte', `<div class="rgrid">${i('fh', 'Regel-FH', 'mm')}${i('sh', 'Regel-SH', 'mm')}${i('sl', 'Regel-b-Maß ±', 'mm')}</div>
+    <p class="rhint">b-Maß von Gleismitte (0): Pfeil zum Mast = −, Pfeil vom Mast weg = +. Pfeil ohne Zahl = Regelmaß. Werte hier in mm, in der Erfassung FH/SH in m, b-Maß in cm.</p>`)}
+    ${cfgBox('tol', 'Toleranzen', `<div class="rgrid">${i('tolFH', 'FH ±', 'mm')}${i('tolSL', 'b-Maß ±', 'mm')}${i('tolSH', 'SH ±', 'mm')}${i('tolAus', 'Auslegerstellung ±', 'mm')}${i('tolRS', 'Radspanner-Gewicht ±', 'mm')}</div>
+    <p class="rhint">Auslegerstellung ±50 mm nach ${ebsTag('02.05.33', 'Ebs 02.05.33')}. Übrige Toleranzen mit den Abnahmewerten abgleichen.</p>`)}
+    ${cfgBox('temp', 'Temperaturdehnung', `<div class="rgrid">${i('alpha', 'α (×10⁻⁶ /K)', '')}${i('tm', 'Mittelstellung bei', '°C')}${i('rsMitte', 'Radspanner a bei Tm', 'mm')}${i('rsUe', 'Radspanner Übersetzung 1:', '')}</div>`)}
+    ${cfgBox('sync', 'Online-Abgleich', '<div id="rSyC"></div>', '<span class="rtag" id="rSyT"></span>')}
+    ${cfgBox('adm', 'Admin', admCard().replace('<h3>Admin</h3>', ''))}
+    ${cfgBox('bs', 'Baustelle', `<p class="rhint">${h(B.meta.name)} · erstellt ${h(B.meta.erstellt || '')}<br>Quellen: ${(B.meta.quellen || []).map(h).join(' · ')}</p>
     <div id="rKorr"></div>
-    <p class="rrow"><button type="button" class="secbtn" id="rRst">Toleranzen auf Standard</button><button type="button" class="secbtn danger" id="rClr">Messwerte dieser Baustelle löschen</button><button type="button" class="secbtn danger" id="rDel">Baustelle vom Gerät entfernen</button></p></div>
+    <p class="rrow"><button type="button" class="secbtn" id="rRst">Toleranzen auf Standard</button><button type="button" class="secbtn danger" id="rClr">Messwerte dieser Baustelle löschen</button><button type="button" class="secbtn danger" id="rDel">Baustelle vom Gerät entfernen</button></p>`, korrekturen().length ? `<span class="rtag open">${korrekturen().length} Soll-Korrekturen</span>` : '')}
     <p class="rhint rpad" id="rVer"></p>`;
+  qa('#r-cfg details[data-cb]').forEach(d => d.addEventListener('toggle', () => { CFGO[d.open ? 'add' : 'delete'](d.dataset.cb); }));
   renderKorr(); renderSync(); renderOn(); appVer().then(t => { const e = q('#rVer'); if (e) e.textContent = t; });
   q('#rRst').onclick = () => { S.cfg = { ...DEF, ...(B.cfg || {}) }; save(); renderCfg(); };
   q('#rClr').onclick = () => { if (confirm('Alle Messwerte dieser Baustelle auf diesem Gerät löschen? Vorher „Sicherung speichern“!')) { S.m = {}; S.kw = {}; S.km = {}; save(); render(); } };
@@ -1494,8 +1502,9 @@ function syShow() { const d = q('#rSyD'); if (!d) return; const c = syCfg(), n =
   const s = q('#rSyS'); if (s) s.textContent =(c ? (syState || 'aus') : 'aus') + (n ? ` · ${n} Einträge warten` : '') + (syLast && syState === 'ok' ? ' · ' + dtT(syLast) : ''); }
 function syCode() { const a = crypto.getRandomValues(new Uint8Array(24)), z = 'abcdefghijkmnpqrstuvwxyz23456789'; return [...a].map(b => z[b & 31]).join('') + z[a[0] >> 5]; }
 function syParse(t) { const m = String(t || '').match(/olsync=([A-Za-z0-9+/=_-]+)/); if (!m) return null; try { const o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); return o.url && o.code ? o : null; } catch { return null; } }
-function renderSync() { const el = q('#rSyC'); if (!el) return; const c = syCfg() || JSON.parse(localStorage.getItem(SYK + '.e') || '{}');
-  el.innerHTML = `<h3>Online-Abgleich</h3><p class="rhint">Status: <b id="rSyS"></b></p>
+function renderSync() { devUp(); const el = q('#rSyC'); if (!el) return; const c = syCfg() || JSON.parse(localStorage.getItem(SYK + '.e') || '{}');
+  const tg = q('#rSyT'); if (tg) { tg.textContent = syCfg() ? 'eingerichtet' : 'nicht eingerichtet'; tg.className = 'rtag ' + (syCfg() ? 'ok' : 'open'); }
+  el.innerHTML = `<p class="rhint">Status: <b id="rSyS"></b></p>
     <p class="rrow"><button type="button" class="${syCfg() ? 'secbtn' : 'primarybtn'}" data-scan>Code 2 und 3 einlesen</button></p>
     <label class="rf">Zugang einfügen (vom Kollegen erhalten)<span class="rrow"><input id="rSyP" placeholder="Text oder Link mit olsync=… / od=… einfügen"><button type="button" class="secbtn" id="rSyPb">Übernehmen</button></span></label>
     <label class="rf">Datenbank-Adresse<input id="rSyU" value="${h(c.url || '')}" placeholder="https://….europe-west1.firebasedatabase.app" autocomplete="off"></label>
@@ -1594,7 +1603,7 @@ document.getElementById('regBtn').onclick = open;
 document.getElementById('eSearch').onclick = () => document.getElementById('q').focus();
 /* Zugang per Kamera eingelesen (scan.js): gleich verbinden wie nach „Verbinden“ unter ⚙, Baustellen und Suchdaten holen */
 function zugangNeu() {
-  if (REG.firstChild) { const fo = q('#rFolder'), lk = window.EBS_LINK?.() || ''; if (fo) { fo.hidden = !lk; if (lk) fo.href = lk; } if (!B) renderEmpty(); }
+  if (REG.firstChild) { devUp(); if (!B) renderEmpty(); }
   if (!syCfg()) return;
   if (B && S) { if (!S.g.Name) askFirstName(); Object.keys(S.st || {}).forEach(p => { (S.q ||= {})[p] = 1; }); save(); syConnect(); syPush(); renderSync(); }
   olDist(true); onPing(); window.EBS_DIST_CHECK?.(true);
