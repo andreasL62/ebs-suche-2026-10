@@ -201,8 +201,8 @@ async function start(w, halter, ende) { stop(); const X = seite(w); if (!X) retu
   const st = f.stil = w.document.createElement('style'); st.textContent = '#view>:not(canvas){visibility:hidden!important}aside{display:none!important}#app{height:100vh!important;grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}#view{height:100%!important}'; w.document.head.appendChild(st); w.dispatchEvent(new w.Event('resize'));
   f.mass = w.document.getElementById('e_mass'); if (f.mass?.checked) f.mass.click(); else f.mass = null;   // Parallelfeld: Maßpunkte sitzen auf den Klemmen
   try { await new Promise(r => setTimeout(r, 60)); if (F !== f) return false;
-    // Überleitstelle: das Messfahrzeug hält an einer freien Stelle, öffnet die Dachluke und liefert den Startweg
-    if (X.A.startplatz) { const o = X.A.flug().hoch; text('Messfahrzeug öffnet die Dachluke …', ''); f.platz = await X.A.startplatz(o, () => F !== f); if (F !== f) { X.A.platzZu?.(); return false; } if (f.platz) { ctl.enableDamping = false; cam.position.copy(f.platz.auge); ctl.target.copy(f.platz.blick); cam.fov = cam.aspect < 1 ? 62 : 46; cam.updateProjectionMatrix(); ctl.update(); X.A.mal?.(); await new Promise(r => setTimeout(r, 1900)); if (F !== f) return false; } }
+    // Überleitstelle und Parallelfeld: das Messfahrzeug hält an einer freien Stelle, öffnet die Dachluke und liefert den Startweg
+    if (X.A.startplatz) { const o = X.A.hoch ? X.A.hoch() : X.A.flug().hoch; text('Messfahrzeug öffnet die Dachluke …', ''); f.platz = await X.A.startplatz(o, () => F !== f); if (F !== f) { X.A.platzZu?.(); return false; } if (f.platz) { ctl.enableDamping = false; cam.position.copy(f.platz.auge); ctl.target.copy(f.platz.blick); cam.fov = cam.aspect < 1 ? 62 : 46; cam.updateProjectionMatrix(); ctl.update(); X.A.mal?.(); await new Promise(r => setTimeout(r, 1900)); if (F !== f) return false; } }
     const gross = X.A.flug, L0 = gross ? [] : netze(X), { H, boden, alles, F: An } = halte(X, L0, w), G = gross ? await anlage(X, An, i => text('Drohne wird startklar gemacht …', `Umgebung ${i + 1} / ${An.bereiche.length}`)) : await raster(X, L0, boden), L = gross ? G.L : L0; if (F !== f) return false;
     const mitte = gross ? null : alles.getCenter(new V()), mm = gross || w.__pf || boden == null ? mitte : new V(0, 0, 0), S = [];
     const ue = gross ? { n: 'Überblick', e: '', l: [], ...An.ueber } : standort(X, G, L, { n: 'Überblick', e: '', l: [], b: alles, ueber: 1 }, mm); if (ue) S.push(ue);
@@ -214,7 +214,7 @@ async function start(w, halter, ende) { stop(); const X = seite(w); if (!X) retu
   } catch (e) { console.warn('Drohne', e); if (F === f) { text('Hier kann die Drohne nicht fliegen.', ''); } return false; } }
 
 function lauf(f, L, G, S, $, text) { const { X, w } = f, { cam, ctl } = X, V = X.V, ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches, { d, prop } = bau(X, L); X.s.add(d); f.d = d;
-  f.such = X.A.MF?.Z.nacht ? X.A.MF.suchlicht() : null;   // Überleitstelle bei Nacht: Suchscheinwerfer auf das gezeigte Teil
+  f.such = X.A.MF?.Z.nacht ? X.A.MF.suchlicht() : null;   // bei Nacht: Suchscheinwerfer auf das gezeigte Teil
   f.lande = f.platz ? X.A.MF?.landelicht() : null;   // Lampen um die Dachluke, an beim Anflug auf den Zug
   ctl.enableDamping = false; ctl.minDistance = 0; ctl.maxDistance = Infinity; ctl.update(); cam.near = Math.min(cam.near, 20);
   const wink = v => [Math.atan2(v.y, v.x), Math.asin(grenz(v.z / v.length(), -1, 1))], um = (a, b, t) => a + (((b - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * t;

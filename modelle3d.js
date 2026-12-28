@@ -55,6 +55,7 @@ const MODELLE = [
   ['Ausleger-Bauarten', 'Versetzte Isolation, umgelenkt', '30.02.01', FA('U120', VER('0.4', '1.8', 'vu'))],
   ['Ausleger-Bauarten', 'Niedrige Systemhöhe SH 0,70 mit Beiseil', '30.04.01', FA('U120', VER('-0.4', '0.7', 'na'))],
   ['Parallelfeld', 'Dreifeldrig, Mittelfeld r > 4000, Re 200 mit Y-Seil, Hänger a bis u', '30.00.21 · 07.42.39 · 07.42.54', 'parallelfeld.html'],
+  ['Parallelfeld', 'OLA-Messfahrzeug: fährt durch das Parallelfeld, zeigt laufend das b-Maß', '30.00.21', 'parallelfeld.html?messfahrt'],
   ['Überleitstelle', 'Zwei Gleise, zwei Verbindungen, Re 200, mit Streckentrennern und elektrischen Verbindern', '07.41.01 · 07.41.10-3 · 08.12.01 · 55.21.21', 'ueberleitstelle.html'],
   ['Überleitstelle', 'OLA-Messfahrzeug: fährt über alle Gleise und Verbindungen, zeigt laufend das b-Maß', '07.41.01', 'ueberleitstelle.html?messfahrt'],
   ['Streckentrenner', 'Isolator kurz (Regel)', '08.12.01', 'streckentrenner.html?v=01&iso=kurz'],
@@ -100,7 +101,7 @@ const MODELLE = [
   ['Fahrdrähte', 'AC-100, Cu Sn 0,1, eine Kennrille', '20.01.03 Nr. 8', 'fahrdraehte.html?nr=8'],
   ['Fahrdrähte', 'AC-120, Cu Sn 0,1, eine Kennrille', '20.01.03 Nr. 9', 'fahrdraehte.html?nr=9'],
 ];
-const SEITEN = { 'klauen.html': 3.6, 'flachmast.html': 3.5, 'parallelfeld.html': 4, 'ueberleitstelle.html': 5.1, 'streckentrenner.html': 1.6, 'verbinder.html': 1.8, 'seile.html': 0.3, 'fahrdraehte.html': 0.3 };   // MB auf dem Gerät (verschlüsselt und gepackt)
+const SEITEN = { 'klauen.html': 3.6, 'flachmast.html': 3.5, 'parallelfeld.html': 4.3, 'ueberleitstelle.html': 5.1, 'streckentrenner.html': 1.6, 'verbinder.html': 1.8, 'seile.html': 0.3, 'fahrdraehte.html': 0.3 };   // MB auf dem Gerät (verschlüsselt und gepackt)
 // Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
 const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'], 'fahrdraehte.html': ['Fahrdrähte', 'Ebs 20.01.03'] };
 
@@ -166,7 +167,7 @@ async function zeig(i) { const [, name, ebs, url, weg] = MODELLE[i], n = ++lauf,
       d.addEventListener('keydown', taste, true); farben(d);
       if (!['parallelfeld.html', 'ueberleitstelle.html'].includes(seite(url))) { const st = d.createElement('style');   // nur ansehen: Bedienfeld der Klauenprüfung weg
         st.textContent = 'aside{display:none!important}#app{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}'; d.head.appendChild(st); const u = d.getElementById('hud'); if (u) u.textContent = 'Ziehen: drehen · 2 Finger: verschieben/zoomen'; w.dispatchEvent(new Event('resize')); }
-      setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); if (n === lauf) drohne(w, v, !!kopf); }, 600);
+      setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); if (n === lauf) drohne(w, v, !!kopf || seite(url) === 'parallelfeld.html'); }, 600);
     } catch { v.innerHTML = '<p class="d3w" role="alert">Das 3D lässt sich hier nicht öffnen.</p>'; } };
   v.appendChild(f); }
 
