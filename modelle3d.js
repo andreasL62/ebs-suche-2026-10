@@ -136,8 +136,14 @@ async function da() { try { const c = await caches.open(LAGER); return new Set((
 // '' = da, sonst der Grund: netz | schl (Schlüssel fehlt/passt nicht) | alt (Browser) | neu (App neu starten)
 const grund = r => r.ok ? '' : ({ 401: 'schl', 501: 'alt', 404: 'neu' })[r.status] || 'netz';
 async function holen(f, neu) { try { const r = await fetch(f); await r.blob(); const g = grund(r);
-  return g === 'schl' && !neu && await schlRetten() ? holen(f, 1) : g; } catch { return 'netz'; } }
+  return g === 'schl' && !neu && (await schlRetten() || await schlGut(f)) ? holen(f, 1) : g === 'schl' && neu && !await pruef() ? 'kaputt' : g; } catch { return 'netz'; } }
+// Schlüssel stimmt (pruef.html geht auf), nur die abgelegte 3D-Datei nicht: Datei wegwerfen und neu holen statt nach dem Schlüssel zu fragen
+// (Nutzer 2026-12-28: Abfrage kam bei Updates mit geänderten 3D-Modellen)
+const pruef = async () => { try { return grund(await fetch('pruef.html')); } catch { return 'netz'; } };
+async function schlGut(f) { if (await pruef()) return false; const c = await caches.open(LAGER);
+  for (const r of await c.keys()) if (new URL(r.url).pathname.endsWith('/' + f)) await c.delete(r); return true; }
 const GRUND = { netz: 'Dieses Modell ist noch nicht auf dem Gerät, und es ist kein Netz da. Einmal mit Netz öffnen, danach geht es auch ohne.',
+  kaputt: 'Das Modell kam unvollständig an. Bitte gleich nochmal versuchen.',
   alt: 'Dieser Browser ist zu alt für die 3D-Modelle. Auf dem iPhone braucht es iOS 16.4 oder neuer.', neu: 'Das Modell wurde nicht gefunden. App schließen, neu öffnen und nochmal versuchen.' };
 
 /* 3D-Schlüssel (Nutzer 2026-12-28: Dateien verschlüsseln): 25 Zeichen, einmal je Gerät. Er steht nur auf dem PC (%USERPROFILE%\.ebs3d-schluessel.txt),
@@ -152,7 +158,7 @@ async function schlRetten() { try { const c = await caches.open(SCHL), r = await
 const schlNorm = s => s.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
 const schlDa = async () => { try { return !!await (await caches.open(SCHL)).match('schluessel'); } catch { return false; } };
 async function schlSetzen(k) { const c = await caches.open(SCHL), alt = await c.match('schluessel'); await c.put('schluessel', new Response(k));
-  let g; try { g = grund(await fetch('pruef.html')); } catch { g = 'netz'; }
+  const g = await pruef();
   if (!g) { kopie(k); await caches.delete(LAGER); return ''; }   // mit einem alten Schlüssel abgelegte Dateien neu holen
   if (alt) await c.put('schluessel', alt); else await c.delete('schluessel'); return g; }
 function schlFrage(v, weiter) { v.innerHTML = `<form class="d3s1"><label for="d3Sch"><b>3D-Schlüssel</b></label>
