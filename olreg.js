@@ -160,9 +160,9 @@ function shell() {
     </div>
     <div class="rsubrow">
     <div class="rsearchbar">
-      <div class="rchips" id="rFlt" role="group" aria-label="Filter"><button type="button" class="on" data-fl="">alle</button><button type="button" data-fl="open">offen</button><button type="button" data-fl="nok">außer Tol.</button><button type="button" data-fl="ok">i.O.</button></div>
+      <div class="rchips" id="rFlt" role="group" aria-label="Filter"><button type="button" class="on" data-fl="">alle</button><button type="button" data-fl="open">offen</button><button type="button" data-fl="ok">fertig</button></div>
     </div>
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="bau"><span class="rlg">Baufortschritt</span><span class="rsm">Bau</span></button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
     </div>
     <button type="button" class="rgrip" id="rGrip" aria-label="Kopfzeilen ein- oder ausklappen" title="Baustelle, Kettenwerk und Temperatur ein-/ausklappen"></button>
   </div>
@@ -794,10 +794,11 @@ function renderBe() {
 /* Grüner Haken in der Mastzeile, wenn alle (im gewählten Kettenwerk sichtbaren) Stützpunkte als „reguliert“ abgehakt sind */
 function doneTxt(m) { const ks = kwSel(), ks2 = m.stp.map((s, i) => m.id + '#' + i).filter(k => !ks || kwOf(k) === ks);
   return ks2.length && ks2.every(k => S.m[k]?.done) ? '✓' : ''; }
-/* Status des Mastes (i.O. / außer Tol. / offen) für die zugeklappte Zeile; upd() hält ihn beim Eintippen aktuell */
-function mastSt(m) { const ks = kwSel(), sts = m.stp.map((s, i) => (!ks || kwOf(m.id + '#' + i) === ks) ? stpStatus(m.id + '#' + i, m, s) : null).filter(Boolean);
-  return sts.includes('nok') ? 'nok' : sts.length && sts.every(x => x === 'ok') ? 'ok' : 'open'; }
-const stTxt = st => st === 'ok' ? '✓ i.O.' : st === 'nok' ? '✗ außer Tol.' : '⚠ offen';
+/* Status des Mastes (fertig / offen) für die zugeklappte Zeile: „fertig“, wenn alle (im gewählten KW sichtbaren)
+   Stützpunkte als „reguliert“ abgehakt sind (Haken „done“, Nutzer 2026-12-29 – kein Ist-Maß/Toleranz mehr) */
+function mastSt(m) { const ks = kwSel(), ks2 = m.stp.map((s, i) => m.id + '#' + i).filter(k => !ks || kwOf(k) === ks);
+  return ks2.length && ks2.every(k => S.m[k]?.done) ? 'ok' : 'open'; }
+const stTxt = st => st === 'ok' ? '✓ fertig' : '⚠ offen';
 function stSum(el, m) { const st = mastSt(m); el.textContent = stTxt(st); el.className = 'rtag ' + st; }
 function renderStp() {
   const fl = q('#rFlt button.on')?.dataset.fl || '', ks = kwSel(); let o = '';
@@ -830,9 +831,8 @@ function allZu() { let b = q('#rAllZu');
   const n = qa('#r-stp details[data-m][open]').filter(d => d.offsetParent !== null).length;
   b.hidden = n < 2; b.textContent = `▲ Alle ${n} schließen`; }
 
-function fld(f, lab, r, sol, sf, tol, bv) { const kor = num(r[sf]) != null && num(r[sf]) !== bv, u = U[f], im = u.sg ? '' : ' inputmode="decimal"', w = 'rv' + (u.sg ? ' rvs' : '');
-  return `<label class="rf">${lab}<span class="rrow"><span class="rpre">Ist</span><input type="text"${im} data-f="${f}" aria-label="${lab} Ist" value="${h(fmtU(f, num(r[f])))}" class="${w}"><label class="rok"><input type="checkbox" aria-label="${lab} i.O." data-f="ok_${f}" ${r['ok_' + f] ? 'checked' : ''}>i.O.</label></span>
-  <span class="rrow rhint"><span class="rpre">Soll</span><input type="text"${im} data-f="${sf}" aria-label="${lab} Soll" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"> ±${fmtU(f, tol).replace(/^[+-]/, '')} ${u.u}</span>${kor ? `<span class="rhint rkortxt">korrigiert – Stammdaten ${fmtU(f, bv, { unit: 1 })}</span>` : ''}<span class="rd" data-d="${f}"></span></label>`; }
+function fld(f, lab, r, sol, sf, bv) { const kor = num(r[sf]) != null && num(r[sf]) !== bv, u = U[f], im = u.sg ? '' : ' inputmode="decimal"', w = 'rv' + (u.sg ? ' rvs' : '');
+  return `<label class="rf">${lab}<span class="rrow"><input type="text"${im} data-f="${sf}" aria-label="${lab}" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"></span>${kor ? `<span class="rhint rkortxt">geändert – lt. Plan ${fmtU(f, bv, { unit: 1 })}</span>` : ''}</label>`; }
 function stpHtml(m) { const id = m.id, c = cfg(); let x = `<details class="rstammbox"><summary>Stammdaten <small>(km, Profil, Mastlänge …)</small></summary><div class="rstamm">
     <div><b>km</b><input data-km="${id}" aria-label="km" value="${h(S.km[id] ?? (m.km ?? B.kmExtern?.[id] ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)} ${fm3dBtn(m)}</div>
     <div><b>Mastlänge</b>${f2(m.ml)} m</div><div><b>SO über FOK (e)</b>${m.e.map(v => f2(v)).join(' / ')} m</div><div><b>MVK</b>${m.mvk.map(v => f2(v)).join(' / ')} m</div>${m.ankb ? `<div><b>Ankerbolzen</b>${m.ankb.n ? m.ankb.n + ' × ' : ''}Ø ${m.ankb.d} mm${m.ankb.l ? ', ' + f2(m.ankb.l) + ' m lang' : ''}</div>` : ''}</div></details>
@@ -845,11 +845,11 @@ function stpHtml(m) { const id = m.id, c = cfg(); let x = `<details class="rstam
       ${s.sl ? `<div class="rhint">b-Maß lt. Lageplan: <b>${slTxt(s.sl[0])}</b>${s.sl[3] ? ' ' + h(s.sl[3]) : ''}</div>` : '<div class="rhint">b-Maß: Vorbelegung aus Bauart</div>'}${glTxt(m, s)}
       <div class="rgrid">
         <div class="rf">Kettenwerk<b>${k ? 'KW ' + k.nr + ' – ' + h(k.name) : '–'}</b><span class="rhint">lt. KW-Tabelle + Lageplan${(B.kwPruefen || []).includes(id) ? ' – ⚠ prüfen' : ''}</span></div>
-        ${fld('fh', 'FH [m]', r, so.fh, 'sFH', c.tolFH, bs.fh)}
-        ${fld('sl', 'b-Maß [cm]', r, so.sl, 'sSL', c.tolSL, bs.sl)}
-        ${fld('sh', 'SH [m]', r, so.sh, 'sSH', c.tolSH, bs.sh)}
+        ${fld('fh', 'FH [m]', r, so.fh, 'sFH', bs.fh)}
+        ${fld('sl', 'b-Maß [cm]', r, so.sl, 'sSL', bs.sl)}
+        ${fld('sh', 'SH [m]', r, so.sh, 'sSH', bs.sh)}
         <label class="rf">L zum Festpunkt [m]<span class="rrow"><span class="rpre"></span><input type="number" class="rv rvs" data-f="L" value="${h(r.L ?? '')}" placeholder="${L != null ? Math.round(L) : 'm'}"></span><span class="rhint">${num(r.L) == null && L != null ? 'auto aus km: ' + Math.round(L) + ' m' : ''}</span></label>
-        <label class="rf">Auslegerstellung [cm]<span class="rrow rhint"><span class="rpre">Soll</span><input type="text" class="rv" readonly tabindex="-1" data-asv value="${asVal(auslSoll(L), key)}"> <span data-as>${asRest(auslSoll(L), key)}</span></span><span class="rrow"><span class="rpre"></span><label class="rok"><input type="checkbox" data-f="ok_aus" ${r.ok_aus ? 'checked' : ''}>eingestellt</label></span></label>
+        <label class="rf">Auslegerstellung [cm]<span class="rrow rhint"><span class="rpre">Soll</span><input type="text" class="rv" readonly tabindex="-1" data-asv value="${asVal(auslSoll(L), key)}"> <span data-as>${asRest(auslSoll(L), key)}</span></span></label>
         <label class="rf">Erledigt<span class="rrow"><label class="rok"><input type="checkbox" data-f="done" ${r.done ? 'checked' : ''}>reguliert</label></span></label>
       </div><label class="rf">Bemerkung / Maßnahme<textarea rows="2" data-f="note">${h(r.note || '')}</textarea></label><div class="rhint rwhol" data-who></div></div>`; });
   return x; }
@@ -928,13 +928,13 @@ function mvSet(id, k) { const m = mast(id), d = q(`#r-stp details[data-m="${CSS.
 function refreshMast(m) { const d = q(`#r-stp details[data-m="${CSS.escape(m.id)}"]`); if (d?.open) fillBody(d); }
 function upd(el) { const key0 = el.dataset.key, m0 = mast(key0.split('#')[0]), sumB = el.closest('details')?.querySelector('[data-bsum]'), sumA = el.closest('details')?.querySelector('[data-asum]');
   if (sumB) { const bt = bsumTxt(m0); sumB.textContent = bt ? 'b ' + bt : ''; } if (sumA) { const at = asumTxt(m0); sumA.textContent = at ? 'Ausl. ' + at : ''; } const sumD = el.closest('details')?.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m0); const sumS = el.closest('details')?.querySelector('[data-ssum]'); if (sumS) stSum(sumS, m0);
-  const key = el.dataset.key, [id, i] = key.split('#'), m = mast(id), s = m.stp[+i], r = S.m[key] || {}, so = soll(key, m, s), c = cfg();
-  const set = (f, res) => { const d = el.querySelector(`[data-d="${f}"]`); if (!d) return; if (!res) { d.textContent = ''; d.className = 'rd'; return; }
-    d.textContent = res.hk ? '✓ i.O. (abgehakt)' : fmtU(f, res.d, { sign: 1, unit: 1 }) + ' ' + (res.ok ? '✓ i.O.' : '✗ korrigieren'); d.className = 'rd ' + (res.ok ? 'ok' : 'nok'); };
-  set('fh', ck(r, 'fh', so.fh, c.tolFH)); set('sl', ck(r, 'sl', so.sl, c.tolSL)); set('sh', ck(r, 'sh', so.sh, c.tolSH));
-  const L = Lof(key, r), xa = ck(r, 'aus', auslSoll(L), c.tolAus), da = el.querySelector('[data-d="aus"]');
-  if (da) { if (!xa) { da.textContent = ''; da.className = 'rd'; } else { da.className = 'rd ' + (xa.ok ? 'ok' : 'nok');
-    da.textContent = xa.hk ? '✓ i.O. (abgehakt)' : xa.ok ? '✓ i.O.' : '✗ ' + ausFmt(-xa.d, key) + ' verschieben'; } } const a = el.querySelector('[data-as]'); if (a) a.textContent = asRest(auslSoll(L), key); const wl = el.querySelector('[data-who]'); if (wl) { const ls = lastOf('m|' + key + '|'); wl.textContent = ls ? 'zuletzt: ' + whoT(ls) : ''; } const av = el.querySelector('[data-asv]'); if (av) { av.value = asVal(auslSoll(L), key); av.hidden = !av.value; } }
+  const key = el.dataset.key, [id, i] = key.split('#'), m = mast(id), s = m.stp[+i], r = S.m[key] || {}, b = base(m, s);
+  const korEl = (sf, f) => { const inp = el.querySelector(`[data-f="${sf}"]`); if (!inp) return; const v = num(r[sf]), kor = v != null && v !== b[f], lab = inp.closest('.rf');
+    inp.classList.toggle('rkor', kor); let hint = lab?.querySelector('.rkortxt');
+    if (kor) { if (!hint) { hint = document.createElement('span'); hint.className = 'rhint rkortxt'; lab.appendChild(hint); } hint.textContent = `geändert – lt. Plan ${fmtU(f, b[f], { unit: 1 })}`; }
+    else if (hint) hint.remove(); };
+  korEl('sFH', 'fh'); korEl('sSL', 'sl'); korEl('sSH', 'sh');
+  const L = Lof(key, r); const a = el.querySelector('[data-as]'); if (a) a.textContent = asRest(auslSoll(L), key); const wl = el.querySelector('[data-who]'); if (wl) { const ls = lastOf('m|' + key + '|'); wl.textContent = ls ? 'zuletzt: ' + whoT(ls) : ''; } const av = el.querySelector('[data-asv]'); if (av) { av.value = asVal(auslSoll(L), key); av.hidden = !av.value; } }
 
 /* Kettenwerke & Radspanner */
 const kwNote = () => `<div class="rnote">Radspanner nach Ebs 08.02.21/31, übereinander nach Ebs 08.02.22 (Berechnung identisch): Mittelstellung der Gewichte bei +${cfg().tm} °C = ${mA(cfg().rsMitte)} m unter Spannseil, Übersetzung 1:${cfg().rsUe}. ${ebsTag('08.02.21', 'Ebs 08.02.21')} ${ebsTag('08.02.31', 'Ebs 08.02.31')} ${ebsTag('08.02.22', 'Ebs 08.02.22 RSP übereinander')} ${ebsTag('02.05.33', 'Ebs 02.05.33 Auslegerstellung')}</div>`;

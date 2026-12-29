@@ -81,7 +81,7 @@ body.regopen { overflow: hidden; }
 #reg .rkor { border-color: #d97706 !important; background: #fff1c9 !important; color: #6b4c00 !important; }
 #reg .rkortxt { color: #b45309; }
 #reg .rpm { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 4px 9px; font-size: 15px; cursor: pointer; }
-#reg input[data-f="fh"], #reg input[data-f="sh"], #reg input[data-f="sl"], #reg input[data-f="aus"] { width: 84px; }
+#reg input[data-f="sFH"], #reg input[data-f="sSH"], #reg input[data-f="sSL"], #reg input[data-f="aus"] { width: 84px; }
 #reg input.riok { border-color: #1a7f37; background: #d8f0de; color: #1a6b33; }
 #reg input.rinok { border-color: #c0392b; background: #fbe0de; color: #a8261c; }
 #reg input.rL { width: 64px; }
