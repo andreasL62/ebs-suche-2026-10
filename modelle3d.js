@@ -126,12 +126,19 @@ const SEITEN = { 'klauen.html': 3.6, 'flachmast.html': 3.5, 'parallelfeld.html':
 // Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
 const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'], 'fahrdraehte.html': ['Fahrdrähte', 'Ebs 20.01.03'], 'haenger.html': ['Hänger', 'Ebs 07.42.54'] };
 
-const LAGER = 'ebs2-3dx';   // Cache in sw.js, bleibt bei App-Updates liegen
+// 3D-Dateien auf dem Gerät: Datenbank ebs3d, gefüllt von sw.js, bleibt bei App-Updates liegen. Schlüssel dort: „seile.html?v=2“
+const LAGER = (() => {
+  const tx = (m, fn) => new Promise((ok, no) => { const r = indexedDB.open('ebs3d', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('dateien'); r.onerror = () => no(r.error);
+    r.onsuccess = () => { const d = r.result, t = d.transaction('dateien', m), q = fn(t.objectStore('dateien'));
+      t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
+  return { keys: () => tx('readonly', s => s.getAllKeys()), del: k => tx('readwrite', s => s.delete(k)), leer: () => tx('readwrite', s => s.clear()) };
+})();
 const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mb = v => v.toFixed(1).replace('.', ',') + ' MB', seite = u => u.split('?')[0];
 let W = null, zur = null, lauf = 0, gesperrt = [], zeile = -1;
 const $ = s => W.querySelector(s);
-async function da() { try { const c = await caches.open(LAGER); return new Set((await c.keys()).map(r => new URL(r.url).pathname.split('/').pop())); } catch { return new Set(); } }
+async function da() { try { return new Set((await LAGER.keys()).map(seite)); } catch { return new Set(); } }
 // Seite holen; der Service Worker legt sie dabei ab
 // '' = da, sonst der Grund: netz | schl (Schlüssel fehlt/passt nicht) | alt (Browser) | neu (App neu starten)
 const grund = r => r.ok ? '' : ({ 401: 'schl', 501: 'alt', 404: 'neu' })[r.status] || 'netz';
@@ -140,8 +147,8 @@ async function holen(f, neu) { try { const r = await fetch(f); await r.blob(); c
 // Schlüssel stimmt (pruef.html geht auf), nur die abgelegte 3D-Datei nicht: Datei wegwerfen und neu holen statt nach dem Schlüssel zu fragen
 // (Nutzer 2026-12-28: Abfrage kam bei Updates mit geänderten 3D-Modellen)
 const pruef = async () => { try { return grund(await fetch('pruef.html')); } catch { return 'netz'; } };
-async function schlGut(f) { if (await pruef()) return false; const c = await caches.open(LAGER);
-  for (const r of await c.keys()) if (new URL(r.url).pathname.endsWith('/' + f)) await c.delete(r); return true; }
+async function schlGut(f) { if (await pruef()) return false;
+  for (const k of await LAGER.keys()) if (seite(k) === f) await LAGER.del(k); return true; }
 const GRUND = { netz: 'Dieses Modell ist noch nicht auf dem Gerät, und es ist kein Netz da. Einmal mit Netz öffnen, danach geht es auch ohne.',
   kaputt: 'Das Modell kam unvollständig an. Bitte gleich nochmal versuchen.',
   alt: 'Dieser Browser ist zu alt für die 3D-Modelle. Auf dem iPhone braucht es iOS 16.4 oder neuer.', neu: 'Das Modell wurde nicht gefunden. App schließen, neu öffnen und nochmal versuchen.' };
@@ -159,7 +166,7 @@ const schlNorm = s => s.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0
 const schlDa = async () => { try { return !!await (await caches.open(SCHL)).match('schluessel'); } catch { return false; } };
 async function schlSetzen(k) { const c = await caches.open(SCHL), alt = await c.match('schluessel'); await c.put('schluessel', new Response(k));
   const g = await pruef();
-  if (!g) { kopie(k); await caches.delete(LAGER); return ''; }   // mit einem alten Schlüssel abgelegte Dateien neu holen
+  if (!g) { kopie(k); return ''; }   // mit einem alten Schlüssel abgelegte Dateien holt schlGut einzeln neu
   if (alt) await c.put('schluessel', alt); else await c.delete('schluessel'); return g; }
 function schlFrage(v, weiter) { v.innerHTML = `<form class="d3s1"><label for="d3Sch"><b>3D-Schlüssel</b></label>
     <p>Einmal auf diesem Gerät eingeben. Er steht auf deinem PC in der Datei <b>.ebs3d-schluessel.txt</b> in deinem Benutzerordner.</p>
@@ -221,14 +228,14 @@ async function alle() { const k = $('.d3all'), m = $('.d3m'), fehlt = []; k.disa
 function taste(e) { if (!W || e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); W.classList.contains('bild') ? liste() : zu(); }
 window.addEventListener('keydown', taste, true);
 
-/* Nur für den Admin (Nutzer 2026-12-28): ohne Admin-Anmeldung auf dem Gerät keine Knöpfe, kein Fenster, keine 3D-Dateien im Gerätespeicher.
+/* Nur für den Admin (Nutzer 2026-12-28): ohne Admin-Anmeldung auf dem Gerät keine Knöpfe und kein Fenster.
    Online liegen die 3D-Seiten nur verschlüsselt (siehe sw.js und verschluesseln-3d.ps1), ohne den 3D-Schlüssel nützt die Adresse nichts. */
 const frei = () => !!window.EBS_ADMIN?.();
 let warFrei = null;
 function sperre() { const f = frei(); if (f === warFrei) return; warFrei = f;
   document.documentElement.classList.toggle('d3frei', f); if (f) return;
-  zu(); window.caches?.delete(LAGER).catch(() => {}); }
-window.D3 = { sperre, vergessen: () => { kopie(''); window.caches?.delete(SCHL).catch(() => {}); } };
+  zu(); }   // Dateien liegen lassen: beim Start ist die Anmeldung manchmal erst nach dem Laden der Baustelle bekannt. Gelöscht wird bei „Admin abmelden“
+window.D3 = { sperre, vergessen: () => { kopie(''); LAGER.leer().catch(() => {}); window.caches?.delete(SCHL).catch(() => {}); } };
 window.addEventListener('storage', sperre); sperre(); if (frei()) schlRetten();
 
 function auf() { if (W || !frei()) return; zur = document.activeElement; zeile = -1;

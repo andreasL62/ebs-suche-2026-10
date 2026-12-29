@@ -1,11 +1,25 @@
 // Offline-Start der App: App-Dateien kommen aus dem Gerätespeicher, Updates werden im Hintergrund geholt.
 // PDF und Suchdaten liegen nicht hier, sondern im Dateispeicher der App (siehe store.js).
-const CACHE = 'ebs2-v314';
+const CACHE = 'ebs2-v315';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'verteil.js', 'opfs-worker.js', 'style.css', 'olreg.js', 'olreg.css', 'qr.js', 'scan.js', 'drohne.js', 'modelle3d.js', 'manifest.webmanifest',
   'logo.svg', 'logo-180.png', 'logo-192.png', 'logo-512.png', 'logo-maskable-512.png', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'lib/jsqr.min.js'];
 // 3D-Seiten (Schaltfläche „3D-Modelle“, je ca. 7 MB) nicht in SHELL: sie kommen beim ersten Öffnen in einen eigenen Speicher und
 // bleiben bei App-Updates liegen. 3D-Datei geändert → hier ihre Nummer hochzählen, sonst zeigen die Geräte weiter die alte.
-const CACHE3D = 'ebs2-3dx';   // enthält die verschlüsselten Dateien, so wie sie online liegen
+// Seit v315 liegen sie in der Datenbank ebs3d (IndexedDB, wie die Baustellen), verschlüsselt wie online: der Cache-Speicher war am PC mehrmals leer,
+// während Anmeldung und Baustellen noch da waren (Nutzer 2026-12-29). CACHE3D = Ablage bis v314, wird beim Update übernommen.
+const CACHE3D = 'ebs2-3dx';
+const LAGER = (() => {
+  const tx = (m, fn) => new Promise((ok, no) => { const r = indexedDB.open('ebs3d', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('dateien'); r.onerror = () => no(r.error);
+    r.onsuccess = () => { const d = r.result, t = d.transaction('dateien', m), q = fn(t.objectStore('dateien'));
+      t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
+  return { get: k => tx('readonly', s => s.get(k)), put: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)), keys: () => tx('readonly', s => s.getAllKeys()) };
+})();
+const d3Id = f => `${f}?v=${D3[f]}`;
+async function umziehen() { if (!await caches.has(CACHE3D)) return; const c = await caches.open(CACHE3D), da = await LAGER.keys();
+  for (const f of Object.keys(D3)) { const r = da.includes(d3Id(f)) ? null : await c.match(d3Key(f)); if (r) await LAGER.put(d3Id(f), await r.arrayBuffer()); }
+  await caches.delete(CACHE3D); }
+async function aufraeumen() { const gut = Object.keys(D3).map(d3Id); for (const k of await LAGER.keys()) if (!gut.includes(k)) await LAGER.del(k); }
 const D3 = { 'klauen.html': 8, 'flachmast.html': 7, 'parallelfeld.html': 13, 'ueberleitstelle.html': 15, 'streckentrenner.html': 2, 'verbinder.html': 4, 'seile.html': 2, 'fahrdraehte.html': 1, 'haenger.html': 2 };
 const d3Key = f => new URL(`${f}?v=${D3[f]}`, self.registration.scope).href;
 /* 3D nur für den Admin (Nutzer 2026-12-28): online liegen die 3D-Seiten nur verschlüsselt (3d/<Name>.bin, erzeugt von verschluesseln-3d.ps1 beim
@@ -26,16 +40,21 @@ async function oeffnen(name, buf) {
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 async function seite3d(f) {
-  const name = f.slice(0, -5), c = f === 'pruef.html' ? null : await caches.open(CACHE3D);
-  let res = await c?.match(d3Key(f));
-  if (!res) {
-    res = await fetch(`3d/${name}.bin`, { cache: 'no-cache' }).catch(() => null);
-    if (res?.status === 404 && c) res = await fetch(f, { cache: 'no-cache' }).catch(() => null);   // lokal: Klartext
+  const name = f.slice(0, -5), ablegen = f !== 'pruef.html';
+  let buf = ablegen ? await LAGER.get(d3Id(f)).catch(() => null) : null; const neu = !buf;
+  if (!buf) {
+    let res = await fetch(`3d/${name}.bin`, { cache: 'no-cache' }).catch(() => null);
+    if (res?.status === 404 && ablegen) res = await fetch(f, { cache: 'no-cache' }).catch(() => null);   // lokal: Klartext
     if (!res) return text('Offline', 503);
     if (!res.ok) return text('Nicht da', res.status);
-    if (c && res.type === 'basic') await c.put(d3Key(f), res.clone()).catch(() => {});
+    buf = await res.arrayBuffer().catch(() => null); if (!buf) return text('Offline', 503);
   }
-  const buf = await res.arrayBuffer(), kopf = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
+  const r = await lesen(name, buf);
+  if (neu && ablegen && r.ok) await LAGER.put(d3Id(f), buf).catch(() => {});   // nur ablegen, was sich öffnen ließ
+  return r;
+}
+async function lesen(name, buf) {
+  const kopf = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
   if (kopf !== 'E3D1') return new Response(buf, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   return oeffnen(name, buf).catch(() => text('Schlüssel passt nicht', 401));
 }
@@ -48,7 +67,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k.startsWith('ebs2-') && k !== CACHE && k !== CACHE3D).map(k => caches.delete(k))))
-    .then(() => caches.open(CACHE3D)).then(c => c.keys().then(ks => { const gut = Object.keys(D3).map(d3Key); return Promise.all(ks.filter(r => !gut.includes(r.url)).map(r => c.delete(r))); }))
+    .then(umziehen).then(aufraeumen).catch(() => {})
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
