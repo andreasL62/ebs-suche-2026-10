@@ -159,10 +159,10 @@ function shell() {
       <div class="rsumside"><button type="button" id="rSumEdit">ändern</button><button type="button" id="rSumT"></button></div>
     </div>
     <div class="rsubrow">
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
     <div class="rsearchbar">
       <div class="rchips" id="rFlt" role="group" aria-label="Filter"><button type="button" class="on" data-fl="">alle</button><button type="button" data-fl="open">offen</button><button type="button" data-fl="ok">fertig</button></div>
     </div>
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
     </div>
     <button type="button" class="rgrip" id="rGrip" aria-label="Kopfzeilen ein- oder ausklappen" title="Baustelle, Kettenwerk und Temperatur ein-/ausklappen"></button>
   </div>
@@ -186,8 +186,32 @@ function shell() {
   q('#rSumT').onclick = () => { REG.classList.remove('rhid'); q('#rT').focus(); };
   q('#rFlt').onclick = e => { const b = e.target.closest('button[data-fl]'); if (!b) return; qa('#rFlt button').forEach(x => x.classList.toggle('on', x === b)); renderStp(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
-/* Griff-Strich unter den Reitern: Baustelle, Kettenwerk, Temperatur/Suche ein-/ausklappen (nur per Antippen, nicht beim Scrollen) */
-  q('#rGrip').onclick = () => { const on = !REG.classList.contains('rhid'); if (on) document.activeElement?.blur?.(); else devUp(); REG.classList.toggle('rhid', on); };
+/* Griff-Strich unter den Reitern: Antippen klappt Baustelle/Kettenwerk/Temperatur ein-/aus, oder holt den beim Scrollen versteckten Kopf zurück.
+   Ziehen am Griff (rauf = verstecken, runter = zeigen) macht dasselbe wie das automatische Scroll-Verstecken unten.
+   Kopf beim Scrollen in der Mastliste aus-/einblenden: nur ab spürbarer Bewegung in eine Richtung, nicht bei kleinem Gezitter;
+   ganz oben angekommen zeigt er sich von selbst wieder (Nutzer 2026-12-29). rAF-gedrosselt, damit schnelles Scrollen nicht ruckelt.
+   Sperrzeit nach jedem Klassenwechsel: das Ein-/Ausklappen selbst ändert die Höhe von .rmain, was Chrome als Scroll-Zittern
+   lesen und sofort wieder rückgängig machen kann (Nutzer 2026-12-29, per Messung gefunden) – ohne Sperre flackert der Kopf. */
+  (() => { const main = q('.rmain'); let lockUntil = 0;
+    const setScrolled = on => { if (REG.classList.contains('rscrolled') === on) return; REG.classList.toggle('rscrolled', on); lockUntil = performance.now() + 350; };
+    const grip = q('#rGrip'); let sy = 0, dragging = false, moved = false;
+    grip.addEventListener('pointerdown', e => { sy = e.clientY; dragging = true; moved = false; });
+    grip.addEventListener('pointermove', e => { if (!dragging) return; const dy = e.clientY - sy;
+      if (Math.abs(dy) > 8) moved = true;
+      if (dy > 20) { setScrolled(false); dragging = false; }
+      else if (dy < -20) { setScrolled(true); dragging = false; } });
+    const ende = () => { if (!moved) { if (REG.classList.contains('rscrolled')) setScrolled(false);
+        else { const on = !REG.classList.contains('rhid'); if (on) document.activeElement?.blur?.(); else devUp(); REG.classList.toggle('rhid', on); } }
+      dragging = false; };
+    grip.addEventListener('pointerup', ende); grip.addEventListener('pointercancel', () => dragging = false);
+    if (!main) return; let baseline = main.scrollTop, ticking = false; const TH = 24;
+    const update = () => { ticking = false; const y = main.scrollTop;
+      if (performance.now() < lockUntil) { baseline = y; return; }
+      if (y <= 4) { setScrolled(false); baseline = y; return; }
+      const dy = y - baseline;
+      if (dy > TH) { setScrolled(true); baseline = y; }
+      else if (dy < -TH) { setScrolled(false); baseline = y; } };
+    main.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true }); })();
 }
 /* „Baustelle einrichten“ unter „Mein Gerät“: Import nur ohne Online-Abgleich (sonst kommen die Baustellen von selbst, olDist). Der OneDrive-Ordner steht unter EBS-Suche → Daten. */
 function devUp() { const im = q('#rImpB'); if (im) im.hidden = !!syCfg(); }
@@ -798,8 +822,11 @@ function doneTxt(m) { const ks = kwSel(), ks2 = m.stp.map((s, i) => m.id + '#' +
    Stützpunkte als „reguliert“ abgehakt sind (Haken „done“, Nutzer 2026-12-29 – kein Ist-Maß/Toleranz mehr) */
 function mastSt(m) { const ks = kwSel(), ks2 = m.stp.map((s, i) => m.id + '#' + i).filter(k => !ks || kwOf(k) === ks);
   return ks2.length && ks2.every(k => S.m[k]?.done) ? 'ok' : 'open'; }
-const stTxt = st => st === 'ok' ? '✓ fertig' : '⚠ offen';
-function stSum(el, m) { const st = mastSt(m); el.textContent = stTxt(st); el.className = 'rtag ' + st; }
+/* „reguliert“-Haken direkt antippbar in der zugeklappten Mastzeile (Nutzer 2026-12-29: ersetzt den reinen Status-Text „offen“/„fertig“) –
+   ein Chip je sichtbarem Stützpunkt, bei zwei Auslegern erkennbar getrennt („Ausl.1“/„Ausl.2“) */
+function doneChips(m) { const ks = kwSel(), idx = m.stp.map((s, i) => i).filter(i => !ks || kwOf(m.id + '#' + i) === ks), multi = idx.length > 1;
+  return idx.map(i => { const on = !!S.m[m.id + '#' + i]?.done;
+    return `<button type="button" class="rdonechip${on ? ' on' : ''}" data-donechip="${h(m.id)}" data-i="${i}" title="${multi ? `Ausleger ${i + 1}: ` : ''}${on ? 'reguliert – antippen zum Entfernen' : 'als reguliert markieren'}">${multi ? `Ausl.${i + 1} ` : ''}${on ? '✓' : '⚠'}</button>`; }).join(''); }
 function renderStp() {
   const fl = q('#rFlt button.on')?.dataset.fl || '', ks = kwSel(); let o = '';
   const fp = B.festpunktMaste || {};
@@ -810,7 +837,7 @@ function renderStp() {
     if (fl && fl !== st) return;
     o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag abf">${endT}</span>` : ''}
       ${fp[m.id] ? `<span class="rtag abf">× ${h(fp[m.id])}</span>` : ''}<span class="rtag val" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m) ? 'b ' + bsumTxt(m) : ''}</span>
-      <span class="rtag val" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m) ? 'Ausl. ' + asumTxt(m) : ''}</span><span class="rtag ${st}" data-ssum="${m.id}">${stTxt(st)}</span><span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
+      <span class="rtag val" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m) ? 'Ausl. ' + asumTxt(m) : ''}</span><span class="rdonechips" data-donechips="${h(m.id)}">${doneChips(m)}</span><span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
   });
   const k = kwObj();
   if (k) { const ext = id => !mast(id), fm = id => `<div class="rnote">${kwEnd(id)}: Mast ${id}${mastKm(id) != null ? ' (km ' + mastKm(id).toFixed(4).replace('.', ',') + ')' : ''} – außerhalb dieser Unterlagen</div>`;
@@ -927,7 +954,7 @@ function mvSet(id, k) { const m = mast(id), d = q(`#r-stp details[data-m="${CSS.
   delete STRX[kwSel() + '|' + id]; MV[id] = k; fillBody(d); }
 function refreshMast(m) { const d = q(`#r-stp details[data-m="${CSS.escape(m.id)}"]`); if (d?.open) fillBody(d); }
 function upd(el) { const key0 = el.dataset.key, m0 = mast(key0.split('#')[0]), sumB = el.closest('details')?.querySelector('[data-bsum]'), sumA = el.closest('details')?.querySelector('[data-asum]');
-  if (sumB) { const bt = bsumTxt(m0); sumB.textContent = bt ? 'b ' + bt : ''; } if (sumA) { const at = asumTxt(m0); sumA.textContent = at ? 'Ausl. ' + at : ''; } const sumD = el.closest('details')?.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m0); const sumS = el.closest('details')?.querySelector('[data-ssum]'); if (sumS) stSum(sumS, m0);
+  if (sumB) { const bt = bsumTxt(m0); sumB.textContent = bt ? 'b ' + bt : ''; } if (sumA) { const at = asumTxt(m0); sumA.textContent = at ? 'Ausl. ' + at : ''; } const sumD = el.closest('details')?.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m0); const sumC = el.closest('details')?.querySelector('[data-donechips]'); if (sumC) sumC.innerHTML = doneChips(m0);
   const key = el.dataset.key, [id, i] = key.split('#'), m = mast(id), s = m.stp[+i], r = S.m[key] || {}, b = base(m, s);
   const korEl = (sf, f) => { const inp = el.querySelector(`[data-f="${sf}"]`); if (!inp) return; const v = num(r[sf]), kor = v != null && v !== b[f], lab = inp.closest('.rf');
     inp.classList.toggle('rkor', kor); let hint = lab?.querySelector('.rkortxt');
@@ -1279,7 +1306,7 @@ REG.addEventListener('input', e => { const t = e.target; if (!B) return;
     r[f] = t.type === 'checkbox' ? t.checked : (u && f !== 'L' && t.value.trim() !== '' && num(t.value) != null) ? String(Math.round(num(t.value) * u.k)) : t.value; r.ts = nowIso(); stamp('m|' + st.dataset.key + '|' + f); save(); upd(st); return; }
   const kr = t.closest('[data-kwr]'); if (kr && t.dataset.k && /^ok/.test(t.dataset.k)) { (S.kw[kr.dataset.kwr] ||= {})[t.dataset.k] = t.checked; stamp('kw|' + kr.dataset.kwr + '|' + t.dataset.k); save(); return; }
   if (kr && t.dataset.k && t.dataset.k !== 'fp') { const k = t.dataset.k, v = num(t.value); (S.kw[kr.dataset.kwr] ||= {})[k] = /^a/.test(k) && v != null ? String(Math.round(v * 1000)) : t.value; stamp('kw|' + kr.dataset.kwr + '|' + k); save(); return; }
-  if (t.id === 'rT' || t.id === 'rDate' || t.id === 'rName') { S.g[t.id.slice(1)] = t.value; save(); if (t.id === 'rT') { qa('.rstp').forEach(upd); qa('[data-asum]').forEach(x => { const at = asumTxt(mast(x.dataset.asum)); x.textContent = at ? 'Ausl. ' + at : ''; }); qa('[data-ssum]').forEach(x => stSum(x, mast(x.dataset.ssum))); qa('[data-kwr]').forEach(kwRow); sumSet(); } return; }
+  if (t.id === 'rT' || t.id === 'rDate' || t.id === 'rName') { S.g[t.id.slice(1)] = t.value; save(); if (t.id === 'rT') { qa('.rstp').forEach(upd); qa('[data-asum]').forEach(x => { const at = asumTxt(mast(x.dataset.asum)); x.textContent = at ? 'Ausl. ' + at : ''; }); qa('[data-kwr]').forEach(kwRow); sumSet(); } return; }
   if (t.dataset.cfg) { S.cfg[t.dataset.cfg] = num(t.value) ?? DEF[t.dataset.cfg]; save(); }
 });
 REG.addEventListener('change', e => { if (e.target.id === 'rName' && !e.target.readOnly && B) { S.g.Name = ''; nameFirst(e.target); return; }
@@ -1356,7 +1383,14 @@ function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k)
   w.hidden = false; const W = w.querySelector('#rKpW'); W.scrollLeft = 0; W.scrollTop = 0; }
 function goMast(id) { q('#rTabs button[data-t="stp"]')?.click(); renderStp();
   const d = q(`#r-stp details[data-m="${CSS.escape(id)}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
-REG.addEventListener('click', e => { const mvb = e.target.closest('[data-mv]'); if (mvb) { e.preventDefault(); const [id, k] = mvb.dataset.mv.split('|'); mvSet(id, k); return; }
+REG.addEventListener('click', e => { const dc = e.target.closest('[data-donechip]'); if (dc) { e.preventDefault();
+    const id = dc.dataset.donechip, key = id + '#' + dc.dataset.i, m = mast(id), r = S.m[key] ||= {};
+    r.done = !r.done; r.ts = nowIso(); stamp('m|' + key + '|done'); save();
+    const d = dc.closest('details[data-m]'); if (d) { const cw = d.querySelector('[data-donechips]'); if (cw) cw.innerHTML = doneChips(m);
+      const sumD = d.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m);
+      const chk = d.querySelector(`.rstp[data-key="${CSS.escape(key)}"] input[data-f="done"]`); if (chk) chk.checked = r.done; }
+    return; }
+  const mvb = e.target.closest('[data-mv]'); if (mvb) { e.preventDefault(); const [id, k] = mvb.dataset.mv.split('|'); mvSet(id, k); return; }
   const st = e.target.closest('.rvstr'); if (st) { showLp(e.target.closest('[data-strm]')?.dataset.strm || st.dataset.str.split('|')[1], 'lp'); return; }
   const lpv = e.target.closest('[data-lpv]'); if (lpv) { const [id, v] = lpv.dataset.lpv.split('|'); showLp(id, v); return; }
   const lpb = e.target.closest('[data-lp]'); if (lpb) { e.preventDefault(); showLp(lpb.dataset.lp); return; }

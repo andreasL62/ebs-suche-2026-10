@@ -33,7 +33,7 @@ body.regopen { overflow: hidden; }
 #reg .rtabs { display: flex; gap: 4px; margin-top: 8px; overflow-x: auto; }
 #reg .rtabs button { border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 7px 12px; border-radius: 16px; font-size: 14px; white-space: nowrap; cursor: pointer; }
 #reg .rtabs button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-#reg .rmain { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px calc(30px + env(safe-area-inset-bottom)); }
+#reg .rmain { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px calc(30px + env(safe-area-inset-bottom)); overflow-anchor: none; }
 #reg .rmain > section { max-width: 1100px; margin: 0 auto; }
 #reg .rcard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 8px; overflow: hidden; }
 #reg .rpad { padding: 10px 12px; }
@@ -216,7 +216,9 @@ body.regopen { overflow: hidden; }
 #reg .rsumbar #rSumT { flex: 0 0 auto; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 14px; padding: 6px 12px; font-size: 13px; white-space: nowrap; cursor: pointer; }
 #reg .rsumbar #rSumT.rsumtwarn { background: #fff1c9; color: #8a6200; border-color: transparent; }
 :root[data-theme="dark"] #reg .rsumbar #rSumT.rsumtwarn { background: #332b10; color: #f2dc9a; }
-#reg .rsubrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+#reg .rsubrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; max-height: 200px; overflow: hidden; transition: max-height .22s ease, opacity .18s ease, margin .18s ease; }
+/* Kopf beim Scrollen in der Mastliste verstecken: alles außer modesw (Bereichs-Umschalter) und dem Griffstrich klappt weg (Nutzer 2026-12-29) */
+#reg.rscrolled .rhead > .rcoll, #reg.rscrolled .rhead > .rsumbar, #reg.rscrolled .rhead > .rsubrow { max-height: 0 !important; opacity: 0; overflow: hidden; pointer-events: none; margin: 0 !important; padding: 0 !important; border: 0 !important; }
 #reg .rsubrow .rsearchbar { flex: 1 1 100%; margin-top: 0; }
 #reg .rsubrow .rtabs { flex: 1 1 100%; margin-top: 2px; }
 /* Filter als antippbare Knöpfe statt Dropdown (Nutzer 2026-12-29) */
@@ -232,6 +234,12 @@ body.regopen { overflow: hidden; }
 #reg .rgrip::before { content: ""; position: absolute; left: 50%; top: 7px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--muted); opacity: .55; }
 #reg .rgrip:hover::before, #reg .rgrip:focus-visible::before { opacity: .9; }
 #rOn td + td { white-space: nowrap; }
+/* „reguliert“-Haken direkt antippbar in der zugeklappten Mastzeile, je Stützpunkt ein Chip (Nutzer 2026-12-29) */
+#reg .rdonechips { display: flex; gap: 4px; }
+#reg .rdonechip { min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: 14px; border: 1px solid var(--line); background: #fff1c9; color: #8a6200; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+#reg .rdonechip.on { background: #d8f0de; color: #1a6b33; border-color: transparent; }
+:root[data-theme="dark"] #reg .rdonechip { background: #332b10; color: #f2dc9a; }
+:root[data-theme="dark"] #reg .rdonechip.on { background: #173526; color: #86efac; }
 /* Grüner Haken „reguliert“ in der Mastzeile */
 #reg .rdone { color: var(--gut); font-weight: 700; font-size: 20px; line-height: 1; margin-left: auto; }
 #reg .rdone:empty { display: none; }
@@ -444,8 +452,8 @@ body.regopen { overflow: hidden; }
 #reg .rgrip::before { top: 10px; }
 #reg .rgrip::after { content: ""; position: absolute; inset: -4px 0 -16px; }
 #reg .rstp .rgrid { margin-bottom: 10px; }
-/* Handy, offene Karte mit Status: Auslegerstellung steht in der Karte – so bleibt die Zeile einzeilig und nichts springt beim Eintippen */
-@media (max-width: 430px) { #reg details[data-m][open] > summary:has([data-ssum].ok, [data-ssum].nok) { column-gap: 4px; } #reg details[data-m][open] > summary:has([data-ssum].ok, [data-ssum].nok) [data-asum] { display: none; } #reg details[data-m][open] > summary:has([data-ssum].ok, [data-ssum].nok) .rmid { min-width: 0; } }
+/* Handy, offene Karte mit Haken-Chips: Auslegerstellung steht in der Karte – so bleibt die Zeile einzeilig und nichts springt beim Eintippen */
+@media (max-width: 430px) { #reg details[data-m][open] > summary:has([data-donechips]) { column-gap: 4px; } #reg details[data-m][open] > summary:has([data-donechips]) [data-asum] { display: none; } #reg details[data-m][open] > summary:has([data-donechips]) .rmid { min-width: 0; } }
 /* Abfangung/Festpunkt am Mast: eigenes Blau, Rot bleibt nur für „außer Tol.“ */
 #reg .rtag.abf { background: #dbe7fb; color: #123f8a; border-color: transparent; }
 :root[data-theme="dark"] #reg .rtag.abf { background: #1a2d4a; color: #a9c8ff; }
