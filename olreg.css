@@ -17,12 +17,10 @@ body.regopen { overflow: hidden; }
 #reg select.rkwsel { display: block; width: 100%; margin-top: 6px; }
 #reg .rkwrow { display: flex; gap: 6px; align-items: flex-end; } #reg .rkwrow select.rkwsel { flex: 1; min-width: 0; }
 #reg .rkwrow .iconbtn { height: 38px; padding: 0 12px; flex: 0 0 auto; }
-#reg button.rkwpb { margin-left: auto; padding: 4px 12px; }
 #reg .rbar2 { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
 #reg .rtin { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 13px; }
 #reg .rbar2 input[type=number] { width: 58px; }
 #reg .rsearchbar { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
-#reg .rsearchbar #rQ { flex: 1; }
 #reg #rT:placeholder-shown { border-color: #d4a017; background: #fff7dc; }
 #reg select#rT { min-width: 4.2em; font-size: 16px; }
 #reg select#rT:has(option[value=""]:checked) { border-color: #d4a017; background: #fff7dc; }
@@ -442,7 +440,6 @@ body.regopen { overflow: hidden; }
 #reg .rstp .rrow:not(.rhint) > input.rv, #reg table.rkwt input.rL { min-height: 44px; }
 #reg .rstp h4 .rebs { position: relative; min-height: 32px; margin: 3px 0; }
 #reg .rstp h4 .rebs::after { content: ""; position: absolute; inset: -6px -2px; }
-#reg button.rkwpb { min-height: 44px; }
 #reg .rgrip { height: 24px; z-index: 1; }
 #reg .rgrip::before { top: 10px; }
 #reg .rgrip::after { content: ""; position: absolute; inset: -4px 0 -16px; }

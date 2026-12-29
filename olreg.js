@@ -160,7 +160,6 @@ function shell() {
     </div>
     <div class="rsubrow">
     <div class="rsearchbar">
-      <input id="rQ" type="search" placeholder="Mast suchen" aria-label="Suche">
       <div class="rchips" id="rFlt" role="group" aria-label="Filter"><button type="button" class="on" data-fl="">alle</button><button type="button" data-fl="open">offen</button><button type="button" data-fl="nok">außer Tol.</button><button type="button" data-fl="ok">i.O.</button></div>
     </div>
     <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="bau"><span class="rlg">Baufortschritt</span><span class="rsm">Bau</span></button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
@@ -187,7 +186,6 @@ function shell() {
   q('#rSumT').onclick = () => { REG.classList.remove('rhid'); q('#rT').focus(); };
   q('#rFlt').onclick = e => { const b = e.target.closest('button[data-fl]'); if (!b) return; qa('#rFlt button').forEach(x => x.classList.toggle('on', x === b)); renderStp(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
-  q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
 /* Griff-Strich unter den Reitern: Baustelle, Kettenwerk, Temperatur/Suche ein-/ausklappen (nur per Antippen, nicht beim Scrollen) */
   q('#rGrip').onclick = () => { const on = !REG.classList.contains('rhid'); if (on) document.activeElement?.blur?.(); else devUp(); REG.classList.toggle('rhid', on); };
 }
@@ -233,11 +231,10 @@ function arRow(m) { const a = B.ausrichtung?.[m.id]; if (!a) return '';
 const AR_HEAD = '<thead><tr><th>Mast</th><th></th><th>vorne</th><th>hinten</th><th>links</th><th>rechts</th><th>✓</th></tr></thead>';
 const arHint = () => `Eckstiel-Abstand zur Lotrechten in mm/m (Waage 1,0 m), Blick vom Gleis zum Mast. FM = Flachmast, WM = Winkelmast.<br>Prüfen: ${ebsTag('02.03.13', 'Ebs 02.03.13 Bl. 1')} ${ebsTag('02.03.14', 'Ebs 02.03.14 Bl. 1')}`;
 function renderAr() {
-  const A = B.ausrichtung, qq = (q('#rQ').value || '').toLowerCase(), ks = kwSel();
+  const A = B.ausrichtung, ks = kwSel();
   if (!A) { q('#r-ar').innerHTML = `<div class="rnote">Diese Baustellen-Datei enthält noch keine Ausrichtwerte. ${neuHint()}</div>`; return; }
   let o = '';
   B.maste.forEach(m => { const a = A[m.id]; if (!a) return;
-    if (qq && !(m.id + ' ' + (m.bem || '')).toLowerCase().includes(qq)) return;
     if (ks && !kwEnd(m.id) && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)) return;
     o += arRow(m); });
   q('#r-ar').innerHTML = `<p class="rhint rpad">Eckstiel-Abstand zur Lotrechten in mm/m (Waage 1,0 m), Blick vom Gleis zum Mast. FM = Flachmast, WM = Winkelmast.<br>Prüfen: ${ebsTag('02.03.13', 'Ebs 02.03.13 Bl. 1')} ${ebsTag('02.03.14', 'Ebs 02.03.14 Bl. 1')}</p>
@@ -286,7 +283,7 @@ const ankerSeil = (m, a) => { const L = mgaL(m); if (!L || a?.mga == null || !m.
   const dx = L - 0.5, dh = m.ml - 0.25 - a.mga; if (dx <= 0 || dh <= 0) return null;
   const s = Math.hypot(dx, dh) - 0.15; return { L, s, b: Math.ceil(s * 2 - 1e-9) / 2 + 1 }; };
 const ankerHtml = (m, a) => { const k = ankerSeil(m, a); return k ? `<span class="rgfw" title="MGA L=${mtF(k.L)} m, Mastlänge ${mtF(m.ml)} m">Ankerseil ${mtF(k.s)}<br>Bestell ${mtF(k.b)} m</span>` : ''; };
-function mastVis(m, qq, ks) { return !(qq && !(m.id + ' ' + (m.bem || '')).toLowerCase().includes(qq)) && !(ks && !kwEnd(m.id) && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)); }
+function mastVis(m, ks) { return !(ks && !kwEnd(m.id) && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)); }
 /* Mastbreite Aufsetz-Winkelmast (3 Ebs 04.10.01 Bl. 1): Spreizung (Außenkante Eckwinkel) nimmt vom Fuß a_M x b_M linear
    bis zum Mastkopf auf 334 (350 − 2 x 8, Ebs 04.55.07) ab. Δ = (Fußmaß − 334) / L, L = h − 330 + 25 − S1 (S1 = 25 wie Tab. 1).
    Eckwinkel beginnen auf der Fußplatte (25 mm über Mastfuß); ab h − 330 Mastkopf 350 x 350. */
@@ -783,11 +780,11 @@ function beRow(m) { const A = B.bestueckung, two = (a, b) => [a, b].filter(v => 
       <td><input type="checkbox" data-beok="${h(m.id)}" ${ok ? 'checked' : ''} aria-label="bestückt">${whoSp('be|' + m.id, ok)}</td></tr>`; return o; }
 const mbCard = () => `<div class="rcard rmb" id="rMb"${MB.open ? '' : ' hidden'}><div class="rmbh"><button type="button" class="rmbback" data-mbback="1">← Zurück zur Karte</button><b>Mastbreite · Klaue</b></div><div class="rpad" id="rMbB">${B?.bestueckung ? mbBody() : ''}</div></div>`;
 function renderBe() {
-  const A = B.bestueckung, qq = (q('#rQ').value || '').toLowerCase(), ks = kwSel();
+  const A = B.bestueckung, ks = kwSel();
   if (!A) { q('#r-be').innerHTML = `<div class="rnote">Diese Baustellen-Datei enthält noch keine Montagehöhen. ${neuHint()}</div>`; return; }
   const two = (a, b) => [a, b].filter(v => v != null).map(mtF).join('<br>');
   let o = '';
-  B.maste.forEach(m => { if (!A[m.id] || !mastVis(m, qq, ks)) return; o += beRow(m); });
+  B.maste.forEach(m => { if (!A[m.id] || !mastVis(m, ks)) return; o += beRow(m); });
   // Mastbreite / Klauenprüfung: nur sichtbar nach Antippen eines roten Werts, oben ein fester Zurück-Button zur Liste
   q('#r-be').innerHTML = `${mbCard()}
     <p class="rhint rpad">Montagehöhen in m. MF = von Mastfuß (Oberkante Fußplatte, mit Laser messbar), SO = von Schienenoberkante. SO/MF antippen = am ausgerichteten Mast gemessene Differenz eintragen, alle MF-Maße werden neu gerechnet. <span class="rklno">Rot</span> = Klaue 04.54.07 trifft am Winkelmast eine Diagonale – Wert antippen zeigt das richtige Maß. Ausleger: oben / unten. GFW = Radspanner v. MF-GFW. SO/MF: ↑ SO liegt über MF, ↓ SO liegt unter MF. Ankerseil MGA: berechnet von 0,25 m unter Mastspitze bis 0,5 m vor MGA-Ende, abzüglich Zugstange 0,15 m; Bestell = aufgerundet auf 0,5 m + 1 m Zuschlag.${B.lageplan || B.querprofil ? ' Unterstrichene Mastnummer antippen = Lageplan' + (B.querprofil ? ', Bild antippen = Querprofil.' : '-Ausschnitt.') : ''} <button type="button" class="rmbfree" data-mbfree="1" title="Mastbreite und Klaue für beliebigen Mast / beliebige Höhe berechnen">📏 Mastbreite frei berechnen</button></p>
@@ -803,10 +800,9 @@ function mastSt(m) { const ks = kwSel(), sts = m.stp.map((s, i) => (!ks || kwOf(
 const stTxt = st => st === 'ok' ? '✓ i.O.' : st === 'nok' ? '✗ außer Tol.' : '⚠ offen';
 function stSum(el, m) { const st = mastSt(m); el.textContent = stTxt(st); el.className = 'rtag ' + st; }
 function renderStp() {
-  const qq = (q('#rQ').value || '').toLowerCase(), fl = q('#rFlt button.on')?.dataset.fl || '', ks = kwSel(); let o = '';
+  const fl = q('#rFlt button.on')?.dataset.fl || '', ks = kwSel(); let o = '';
   const fp = B.festpunktMaste || {};
   B.maste.forEach(m => {
-    if (qq && !(m.id + ' ' + m.bem).toLowerCase().includes(qq)) return;
     const endT = kwEnd(m.id);
     if (ks && !endT && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)) return;
     const st = mastSt(m);
@@ -816,11 +812,11 @@ function renderStp() {
       <span class="rtag val" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m) ? 'Ausl. ' + asumTxt(m) : ''}</span><span class="rtag ${st}" data-ssum="${m.id}">${stTxt(st)}</span><span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
   });
   const k = kwObj();
-  if (k && !qq) { const ext = id => !mast(id), fm = id => `<div class="rnote">${kwEnd(id)}: Mast ${id}${mastKm(id) != null ? ' (km ' + mastKm(id).toFixed(4).replace('.', ',') + ')' : ''} – außerhalb dieser Unterlagen</div>`;
+  if (k) { const ext = id => !mast(id), fm = id => `<div class="rnote">${kwEnd(id)}: Mast ${id}${mastKm(id) != null ? ' (km ' + mastKm(id).toFixed(4).replace('.', ',') + ')' : ''} – außerhalb dieser Unterlagen</div>`;
     if (ext(k.von)) o = fm(k.von) + o; if (ext(k.bis)) o += fm(k.bis); }
   if (!KEEPMV) MV = {};
-  let kwH = '';   // Kettenwerke & Radspanner (früher eigener Reiter) oben im Reiter Regulieren
-  if (!qq) kwH = ks ? `<div class="rcard rpad" data-kwr="${h(ks)}"></div>` : `<details class="rcard rkwall"><summary><b>Kettenwerke · Radspanner</b><span class="rtag">${B.kettenwerke.length}</span></summary><div class="rpad">${kwNote()}${B.kettenwerke.map(k => `<div class="rcard rpad" data-kwr="${k.nr}"></div>`).join('')}</div></details>`;
+  // Kettenwerke & Radspanner (früher eigener Reiter) oben im Reiter Regulieren
+  const kwH = ks ? `<div class="rcard rpad" data-kwr="${h(ks)}"></div>` : `<details class="rcard rkwall"><summary><b>Kettenwerke · Radspanner</b><span class="rtag">${B.kettenwerke.length}</span></summary><div class="rpad">${kwNote()}${B.kettenwerke.map(k => `<div class="rcard rpad" data-kwr="${k.nr}"></div>`).join('')}</div></details>`;
   q('#r-stp').innerHTML = mbCard() + kwH + (o || '<p class="rhint">Keine Treffer.</p>');
   qa('#r-stp [data-kwr]').forEach(kwRow);
   qa('#r-stp details[data-m]').forEach(d => d.addEventListener('toggle', () => { if (d.open) fillBody(d); else delete STRX[kwSel() + '|' + d.dataset.m]; allZu(); }));
@@ -955,7 +951,7 @@ function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = 
     rows += `<tr><td>${mid}</td><td>Rsp</td><td><input type="number" class="rL" max="750" data-k="L${e}" aria-label="L zum FP [m], ${h(String(mid).replace(/<[^>]*>/g, ''))}" value="${h(r['L' + e] ?? '')}" placeholder="${x.auto != null ? lTxt(x.auto) : ''}"></td>
       <td>${x.so ? mA(x.so.a) : '–'}</td>
       <td><label class="rok"><input type="checkbox" data-k="ok${e}" ${r['ok' + e] ? 'checked' : ''}>i.O.</label></td></tr>`; });
-  el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag" title="Länge [m]">${f2(k.laenge, 1)}</span>${B.kwPlan?.[k.nr] ? `<button type="button" class="secbtn rkwpb" data-kwp="${k.nr}" title="Lageplan von ${h(k.von)} bis ${h(k.bis)}">Plan</button>` : ''}
+  el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag" title="Länge [m]">${f2(k.laenge, 1)}</span>
     ${fpLt(k) ? `<span class="rhint">FP <b>${h(k.fp)}</b></span>` : `<label class="rhint">FP <select data-k="fp"><option value="">${fp && !r.fp ? fp + (k.fp ? ' (lt. Lageplan)' : ' (FA)') : '– wählen –'}</option>${ms}</select></label>`}${k.fpText ? `<span class="rhint">${h(k.fpText)}</span>` : ''}</div>
     <div class="rtw"><table class="rkwt"><tr><th>Abfangung</th><th>Art</th><th>L zum FP</th><th>Soll</th><th>Ist</th></tr>${rows}</table></div>`;
   const fs = el.querySelector('[data-k="fp"]'); if (fs) fs.onchange = e => { (S.kw[k.nr] ||= {}).fp = e.target.value; stamp('kw|' + k.nr + '|fp'); save(); kwRow(el); }; }
@@ -1358,7 +1354,7 @@ function showKwPlan(nr) { const p = B?.kwPlan?.[nr], k = kwBy(nr); if (!p || !k)
   w.querySelector('#rKpT').textContent = `KW ${nr} · ${k.von} – ${k.bis}`;
   w.querySelector('#rKpS').textContent = `${k.name} · Bl. ${p.bl.join(', ')}${p.fehlt?.length ? ' · nicht im Plan: ' + p.fehlt.join(', ') : ''} · Mast antippen = Mastkarte`;
   w.hidden = false; const W = w.querySelector('#rKpW'); W.scrollLeft = 0; W.scrollTop = 0; }
-function goMast(id) { q('#rTabs button[data-t="stp"]')?.click(); const Q = q('#rQ'); Q.value = id; renderStp();
+function goMast(id) { q('#rTabs button[data-t="stp"]')?.click(); renderStp();
   const d = q(`#r-stp details[data-m="${CSS.escape(id)}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
 REG.addEventListener('click', e => { const mvb = e.target.closest('[data-mv]'); if (mvb) { e.preventDefault(); const [id, k] = mvb.dataset.mv.split('|'); mvSet(id, k); return; }
   const st = e.target.closest('.rvstr'); if (st) { showLp(e.target.closest('[data-strm]')?.dataset.strm || st.dataset.str.split('|')[1], 'lp'); return; }
@@ -1383,7 +1379,6 @@ REG.addEventListener('click', e => { const mvb = e.target.closest('[data-mv]'); 
     if (k3t) { if (!klb.dataset.k3d) MB.open = false; else d.hidden = false; kl3d(...k3t.dataset.k3d.split('|')); return; }
     d.hidden = false;
     d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  const kpb = e.target.closest('[data-kwp]'); if (kpb) { e.preventDefault(); showKwPlan(kpb.dataset.kwp); return; }
   if (!B) return; const ct = e.target.closest('#rNameCh, #rAdm, #rQr, [data-rq]');
   if (ct) { e.preventDefault(); if (ct.id === 'rNameCh') nameChange(); else if (ct.id === 'rAdm') admSetup(); else if (ct.id === 'rQr') qrNeu(); else rqDo(ct.dataset.rq, ct.dataset.ok === '1'); return; }
   const ar = e.target.closest('[data-ar]');
@@ -1482,7 +1477,7 @@ function exportXlsx() {
     ars.push([m.id, a.t, a.gl || '', ...(a.w || ['', '', '', '']), S.ar[m.id] ? { v: 'ausgerichtet' + xWho('ar|' + m.id), s: 3 } : { v: 'offen', s: 6 }, a.hw || '']); });
   const bes = [[{ v: 'Bestücken – Montagehöhen [m]', s: 5 }], ['MF = von Mastfuß, SO = von Schienenoberkante; SO zu MF: ↑ SO über MF, ↓ SO unter MF'], [],
     ['Mast', 'Ausl. oben v. MF', 'Ausl. unten v. MF', 'Ausl. oben v. SO', 'Ausl. unten v. SO', 'SO zu MF', 'Rsp v. MF', 'Rsp 2 v. MF', 'GFW v. MF', 'FA v. MF', 'FA 2 v. MF', 'MGA v. MF', 'Ankerseil ber.', 'Ankerseil Bestell', 'Status'].map(H)];
-  if (B.bestueckung) B.maste.forEach(m => { const a = effA(m, bA(m)); if (!a || (k && !mastVis(m, '', String(k.nr)))) return;
+  if (B.bestueckung) B.maste.forEach(m => { const a = effA(m, bA(m)); if (!a || (k && !mastVis(m, String(k.nr)))) return;
     const c2 = v => v == null ? '' : { v, s: 7 };
     bes.push([m.id, ...a.ab.map(c2), soMF(a), c2(a.rsp[0]), c2(a.rsp[1]), c2(a.gfw), c2(a.fa[0]), c2(a.fa[1]), c2(a.mga), c2(ankerSeil(m, a)?.s), c2(ankerSeil(m, a)?.b), S.be[m.id] ? { v: 'bestückt' + xWho('be|' + m.id), s: 3 } : { v: 'offen', s: 6 }]); });
   const blob = xlsx([
