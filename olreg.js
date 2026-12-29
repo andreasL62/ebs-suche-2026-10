@@ -91,7 +91,10 @@ const auslSoll = L => { const t = T(); if (L == null || t == null) return null; 
 const rsSoll = L => { const t = T(); if (L == null || t == null) return null; const d = cfg().rsUe * cfg().alpha * 1e-6 * L * (t - cfg().tm) * 1000; return { a: cfg().rsMitte + d, kl: 1.75 + d / 1600, gr: 1.75 - d / 1600 }; };
 const chk = (ist, sol, tol) => { if (ist == null || sol == null) return null; const d = ist - sol; return { d, ok: Math.abs(d) <= tol }; };
 const ck = (r, f, sol, tol) => r['ok_' + f] ? { d: 0, ok: true, hk: true } : chk(num(r[f]), sol, tol);
-function kwFP(k) { const r = S.kw[k.nr] || {}; let fp = r.fp || k.fp;
+/* Längen lt. KW-Tabelle („455,5/FP/409“ = Anfang/FP/Ende). Mit Festpunkt lt. Plan gelten sie fest, eine alte Handauswahl zählt dann nicht. */
+const fpLt = k => { const t = k.fp && /([\d,]+)\/FP\/([\d,]+)/.exec(k.fpText || ''); return t ? { a: num(t[1]), b: num(t[2]) } : null; };
+const lTxt = v => f2(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 : 1);
+function kwFP(k) { const r = S.kw[k.nr] || {}; let fp = fpLt(k) ? k.fp : r.fp || k.fp;
   if (!fp) { if (k.vonFD === 'f' && k.bisFD !== 'f') fp = k.von; else if (k.bisFD === 'f' && k.vonFD !== 'f') fp = k.bis; } return fp || null; }
 function Lauto(id, nr) { if (!nr) return null; const k = kwBy(nr); if (!k) return null; const fp = kwFP(k); if (!fp) return null;
   const a = lageKm(id), b = lageKm(fp); return a == null || b == null ? null : Math.abs(a - b) * 1000; }
@@ -116,8 +119,9 @@ const asVal = (as, key) => as == null ? '' : Math.round(as / 10) === 0 ? '0' : M
 const asRest = (as, key) => { const tol = '±' + fmtU('aus', cfg().tolAus).replace(/^[+-]/, '') + ' cm'; if (as == null) return 'T und L eingeben';
   if (Math.round(as / 10) === 0) return 'Mitte ' + tol; const n = ausNb(key), sd = n ? (as > 0 ? n.pos : n.neg) : null; return (sd && sd.id ? sd.id + ' ' : '') + tol; };
 const asTxt = (as, key) => 'Soll: ' + (as == null ? 'T und L eingeben' : Math.round(as / 10) === 0 ? 'Mittelstellung (0 cm)' : ausFmt(as, key, { mast: 1 })) + ' · ±' + fmtU('aus', cfg().tolAus).replace(/^[+-]/, '') + ' cm';
-function rsEnd(k, e) { const r = S.kw[k.nr] || {}, mid = e === 'a' ? k.von : k.bis, fp = kwFP(k); let auto = null;
-  if (fp) { if ((k.vonFD === 'f') !== (k.bisFD === 'f')) auto = k.laenge; else { const a = lageKm(mid), b = lageKm(fp); if (a != null && b != null) auto = Math.abs(a - b) * 1000; } }
+function rsEnd(k, e) { const r = S.kw[k.nr] || {}, mid = e === 'a' ? k.von : k.bis, fp = kwFP(k), lt = fpLt(k); let auto = null;
+  if (lt) auto = lt[e]; else if (fp) { if ((k.vonFD === 'f') !== (k.bisFD === 'f')) auto = k.laenge; else { const a = lageKm(mid), b = lageKm(fp); if (a != null && b != null) auto = Math.abs(a - b) * 1000;
+    else { const o = lageKm(e === 'a' ? k.bis : k.von); if (b != null && o != null && k.laenge) auto = k.laenge - Math.abs(o - b) * 1000; } } }   // km des Endes unbekannt: KW-Länge minus andere Seite
   const L = num(r['L' + e]) ?? auto, so = rsSoll(L), ist = num(r['a' + e]); return { L, auto, so, ist, c: chk(ist, so && so.a, cfg().tolRS), r }; }
 const mA = v => v == null ? '' : (Math.round(v / 10) / 100).toFixed(2).replace('.', ',');
 function kwEnd(id) { const k = kwObj(); if (!k) return ''; const art = (a, b) => a === 'f' && b === 'f' ? 'FA' : 'Rsp';
@@ -126,7 +130,7 @@ function kwEndInfo(id) { const k = kwObj(); if (!k) return ''; const e = id === 
   const fd = e === 'a' ? k.vonFD : k.bisFD, ts = e === 'a' ? k.vonTS : k.bisTS;
   if (fd === 'f' && ts === 'f') return `<div class="rnote">${kwEnd(id)}: kein Radspanner</div>`;
   const x = rsEnd(k, e);
-  return `<div class="rnote">${kwEnd(id)}: L zum FP ${x.L != null ? Math.round(x.L) + ' m' : '?'} · Soll a unter Spannseil <b>${x.so ? mA(x.so.a) + ' m' : 'T eingeben'}</b>${x.r['ok' + e] ? ' · <b>✓ i.O.</b>' : ' · offen'} (Abhaken unter „Kettenwerke“)</div>`; }
+  return `<div class="rnote">${kwEnd(id)}: L zum FP ${x.L != null ? lTxt(x.L) + ' m' : '?'} · Soll a unter Spannseil <b>${x.so ? mA(x.so.a) + ' m' : 'T eingeben'}</b>${x.r['ok' + e] ? ' · <b>✓ i.O.</b>' : ' · offen'} (Abhaken unter „Kettenwerke“)</div>`; }
 
 /* ---------- Zeichnungen im Viewer der App ---------- */
 function ebsTag(nr, txt) { return nr ? `<button type="button" class="rtag rebs" data-ebs="${nr}" title="Zeichnung Ebs ${nr} öffnen">${txt}</button>` : `<span class="rtag">${txt}</span>`; }
@@ -929,13 +933,13 @@ function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = 
   let rows = ''; [['a', k.von, k.vonFD, k.vonTS], ['b', k.bis, k.bisFD, k.bisTS]].forEach(([e, mid, fd, ts]) => {
     if (fd !== 'b' && ts !== 'b') { rows += `<tr><td>${mid}</td><td>FA</td><td colspan="3" class="rhint">kein Radspanner</td></tr>`; return; }
     const x = rsEnd(k, e);
-    rows += `<tr><td>${mid}</td><td>Rsp</td><td><input type="number" class="rL" max="750" data-k="L${e}" aria-label="L zum FP [m], ${h(String(mid).replace(/<[^>]*>/g, ''))}" value="${h(r['L' + e] ?? '')}" placeholder="${x.auto != null ? Math.round(x.auto) : ''}"></td>
+    rows += `<tr><td>${mid}</td><td>Rsp</td><td><input type="number" class="rL" max="750" data-k="L${e}" aria-label="L zum FP [m], ${h(String(mid).replace(/<[^>]*>/g, ''))}" value="${h(r['L' + e] ?? '')}" placeholder="${x.auto != null ? lTxt(x.auto) : ''}"></td>
       <td>${x.so ? mA(x.so.a) : '–'}</td>
       <td><label class="rok"><input type="checkbox" data-k="ok${e}" ${r['ok' + e] ? 'checked' : ''}>i.O.</label></td></tr>`; });
   el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag" title="Länge [m]">${f2(k.laenge, 1)}</span>${B.kwPlan?.[k.nr] ? `<button type="button" class="secbtn rkwpb" data-kwp="${k.nr}" title="Lageplan von ${h(k.von)} bis ${h(k.bis)}">Plan</button>` : ''}
-    <label class="rhint">FP <select data-k="fp"><option value="">${fp && !r.fp ? fp + (k.fp ? ' (lt. Lageplan)' : ' (FA)') : '– wählen –'}</option>${ms}</select></label>${k.fpText ? `<span class="rhint">${h(k.fpText)}</span>` : ''}</div>
+    ${fpLt(k) ? `<span class="rhint">FP <b>${h(k.fp)}</b></span>` : `<label class="rhint">FP <select data-k="fp"><option value="">${fp && !r.fp ? fp + (k.fp ? ' (lt. Lageplan)' : ' (FA)') : '– wählen –'}</option>${ms}</select></label>`}${k.fpText ? `<span class="rhint">${h(k.fpText)}</span>` : ''}</div>
     <div class="rtw"><table class="rkwt"><tr><th>Abfangung</th><th>Art</th><th>L zum FP</th><th>Soll</th><th>Ist</th></tr>${rows}</table></div>`;
-  el.querySelector('[data-k="fp"]').onchange = e => { (S.kw[k.nr] ||= {}).fp = e.target.value; stamp('kw|' + k.nr + '|fp'); save(); kwRow(el); }; }
+  const fs = el.querySelector('[data-k="fp"]'); if (fs) fs.onchange = e => { (S.kw[k.nr] ||= {}).fp = e.target.value; stamp('kw|' + k.nr + '|fp'); save(); kwRow(el); }; }
 
 /* Auswertung */
 function rowsFor() { return stpList().filter(x => !kwSel() || kwOf(x.key) === kwSel()); }
@@ -1412,7 +1416,7 @@ function exportXlsx() {
     ['KW', 'Bezeichnung', 'Mast', 'Abfangung', 'L zum FP [m]', 'Soll a [m]', 'Status', 'Notiz'].map(H)];
   B.kettenwerke.filter(x => !k || x.nr === k.nr).forEach(x => [['a', x.von, x.vonFD], ['b', x.bis, x.bisFD]].forEach(([e, mid, fd]) => {
     if (fd !== 'b') { rs.push([x.nr, x.name, mid, 'FA']); return; } const y = rsEnd(x, e);
-    rs.push([x.nr, x.name, mid, 'Rsp', y.L != null ? Math.round(y.L) : '', y.so ? { v: Math.round(y.so.a / 10) / 100, s: 7 } : '', y.r['ok' + e] ? { v: 'i.O.', s: 3 } : { v: 'offen', s: 6 }, y.r['n' + e] || '']); }));
+    rs.push([x.nr, x.name, mid, 'Rsp', y.L != null ? Math.round(y.L * 10) / 10 : '', y.so ? { v: Math.round(y.so.a / 10) / 100, s: 7 } : '', y.r['ok' + e] ? { v: 'i.O.', s: 3 } : { v: 'offen', s: 6 }, y.r['n' + e] || '']); }));
   const ars = [[{ v: 'Mastausrichtung (Ebs 02.03.13 Bl. 1 / 02.03.14 Bl. 1)', s: 5 }], ['Eckstiel-Abstand zur Lotrechten in mm/m (Waage 1,0 m), Blick vom Gleis zum Mast'], [],
     ['Mast', 'Typ', 'Blick von', 'vorne', 'hinten', 'links', 'rechts', 'Status', 'Hinweis'].map(H)];
   if (B.ausrichtung) B.maste.forEach(m => { const a = B.ausrichtung[m.id]; if (!a) return;
