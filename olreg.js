@@ -152,11 +152,19 @@ function shell() {
     <div class="rkwrow"><select id="rKw" class="rkwsel" aria-label="Kettenwerk / Abschnitt"></select><button type="button" class="iconbtn" id="rKwP" title="Lageplan dieses Kettenwerks (Anfang bis Ende)" hidden>Plan</button><span id="rDl" hidden></span></div>
     <div class="rbar2">
       <span class="rtin"><select id="rT" aria-label="Temperatur °C" title="Temperatur auswählen (−30 bis +70 °C)"><option value="">T</option>${tOpts()}</select>°C</span>
+    </div>
+    </div>
+    <div class="rsumbar" id="rSumBar">
+      <div class="rsuminfo"><span id="rSumBs"></span><span id="rSumKw"></span></div>
+      <div class="rsumside"><button type="button" id="rSumEdit">ändern</button><button type="button" id="rSumT"></button></div>
+    </div>
+    <div class="rsubrow">
+    <div class="rsearchbar">
       <input id="rQ" type="search" placeholder="Mast suchen" aria-label="Suche">
-      <select id="rFlt" aria-label="Filter"><option value="">alle</option><option value="open">offen</option><option value="nok">außer Tol.</option><option value="ok">i.O.</option></select>
+      <div class="rchips" id="rFlt" role="group" aria-label="Filter"><button type="button" class="on" data-fl="">alle</button><button type="button" data-fl="open">offen</button><button type="button" data-fl="nok">außer Tol.</button><button type="button" data-fl="ok">i.O.</button></div>
     </div>
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="bau"><span class="rlg">Baufortschritt</span><span class="rsm">Bau</span></button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
     </div>
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="aus"><span class="rlg">Fertigmeldung</span><span class="rsm">Meld.</span></button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
     <button type="button" class="rgrip" id="rGrip" aria-label="Kopfzeilen ein- oder ausklappen" title="Baustelle, Kettenwerk und Temperatur ein-/ausklappen"></button>
   </div>
   <div class="rmain">
@@ -167,17 +175,19 @@ function shell() {
       <div class="rimpb" id="rImpB" hidden><h3>Baustelle einrichten</h3>
         <p class="rhint">Baustellen-Datei (<b>*.olreg</b>) auf diesem Gerät auswählen. Mit Online-Abgleich ist das nicht nötig, dann kommen die Baustellen von selbst.</p>
         <p class="rrow"><label class="secbtn rfile">Baustelle importieren (.olreg)<input type="file" id="rImp" hidden></label></p></div></div>
-    <section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-cfg" hidden></section></div>`;
+    <section id="r-stp"></section><section id="r-kw" hidden></section><section id="r-ar" hidden></section><section id="r-be" hidden></section><section id="r-aus" hidden></section><section id="r-bau" hidden></section><section id="r-cfg" hidden></section></div>`;
   q('#rClose').onclick = close; window.ebsTagNacht?.();   // Tag/Nacht-Knopf gleich mit dem richtigen Zeichen
   try { localStorage.removeItem('ebs2.kopfunten'); } catch { }   // Schalter aus v255 entfällt, Kopf bleibt oben
   devUp();
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
-  q('#rBs').onchange = e => e.target.value === '' ? null : loadBs(e.target.value);
+  q('#rBs').onchange = e => { if (e.target.value === '') return; loadBs(e.target.value); };
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); allZu(); };
-  q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); render(); };
+  q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); sumSet(); render(); REG.classList.add('rhid'); };
+  q('#rSumEdit').onclick = () => REG.classList.remove('rhid');
+  q('#rSumT').onclick = () => { REG.classList.remove('rhid'); q('#rT').focus(); };
+  q('#rFlt').onclick = e => { const b = e.target.closest('button[data-fl]'); if (!b) return; qa('#rFlt button').forEach(x => x.classList.toggle('on', x === b)); renderStp(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
   q('#rQ').oninput = () => { if (tab() === 'stp') renderStp(); else if (tab() === 'ar') renderAr(); else if (tab() === 'be') renderBe(); };
-  q('#rFlt').onchange = renderStp;
 /* Griff-Strich unter den Reitern: Baustelle, Kettenwerk, Temperatur/Suche ein-/ausklappen (nur per Antippen, nicht beim Scrollen) */
   q('#rGrip').onclick = () => { const on = !REG.classList.contains('rhid'); if (on) document.activeElement?.blur?.(); else devUp(); REG.classList.toggle('rhid', on); };
 }
@@ -185,19 +195,28 @@ function shell() {
 function devUp() { const im = q('#rImpB'); if (im) im.hidden = !!syCfg(); }
 const tab = () => q('#rTabs button.on').dataset.t;
 function render() { window.D3?.sperre(); devUp(); q('#rDev').hidden = !!B && tab() !== 'cfg';   // Name, Import unter ⚙ (ohne Baustelle immer sichtbar)
-  if (!B) return renderEmpty(); ['stp', 'kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = t !== tab());
-  ({ stp: renderStp, kw: renderKw, ar: renderAr, be: renderBe, aus: renderAus, cfg: renderCfg })[tab()](); }
+  if (!B) return renderEmpty(); ['stp', 'kw', 'ar', 'be', 'aus', 'bau', 'cfg'].forEach(t => q('#r-' + t).hidden = t !== tab());
+  ({ stp: renderStp, kw: renderKw, ar: renderAr, be: renderBe, aus: renderAus, bau: renderBau, cfg: renderCfg })[tab()](); }
 const neuHint = () => syCfg() ? 'Eine neue Datei vom PC kommt über den Online-Abgleich von selbst.' : 'Neue .olreg vom PC importieren.';
-function renderEmpty() { ['kw', 'ar', 'be', 'aus', 'cfg'].forEach(t => q('#r-' + t).hidden = true); q('#r-stp').hidden = false;
+function renderEmpty() { ['kw', 'ar', 'be', 'aus', 'bau', 'cfg'].forEach(t => q('#r-' + t).hidden = true); q('#r-stp').hidden = false;
   q('#rSub').textContent = ''; q('#r-stp').innerHTML = `<div class="rnote">Noch keine Baustelle auf diesem Gerät. ${syCfg() ? 'Die Baustellen kommen über den Online-Abgleich von selbst, sobald das Gerät Netz hat.' : 'Die Baustellen-Datei (<b>*.olreg</b>) wird am PC erzeugt und oben unter <b>Baustelle einrichten</b> importiert.'}</div>
     ${syCfg() ? '' : '<div class="rcard rpad"><p class="rhint">Neu hier? Dein Admin zeigt dir Code 2 und 3, danach kommen die Baustellen von selbst.</p><p class="rrow"><button type="button" class="primarybtn" data-scan>Code 2 und 3 einlesen</button></p></div>'}`; }
 function head() {
   const sel = q('#rBs'); sel.innerHTML = list.map(b => `<option value="${h(b.id)}">${h(b.name)}</option>`).join('') + (list.length ? '' : '<option value="">– keine Baustelle –</option>');
-  if (!B) return; sel.value = B.meta.id;
+  if (!B) { sumSet(); return; } sel.value = B.meta.id;
   q('#rSub').textContent = [B.meta.strecke, B.meta.bereich, B.meta.bauart].filter(Boolean).join(' · ');
   q('#rKw').innerHTML = '<option value="">alle Kettenwerke</option>' + B.kettenwerke.map(k => `<option value="${k.nr}">KW ${k.nr} – ${h(k.name)} (${k.von}–${k.bis})</option>`).join('');
   q('#rKw').value = kwSel(); kwPBtn(); dlBtns(); tSet(S.g.T); S.g.Date = new Date().toISOString().slice(0, 10); q('#rDate').value = S.g.Date;   // Datum = heute (für die Fertigmeldung), keine Eingabe mehr
-  q('#rName').value = S.g.Name || ''; nameLock();
+  q('#rName').value = S.g.Name || ''; nameLock(); sumSet();
+}
+/* Kopf-Kurzzeile (Nutzer 2026-12-29): zeigt Baustelle/KW/Temperatur, wenn der Kopf eingeklappt ist (#reg.rhid) */
+function sumSet() { const bs = q('#rSumBs'), kw = q('#rSumKw'), bt = q('#rSumT'); if (!bs) return;
+  if (!B) { bs.textContent = 'Keine Baustelle gewählt'; kw.textContent = ''; bt.textContent = ''; bt.classList.remove('rsumtwarn'); return; }
+  const k = kwObj(), t = T();
+  bs.textContent = B.meta.name;
+  kw.textContent = k ? 'KW ' + k.nr + ' – ' + k.name : 'alle Kettenwerke';
+  bt.textContent = t != null ? t + ' °C' : '⚠ T eingeben';
+  bt.classList.toggle('rsumtwarn', t == null);
 }
 
 /* Soll-b-Maß je Stützpunkt (mit Korrekturen aus der App) für die zugeklappte Zeile */
@@ -781,10 +800,10 @@ function doneTxt(m) { const ks = kwSel(), ks2 = m.stp.map((s, i) => m.id + '#' +
 /* Status des Mastes (i.O. / außer Tol. / offen) für die zugeklappte Zeile; upd() hält ihn beim Eintippen aktuell */
 function mastSt(m) { const ks = kwSel(), sts = m.stp.map((s, i) => (!ks || kwOf(m.id + '#' + i) === ks) ? stpStatus(m.id + '#' + i, m, s) : null).filter(Boolean);
   return sts.includes('nok') ? 'nok' : sts.length && sts.every(x => x === 'ok') ? 'ok' : 'open'; }
-const stTxt = st => st === 'ok' ? 'i.O.' : st === 'nok' ? 'außer Tol.' : '';
+const stTxt = st => st === 'ok' ? '✓ i.O.' : st === 'nok' ? '✗ außer Tol.' : '⚠ offen';
 function stSum(el, m) { const st = mastSt(m); el.textContent = stTxt(st); el.className = 'rtag ' + st; }
 function renderStp() {
-  const qq = (q('#rQ').value || '').toLowerCase(), fl = q('#rFlt').value, ks = kwSel(); let o = '';
+  const qq = (q('#rQ').value || '').toLowerCase(), fl = q('#rFlt button.on')?.dataset.fl || '', ks = kwSel(); let o = '';
   const fp = B.festpunktMaste || {};
   B.maste.forEach(m => {
     if (qq && !(m.id + ' ' + m.bem).toLowerCase().includes(qq)) return;
@@ -793,8 +812,8 @@ function renderStp() {
     const st = mastSt(m);
     if (fl && fl !== st) return;
     o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag abf">${endT}</span>` : ''}
-      ${fp[m.id] ? `<span class="rtag abf">× ${h(fp[m.id])}</span>` : ''}<span class="rtag open" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m)}</span>
-      <span class="rtag" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m)}</span><span class="rtag ${st}" data-ssum="${m.id}">${stTxt(st)}</span><span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
+      ${fp[m.id] ? `<span class="rtag abf">× ${h(fp[m.id])}</span>` : ''}<span class="rtag val" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m) ? 'b ' + bsumTxt(m) : ''}</span>
+      <span class="rtag val" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m) ? 'Ausl. ' + asumTxt(m) : ''}</span><span class="rtag ${st}" data-ssum="${m.id}">${stTxt(st)}</span><span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
   });
   const k = kwObj();
   if (k && !qq) { const ext = id => !mast(id), fm = id => `<div class="rnote">${kwEnd(id)}: Mast ${id}${mastKm(id) != null ? ' (km ' + mastKm(id).toFixed(4).replace('.', ',') + ')' : ''} – außerhalb dieser Unterlagen</div>`;
@@ -818,9 +837,9 @@ function allZu() { let b = q('#rAllZu');
 function fld(f, lab, r, sol, sf, tol, bv) { const kor = num(r[sf]) != null && num(r[sf]) !== bv, u = U[f], im = u.sg ? '' : ' inputmode="decimal"', w = 'rv' + (u.sg ? ' rvs' : '');
   return `<label class="rf">${lab}<span class="rrow"><span class="rpre">Ist</span><input type="text"${im} data-f="${f}" aria-label="${lab} Ist" value="${h(fmtU(f, num(r[f])))}" class="${w}"><label class="rok"><input type="checkbox" aria-label="${lab} i.O." data-f="ok_${f}" ${r['ok_' + f] ? 'checked' : ''}>i.O.</label></span>
   <span class="rrow rhint"><span class="rpre">Soll</span><input type="text"${im} data-f="${sf}" aria-label="${lab} Soll" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"> ±${fmtU(f, tol).replace(/^[+-]/, '')} ${u.u}</span>${kor ? `<span class="rhint rkortxt">korrigiert – Stammdaten ${fmtU(f, bv, { unit: 1 })}</span>` : ''}<span class="rd" data-d="${f}"></span></label>`; }
-function stpHtml(m) { const id = m.id, c = cfg(); let x = `<div class="rstamm">
+function stpHtml(m) { const id = m.id, c = cfg(); let x = `<details class="rstammbox"><summary>Stammdaten <small>(km, Profil, Mastlänge …)</small></summary><div class="rstamm">
     <div><b>km</b><input data-km="${id}" aria-label="km" value="${h(S.km[id] ?? (m.km ?? B.kmExtern?.[id] ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)} ${fm3dBtn(m)}</div>
-    <div><b>Mastlänge</b>${f2(m.ml)} m</div><div><b>SO über FOK (e)</b>${m.e.map(v => f2(v)).join(' / ')} m</div><div><b>MVK</b>${m.mvk.map(v => f2(v)).join(' / ')} m</div>${m.ankb ? `<div><b>Ankerbolzen</b>${m.ankb.n ? m.ankb.n + ' × ' : ''}Ø ${m.ankb.d} mm${m.ankb.l ? ', ' + f2(m.ankb.l) + ' m lang' : ''}</div>` : ''}</div>
+    <div><b>Mastlänge</b>${f2(m.ml)} m</div><div><b>SO über FOK (e)</b>${m.e.map(v => f2(v)).join(' / ')} m</div><div><b>MVK</b>${m.mvk.map(v => f2(v)).join(' / ')} m</div>${m.ankb ? `<div><b>Ankerbolzen</b>${m.ankb.n ? m.ankb.n + ' × ' : ''}Ø ${m.ankb.d} mm${m.ankb.l ? ', ' + f2(m.ankb.l) + ' m lang' : ''}</div>` : ''}</div></details>
     ${kwEndInfo(id)}<div class="rhint">${h(m.bem) || ''}</div>`;
   const ks = kwSel(), hid = m.stp.map((s, i) => i).filter(i => ks && kwOf(id + '#' + i) !== ks);
   if (hid.length) x += `<div class="rhint">Ausgeblendet (anderes Kettenwerk): ${hid.map(i => stpLbl(m.stp[i], i) + ' = KW ' + (kwOf(id + '#' + i) || '–')).join(', ')}</div>`;
@@ -912,7 +931,7 @@ function mvSet(id, k) { const m = mast(id), d = q(`#r-stp details[data-m="${CSS.
   delete STRX[kwSel() + '|' + id]; MV[id] = k; fillBody(d); }
 function refreshMast(m) { const d = q(`#r-stp details[data-m="${CSS.escape(m.id)}"]`); if (d?.open) fillBody(d); }
 function upd(el) { const key0 = el.dataset.key, m0 = mast(key0.split('#')[0]), sumB = el.closest('details')?.querySelector('[data-bsum]'), sumA = el.closest('details')?.querySelector('[data-asum]');
-  if (sumB) sumB.textContent = bsumTxt(m0); if (sumA) sumA.textContent = asumTxt(m0); const sumD = el.closest('details')?.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m0); const sumS = el.closest('details')?.querySelector('[data-ssum]'); if (sumS) stSum(sumS, m0);
+  if (sumB) { const bt = bsumTxt(m0); sumB.textContent = bt ? 'b ' + bt : ''; } if (sumA) { const at = asumTxt(m0); sumA.textContent = at ? 'Ausl. ' + at : ''; } const sumD = el.closest('details')?.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m0); const sumS = el.closest('details')?.querySelector('[data-ssum]'); if (sumS) stSum(sumS, m0);
   const key = el.dataset.key, [id, i] = key.split('#'), m = mast(id), s = m.stp[+i], r = S.m[key] || {}, so = soll(key, m, s), c = cfg();
   const set = (f, res) => { const d = el.querySelector(`[data-d="${f}"]`); if (!d) return; if (!res) { d.textContent = ''; d.className = 'rd'; return; }
     d.textContent = res.hk ? '✓ i.O. (abgehakt)' : fmtU(f, res.d, { sign: 1, unit: 1 }) + ' ' + (res.ok ? '✓ i.O.' : '✗ korrigieren'); d.className = 'rd ' + (res.ok ? 'ok' : 'nok'); };
@@ -940,6 +959,45 @@ function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = 
     ${fpLt(k) ? `<span class="rhint">FP <b>${h(k.fp)}</b></span>` : `<label class="rhint">FP <select data-k="fp"><option value="">${fp && !r.fp ? fp + (k.fp ? ' (lt. Lageplan)' : ' (FA)') : '– wählen –'}</option>${ms}</select></label>`}${k.fpText ? `<span class="rhint">${h(k.fpText)}</span>` : ''}</div>
     <div class="rtw"><table class="rkwt"><tr><th>Abfangung</th><th>Art</th><th>L zum FP</th><th>Soll</th><th>Ist</th></tr>${rows}</table></div>`;
   const fs = el.querySelector('[data-k="fp"]'); if (fs) fs.onchange = e => { (S.kw[k.nr] ||= {}).fp = e.target.value; stamp('kw|' + k.nr + '|fp'); save(); kwRow(el); }; }
+
+/* ---------- Baufortschritt Oberleitung (Nutzer 2026-12-29, Vorschlag): Aufbau abhaken – TS/FD je Kettenwerk,
+   der Rest je Stützpunkt. Eigene Felder (S.kw[nr].okTs/okFd, S.m[key].ok_ys/ok_ha/ok_zv/ok_cu) laufen über dieselben
+   allgemeinen Eingabe-Handler wie die Messwerte (Zeitstempel/Name/Online-Abgleich oben), ohne sie anzufassen.
+   „Ausleger eingestellt" (ok_aus) ist das vorhandene Feld aus der Mast-Karte „Stützpunkt" – hier nur mit angezeigt. */
+const BAU_F = [['ok_ys', 'Y-Seile', 'eingebaut', []], ['ok_ha', 'Hänger', 'eingebaut', ['07.42.54']], ['ok_zv', 'Zusatzverb.', 'gepresst', ['55.01.11', '55.01.12']], ['ok_cu', 'Cupal', 'eingebaut', ['10.02.02']]];
+/* Y-Seile nur bei Re 200 und an befahrenen Stützpunkten (Andreas 2026-12-29). „befahren“ = Kehrwert von stpLbl()s
+   „hoch“-Erkennung (hochgezogener Stützpunkt, Ausleger 30.05.01 allein ohne „+“). Bei gemischter Kettenwerk-Bauart
+   (z. B. „Re 200 / Re 100 / Re 60“, kommt bei manchen Baustellen vor) oder ohne Kettenwerk-Zuordnung lässt sich
+   Re 100/200 nicht sicher je Stützpunkt bestimmen – dort bleibt der Haken sicherheitshalber sichtbar statt zu raten. */
+const bauHoch = s => /30\.05\.01/.test(s.ausleger || '') && !/\+ 30\.05\.01/.test(s.ausleger || '');
+function ysOk(key, s) { const k = kwBy(kwOf(key));
+  if (k && !/\//.test(k.bauart || '') && !/^Re\s*200\b/i.test(k.bauart || '')) return false;   // eindeutig keine Re 200
+  return !bauHoch(s); }
+function bauRows(k) { return stpList().filter(x => kwOf(x.key) === String(k.nr)); }
+function bauPct(k) { const rows = bauRows(k), kwr = S.kw[k.nr] || {};
+  let done = (kwr.okTs ? 1 : 0) + (kwr.okFd ? 1 : 0), total = 2;
+  rows.forEach(({ s, key }) => { const r = S.m[key] || {}, ys = ysOk(key, s);
+    total += 1 + (ys ? 1 : 0) + 3; if (r.ok_aus) done++; if (ys && r.ok_ys) done++; if (r.ok_ha) done++; if (r.ok_zv) done++; if (r.ok_cu) done++; });
+  return total ? Math.round(done / total * 100) : 0; }
+function bauOvwRow(k) { const p = bauPct(k), on = String(k.nr) === kwSel();
+  return `<button type="button" class="rbaukw${on ? ' on' : ''}" data-baukw="${h(k.nr)}"><span class="rbaukwn"><b>KW ${h(k.nr)}</b><span>${h(k.von)} – ${h(k.bis)} · ${bauRows(k).length} Stp.</span></span><span class="rbaubar"><span style="width:${p}%"></span></span><span class="rbaupct">${p}%</span></button>`; }
+function bauKwCard(k) { const kwr = S.kw[k.nr] || {};
+  const chk = (f, lab) => { const ok = !!kwr[f];
+    return `<div class="rbauchk"><label><input type="checkbox" data-k="${f}" ${ok ? 'checked' : ''}>${lab}</label>${whoSp('kw|' + k.nr + '|' + f, ok)}</div>`; };
+  return `<div class="rcard rpad" data-kwr="${h(k.nr)}"><h3>Je Kettenwerk – KW ${h(k.nr)} ${h(k.name)}</h3>${chk('okTs', 'Tragseil (TS) gezogen')}${chk('okFd', 'Fahrdraht (FD) gezogen')}</div>`; }
+function bauMastTable(k) { const rows = bauRows(k);
+  const dot = (key, f, ok) => `<td><label class="rbaudot"><input type="checkbox" data-f="${f}" ${ok ? 'checked' : ''} aria-label="${f}">${whoSp('m|' + key + '|' + f, ok)}</label></td>`;
+  const tr = rows.map(({ m, s, i, key }) => { const r = S.m[key] || {}, ys = ysOk(key, s);
+    return `<tr class="rstp" data-key="${h(key)}"><td class="rarm">${h(m.id)} ${stpLbl(s, i)}</td>${dot(key, 'ok_aus', !!r.ok_aus)}${BAU_F.map(([f]) => f === 'ok_ys' && !ys ? '<td class="rhint">–</td>' : dot(key, f, !!r[f])).join('')}</tr>`; });
+  return `<div class="rtw"><table class="rart rbau"><thead><tr><th>Mast / Stp</th><th>Ausleger<br>eingestellt<span class="rbautag">vorhanden</span></th>${BAU_F.map(([, n, l, ebs]) => `<th>${h(n)}<br>${h(l)}<span class="rbautag">Vorschlag</span>${(ebs || []).map(c => ebsTag(c, 'Ebs ' + c)).join('')}</th>`).join('')}</tr></thead><tbody>${tr.join('') || '<tr><td colspan="6" class="rhint">keine Stützpunkte</td></tr>'}</tbody></table></div><p class="rhint">– bei Y-Seile: nicht Re 200 oder hochgezogener Stützpunkt, zählt nicht mit.</p>`; }
+function renderBau() {
+  const k = kwObj();
+  q('#r-bau').innerHTML = `<p class="rhint">Vorschlag – Reihenfolge und Aufteilung noch nicht freigegeben.</p>
+    <div class="rcard rpad"><h3>Baustelle auf einen Blick</h3><div class="rbauovw">${B.kettenwerke.map(bauOvwRow).join('')}</div></div>`
+    + (k ? bauKwCard(k) + `<div class="rcard rpad"><h3>Maste in KW ${h(k.nr)}</h3>${bauMastTable(k)}</div>`
+         : '<p class="rhint">Oben ein Kettenwerk antippen oder bei „Kettenwerk / Abschnitt" wählen, um TS/FD und die Maste zu sehen.</p>');
+  qa('[data-baukw]').forEach(b => { b.onclick = () => { q('#rKw').value = b.dataset.baukw; q('#rKw').dispatchEvent(new Event('change')); }; });
+}
 
 /* Auswertung */
 function rowsFor() { return stpList().filter(x => !kwSel() || kwOf(x.key) === kwSel()); }
@@ -1225,7 +1283,7 @@ REG.addEventListener('input', e => { const t = e.target; if (!B) return;
     r[f] = t.type === 'checkbox' ? t.checked : (u && f !== 'L' && t.value.trim() !== '' && num(t.value) != null) ? String(Math.round(num(t.value) * u.k)) : t.value; r.ts = nowIso(); stamp('m|' + st.dataset.key + '|' + f); save(); upd(st); return; }
   const kr = t.closest('[data-kwr]'); if (kr && t.dataset.k && /^ok/.test(t.dataset.k)) { (S.kw[kr.dataset.kwr] ||= {})[t.dataset.k] = t.checked; stamp('kw|' + kr.dataset.kwr + '|' + t.dataset.k); save(); return; }
   if (kr && t.dataset.k && t.dataset.k !== 'fp') { const k = t.dataset.k, v = num(t.value); (S.kw[kr.dataset.kwr] ||= {})[k] = /^a/.test(k) && v != null ? String(Math.round(v * 1000)) : t.value; stamp('kw|' + kr.dataset.kwr + '|' + k); save(); return; }
-  if (t.id === 'rT' || t.id === 'rDate' || t.id === 'rName') { S.g[t.id.slice(1)] = t.value; save(); if (t.id === 'rT') { qa('.rstp').forEach(upd); qa('[data-asum]').forEach(x => { x.textContent = asumTxt(mast(x.dataset.asum)); }); qa('[data-ssum]').forEach(x => stSum(x, mast(x.dataset.ssum))); qa('[data-kwr]').forEach(kwRow); } return; }
+  if (t.id === 'rT' || t.id === 'rDate' || t.id === 'rName') { S.g[t.id.slice(1)] = t.value; save(); if (t.id === 'rT') { qa('.rstp').forEach(upd); qa('[data-asum]').forEach(x => { const at = asumTxt(mast(x.dataset.asum)); x.textContent = at ? 'Ausl. ' + at : ''; }); qa('[data-ssum]').forEach(x => stSum(x, mast(x.dataset.ssum))); qa('[data-kwr]').forEach(kwRow); sumSet(); } return; }
   if (t.dataset.cfg) { S.cfg[t.dataset.cfg] = num(t.value) ?? DEF[t.dataset.cfg]; save(); }
 });
 REG.addEventListener('change', e => { if (e.target.id === 'rName' && !e.target.readOnly && B) { S.g.Name = ''; nameFirst(e.target); return; }
@@ -1341,7 +1399,7 @@ const today = () => (S?.g?.Date || new Date().toISOString().slice(0, 10));
 function norm(o) { return { v: 6, cfg: { ...DEF, ...(B.cfg || {}), ...(o.cfg || {}) }, m: o.m || {}, kw: o.kw || {}, g: o.g || {}, km: o.km || {}, ar: o.ar || {}, be: o.be || {}, kl: o.kl || {}, so: o.so || {}, st: o.st || {}, sy: o.sy || {}, al: o.al || {}, rq: o.rq || {}, cf: o.cf || {}, sent: o.sent || '', q: o.q || {} }; }
 async function refreshList() { const ks = await DB.keys('baustellen'); list = [];
   for (const k of ks) { const b = await DB.get('baustellen', k); list.push({ id: k, name: b?.meta?.name || k }); const o = await DB.get('mess', k); if (o) gLearn(o, o.al); } }
-async function loadBs(id) { B = await DB.get('baustellen', id); if (!B) return; S = norm(await DB.get('mess', id) || {}); gApply(); syConnect(); try { localStorage.setItem(LAST, id); } catch {} head(); render(); }
+async function loadBs(id) { B = await DB.get('baustellen', id); if (!B) return; S = norm(await DB.get('mess', id) || {}); gApply(); syConnect(); try { localStorage.setItem(LAST, id); } catch {} head(); render(); REG.classList.add('rhid'); }
 async function importFile(f) {
   let o; try { o = JSON.parse(await f.text()); } catch { alert('Die Datei ist keine gültige Baustellen-Datei.'); return; }
   if (o.format !== 'olreg' || !o.meta?.id || !Array.isArray(o.maste)) {

@@ -19,9 +19,10 @@ body.regopen { overflow: hidden; }
 #reg .rkwrow .iconbtn { height: 38px; padding: 0 12px; flex: 0 0 auto; }
 #reg button.rkwpb { margin-left: auto; padding: 4px 12px; }
 #reg .rbar2 { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
-#reg .rbar2 #rQ { flex: 1; }
 #reg .rtin { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 13px; }
 #reg .rbar2 input[type=number] { width: 58px; }
+#reg .rsearchbar { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+#reg .rsearchbar #rQ { flex: 1; }
 #reg #rT:placeholder-shown { border-color: #d4a017; background: #fff7dc; }
 #reg select#rT { min-width: 4.2em; font-size: 16px; }
 #reg select#rT:has(option[value=""]:checked) { border-color: #d4a017; background: #fff7dc; }
@@ -135,6 +136,28 @@ body.regopen { overflow: hidden; }
 #reg table.rart th:last-child, #reg table.rart td:last-child { width: 1%; }
 #reg table.rart td:last-child input[type=checkbox] { margin: 0; }
 #reg table.rart .rwho { white-space: normal; width: 72px; margin: 2px auto 0; overflow-wrap: break-word; hyphens: auto; }
+/* Baufortschritt (Vorschlag) */
+#reg .rbauovw { display: flex; flex-direction: column; }
+#reg .rbaukw { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }
+#reg .rbaukw:last-child { border-bottom: 0; }
+#reg .rbaukw.on { background: var(--bg); }
+#reg .rbaukwn { flex: 1; min-width: 0; }
+#reg .rbaukwn b { display: block; font-size: 14px; }
+#reg .rbaukwn span { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#reg .rbaubar { width: 80px; height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; flex: none; }
+#reg .rbaubar span { display: block; height: 100%; background: var(--accent); }
+#reg .rbaupct { width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; flex: none; }
+#reg .rbauchk { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+#reg .rbauchk label { display: flex; align-items: center; gap: 8px; flex: 1; }
+#reg table.rbau tr.rstp { border: 0; margin: 0; padding: 0; }
+#reg table.rbau td { vertical-align: middle; }
+#reg table.rbau { width: auto; min-width: 620px; }
+#reg table.rbau th { white-space: nowrap; }
+#reg table.rbau td.rarm { white-space: nowrap; }
+#reg .rbaudot { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+#reg .rbautag { display: block; font-size: 9px; font-weight: 700; color: #b45309; }
+@media (max-width: 520px) { #reg .rbaukwn span { font-size: 11px; } }
+
 #reg table.rbet { max-width: 900px; }
 #reg table.rbet button.rlpb { white-space: nowrap; text-align: left; line-height: 1.2; }
 @media (max-width: 520px) {
@@ -184,6 +207,28 @@ body.regopen { overflow: hidden; }
 #reg .rcoll { max-height: 90vh; overflow: hidden; transition: max-height .25s ease, opacity .2s ease; }
 #reg.rhid .rcoll { max-height: 0; opacity: 0; pointer-events: none; }
 #reg.rhid .modesw { margin-bottom: 0; }
+/* Kurzzeile Baustelle/KW/Temperatur, wenn der Kopf eingeklappt ist (Nutzer 2026-12-29: Kopf wird nach Auswahl automatisch schmal) */
+#reg .rsumbar { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; font-size: 14px; background: var(--panel); border-top: 1px solid var(--line); }
+#reg.rhid .rsumbar { display: flex; }
+#reg .rsuminfo { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.2; }
+#reg .rsuminfo #rSumBs { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#reg .rsuminfo #rSumKw { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#reg .rsumside { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+#reg .rsumbar #rSumEdit { flex: 0 0 auto; border: 1px solid var(--line); background: var(--bg); color: var(--accent); border-radius: 14px; padding: 6px 12px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+#reg .rsumbar #rSumT { flex: 0 0 auto; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 14px; padding: 6px 12px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+#reg .rsumbar #rSumT.rsumtwarn { background: #fff1c9; color: #8a6200; border-color: transparent; }
+:root[data-theme="dark"] #reg .rsumbar #rSumT.rsumtwarn { background: #332b10; color: #f2dc9a; }
+#reg .rsubrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+#reg .rsubrow .rsearchbar { flex: 1 1 100%; margin-top: 0; }
+#reg .rsubrow .rtabs { flex: 1 1 100%; margin-top: 2px; }
+/* Filter als antippbare Knöpfe statt Dropdown (Nutzer 2026-12-29) */
+#reg .rchips { display: flex; gap: 4px; flex: 0 0 auto; }
+#reg .rchips button { border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 6px 10px; border-radius: 14px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+#reg .rchips button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+@media (max-width: 600px) { #reg .rchips { overflow-x: auto; } }
+/* Soll-Werte in der Mastzeile beschriftet (b-Maß, Auslegerstellung) statt bloßer Zahl */
+#reg .rtag.val { background: #dbe7fb; color: #123f8a; border-color: transparent; }
+:root[data-theme="dark"] #reg .rtag.val { background: #1a2d4a; color: #a9c8ff; }
 /* Griff-Strich unter den Reitern: antippen = Kopfzeilen ein-/ausklappen */
 #reg .rgrip { display: block; width: 100%; height: 18px; margin: 4px 0 -4px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
 #reg .rgrip::before { content: ""; position: absolute; left: 50%; top: 7px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--muted); opacity: .55; }
@@ -334,7 +379,13 @@ body.regopen { overflow: hidden; }
 #reg .rvbar button.on::after { content: ' ›'; }
 #reg .rvbar button:disabled { opacity: .35; cursor: default; }
 #reg .rview { padding: 8px 10px 10px; }
-#reg .rview > .rstamm:first-child { margin-top: 0; }
+#reg .rview > .rstamm:first-child, #reg .rview > .rstammbox:first-child { margin-top: 0; }
+#reg .rstammbox { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 8px; }
+#reg .rstammbox > summary { list-style: none; cursor: pointer; padding: 6px 10px; font-size: 13px; color: var(--muted); }
+#reg .rstammbox > summary::-webkit-details-marker { display: none; }
+#reg .rstammbox > summary::before { content: '▸ '; }
+#reg .rstammbox[open] > summary::before { content: '▾ '; }
+#reg .rstammbox .rstamm { margin: 0; padding: 0 10px 8px; }
 #reg .rvimg img { display: block; max-width: 100%; height: auto; margin: 0 auto 4px; border-radius: 6px; background: #fff; cursor: zoom-in; }
 #reg .rvimg .rhint { display: block; text-align: center; }
 #reg .rkwall > summary { gap: 8px; }
@@ -397,7 +448,7 @@ body.regopen { overflow: hidden; }
 #reg .rgrip::after { content: ""; position: absolute; inset: -4px 0 -16px; }
 #reg .rstp .rgrid { margin-bottom: 10px; }
 /* Handy, offene Karte mit Status: Auslegerstellung steht in der Karte – so bleibt die Zeile einzeilig und nichts springt beim Eintippen */
-@media (max-width: 430px) { #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) { column-gap: 4px; } #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) [data-asum] { display: none; } #reg details[data-m][open] > summary:has([data-ssum]:not(:empty)) .rmid { min-width: 0; } }
+@media (max-width: 430px) { #reg details[data-m][open] > summary:has([data-ssum].ok, [data-ssum].nok) { column-gap: 4px; } #reg details[data-m][open] > summary:has([data-ssum].ok, [data-ssum].nok) [data-asum] { display: none; } #reg details[data-m][open] > summary:has([data-ssum].ok, [data-ssum].nok) .rmid { min-width: 0; } }
 /* Abfangung/Festpunkt am Mast: eigenes Blau, Rot bleibt nur für „außer Tol.“ */
 #reg .rtag.abf { background: #dbe7fb; color: #123f8a; border-color: transparent; }
 :root[data-theme="dark"] #reg .rtag.abf { background: #1a2d4a; color: #a9c8ff; }
@@ -416,7 +467,7 @@ body.regopen { overflow: hidden; }
 /* Bestücken am Handy: Maß mit Pfeil nicht anschneiden */
 @media (max-width: 430px) { #reg table.rart.rbet td.rsomf { padding-left: 0; padding-right: 0; letter-spacing: -.4px; } #reg table.rart.rbet td:not(.rarm) { overflow: visible; } }
 /* Kopf und Plan-Fenster: 44 px hohe Knöpfe und Auswahlfelder */
-#reg .rhead select, #reg .rhead input, #reg .rtabs button { min-height: 44px; }
+#reg .rhead select, #reg .rhead input, #reg .rtabs button, #reg .rchips button, #reg .rsumbar #rSumEdit, #reg .rsumbar #rSumT { min-height: 44px; }
 #reg .rtabs button { border-radius: 22px; min-width: 44px; }
 #reg .rkwrow .iconbtn, #reg .rrow1 .iconbtn, #reg .iconbtn.rfile { height: 44px; }
 #rLp .rlph .iconbtn, #rKp .rlph .iconbtn { height: 44px; min-width: 44px; }
@@ -432,16 +483,24 @@ body.regopen { overflow: hidden; }
   #reg .rcoll > * { min-width: 0; margin: 0; }
   #reg .rrow1 { flex: 3 1 0; } #reg .rkwrow { flex: 5 1 0; } #reg .rbar2 { flex: 4 1 0; }
   #reg .rkwrow select.rkwsel { margin-top: 0; }
-  #reg .rbar2 #rQ { width: 60px; }
-  #reg .rcoll, #reg .rtabs { max-width: 1100px; margin-left: auto; margin-right: auto; }
+  #reg .rcoll, #reg .rtabs, #reg .rsearchbar { max-width: 1100px; margin-left: auto; margin-right: auto; }
+  #reg .rsuminfo { flex-direction: row; gap: 10px; align-items: baseline; }
+  #reg .rsubrow .rsearchbar { flex: 1 1 auto; }
+  #reg .rsubrow .rtabs { flex: 0 0 auto; margin-top: 0; }
+  #reg.rhid .rhead { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  #reg.rhid .rhead > .rcoll { flex: 0 1 0%; min-width: 0; }
+  #reg.rhid .rhead > .modesw { flex: 0 0 auto; margin: 0; }
+  #reg.rhid .rhead > .rsumbar { flex: 1 1 0; margin: 0; min-width: 0; }
+  #reg.rhid .rhead > .rsubrow { flex: 1 1 100%; margin-top: 4px; }
+  #reg.rhid .rhead > .rgrip { flex: 1 1 100%; }
 }
 /* Handy quer: Regulieren/Fertigmeldung/Einstellungen rechts neben den Bereichs-Umschalter */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
   #reg .rhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 2px; }
   #reg .rhead > * { grid-column: 1 / 3; width: 100%; }
   #reg .rhead > .modesw { grid-column: 1; grid-row: 1; margin: 0 0 6px; }
-  #reg .rhead > .rtabs { grid-column: 2; grid-row: 1; margin: 0 0 6px; }
-  #reg .rcoll { max-width: none; } #reg .rbar2 { flex: 0 0 292px; } #reg .rbar2 #rFlt { width: 84px; flex: none; } #reg .rbar2 #rQ { min-width: 90px; }
+  #reg .rhead > .rsubrow { grid-column: 2; grid-row: 1; margin: 0 0 6px; }
+  #reg .rcoll { max-width: none; } #reg .rbar2 { flex: 0 0 120px; }
   #reg .rgrip { height: 16px; margin: 0; } #reg .rgrip::before { top: 6px; } #reg .rgrip::after { inset: 0 0 -20px; }
 }
 /* v261: Einstellungen: Felder und Knöpfe einer Zeile gleich hoch, auf einer Linie */
