@@ -154,10 +154,6 @@ function shell() {
       <span class="rtin"><select id="rT" aria-label="Temperatur °C" title="Temperatur auswählen (−30 bis +70 °C)"><option value="">T</option>${tOpts()}</select>°C</span>
     </div>
     </div>
-    <div class="rsumbar" id="rSumBar">
-      <div class="rsuminfo"><span id="rSumBs"></span><span id="rSumKw"></span></div>
-      <div class="rsumside"><button type="button" id="rSumEdit">ändern</button><button type="button" id="rSumT"></button></div>
-    </div>
     <div class="rsubrow">
     <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
     <div class="rsearchbar">
@@ -181,17 +177,17 @@ function shell() {
   q('#rImp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   q('#rBs').onchange = e => { if (e.target.value === '') return; loadBs(e.target.value); };
   q('#rTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; qa('#rTabs button').forEach(x => x.classList.toggle('on', x === b)); render(); allZu(); };
-  q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); sumSet(); render(); REG.classList.add('rhid'); };
-  q('#rSumEdit').onclick = () => REG.classList.remove('rhid');
-  q('#rSumT').onclick = () => { REG.classList.remove('rhid'); q('#rT').focus(); };
+  q('#rKw').onchange = e => { S.g.kwSel = e.target.value; save(); kwPBtn(); sumSet(); render(); };
   q('#rFlt').onclick = e => { const b = e.target.closest('button[data-fl]'); if (!b) return; qa('#rFlt button').forEach(x => x.classList.toggle('on', x === b)); renderStp(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
-/* Griff-Strich unter den Reitern: Antippen klappt Baustelle/Kettenwerk/Temperatur ein-/aus, oder holt den beim Scrollen versteckten Kopf zurück.
-   Ziehen am Griff (rauf = verstecken, runter = zeigen) macht dasselbe wie das automatische Scroll-Verstecken unten.
-   Kopf beim Scrollen in der Mastliste aus-/einblenden: nur ab spürbarer Bewegung in eine Richtung, nicht bei kleinem Gezitter;
-   ganz oben angekommen zeigt er sich von selbst wieder (Nutzer 2026-12-29). rAF-gedrosselt, damit schnelles Scrollen nicht ruckelt.
-   Sperrzeit nach jedem Klassenwechsel: das Ein-/Ausklappen selbst ändert die Höhe von .rmain, was Chrome als Scroll-Zittern
-   lesen und sofort wieder rückgängig machen kann (Nutzer 2026-12-29, per Messung gefunden) – ohne Sperre flackert der Kopf. */
+/* Griff-Strich unter den Reitern: Antippen/Ziehen zeigt oder versteckt den ganzen Kopf (Baustelle/Kettenwerk/Temperatur/Reiter/Filter) – es
+   gibt nur noch die zwei Zustände „ganz offen“ und „ganz versteckt bis auf den Griff“, keine Kurzzeile mehr dazwischen (Nutzer 2026-12-29).
+   Kopf beim Scrollen in der Mastliste: Runterscrollen (ab spürbarer Bewegung, nicht bei kleinem Gezitter) versteckt ihn. Hochscrollen holt
+   ihn NICHT von selbst zurück – nur Griff (Tippen/Ziehen) oder wenn die Liste wieder ganz oben ist (Nutzer 2026-12-29). „Ganz oben" wird erst
+   nach einer kurzen stabilen Phase anerkannt, damit das Zurückfedern von iOS-Safari (Bounce-Scrolling, dabei kurzzeitig falsche/negative
+   scrollTop-Werte über oder unter den eigentlichen Bereich hinaus) nicht fälschlich als „oben angekommen" gilt. rAF-gedrosselt, damit
+   schnelles Scrollen nicht ruckelt. Sperrzeit nach jedem Klassenwechsel: das Ein-/Ausklappen selbst ändert die Höhe von .rmain, was Chrome
+   als Scroll-Zittern lesen und sofort wieder rückgängig machen kann (Nutzer 2026-12-29, per Messung gefunden) – ohne Sperre flackert der Kopf. */
   (() => { const main = q('.rmain'); let lockUntil = 0;
     const setScrolled = on => { if (REG.classList.contains('rscrolled') === on) return; REG.classList.toggle('rscrolled', on); lockUntil = performance.now() + 350; };
     const grip = q('#rGrip'); let sy = 0, dragging = false, moved = false;
@@ -200,17 +196,16 @@ function shell() {
       if (Math.abs(dy) > 8) moved = true;
       if (dy > 20) { setScrolled(false); dragging = false; }
       else if (dy < -20) { setScrolled(true); dragging = false; } });
-    const ende = () => { if (!moved) { if (REG.classList.contains('rscrolled')) setScrolled(false);
-        else { const on = !REG.classList.contains('rhid'); if (on) document.activeElement?.blur?.(); else devUp(); REG.classList.toggle('rhid', on); } }
-      dragging = false; };
+    const ende = () => { if (!moved) setScrolled(!REG.classList.contains('rscrolled')); dragging = false; };
     grip.addEventListener('pointerup', ende); grip.addEventListener('pointercancel', () => dragging = false);
-    if (!main) return; let baseline = main.scrollTop, ticking = false; const TH = 24;
+    if (!main) return; let baseline = main.scrollTop, ticking = false, topTimer = null; const TH = 24;
     const update = () => { ticking = false; const y = main.scrollTop;
       if (performance.now() < lockUntil) { baseline = y; return; }
-      if (y <= 4) { setScrolled(false); baseline = y; return; }
+      if (y <= 2) { if (!topTimer) topTimer = setTimeout(() => { topTimer = null; if (main.scrollTop <= 2) setScrolled(false); baseline = main.scrollTop; }, 120); return; }
+      if (topTimer) { clearTimeout(topTimer); topTimer = null; }
       const dy = y - baseline;
       if (dy > TH) { setScrolled(true); baseline = y; }
-      else if (dy < -TH) { setScrolled(false); baseline = y; } };
+      else if (dy < -TH) { baseline = y; } };
     main.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true }); })();
 }
 /* „Baustelle einrichten“ unter „Mein Gerät“: Import nur ohne Online-Abgleich (sonst kommen die Baustellen von selbst, olDist). Der OneDrive-Ordner steht unter EBS-Suche → Daten. */
@@ -231,7 +226,7 @@ function head() {
   q('#rKw').value = kwSel(); kwPBtn(); dlBtns(); tSet(S.g.T); S.g.Date = new Date().toISOString().slice(0, 10); q('#rDate').value = S.g.Date;   // Datum = heute (für die Fertigmeldung), keine Eingabe mehr
   q('#rName').value = S.g.Name || ''; nameLock(); sumSet();
 }
-/* Kopf-Kurzzeile (Nutzer 2026-12-29): zeigt Baustelle/KW/Temperatur, wenn der Kopf eingeklappt ist (#reg.rhid) */
+/* ungenutzt seit Wegfall der Kopf-Kurzzeile (Nutzer 2026-12-29): #rSumBs/#rSumKw/#rSumT gibt es nicht mehr, Funktion bleibt als No-op */
 function sumSet() { const bs = q('#rSumBs'), kw = q('#rSumKw'), bt = q('#rSumT'); if (!bs) return;
   if (!B) { bs.textContent = 'Keine Baustelle gewählt'; kw.textContent = ''; bt.textContent = ''; bt.classList.remove('rsumtwarn'); return; }
   const k = kwObj(), t = T();
@@ -826,7 +821,7 @@ function mastSt(m) { const ks = kwSel(), ks2 = m.stp.map((s, i) => m.id + '#' + 
    ein Chip je sichtbarem Stützpunkt, bei zwei Auslegern erkennbar getrennt („Ausl.1“/„Ausl.2“) */
 function doneChips(m) { const ks = kwSel(), idx = m.stp.map((s, i) => i).filter(i => !ks || kwOf(m.id + '#' + i) === ks), multi = idx.length > 1;
   return idx.map(i => { const on = !!S.m[m.id + '#' + i]?.done;
-    return `<button type="button" class="rdonechip${on ? ' on' : ''}" data-donechip="${h(m.id)}" data-i="${i}" title="${multi ? `Ausleger ${i + 1}: ` : ''}${on ? 'reguliert – antippen zum Entfernen' : 'als reguliert markieren'}">${multi ? `Ausl.${i + 1} ` : ''}${on ? '✓' : '⚠'}</button>`; }).join(''); }
+    return `<button type="button" class="rdonechip${on ? ' on' : ''}" data-donechip="${h(m.id)}" data-i="${i}" title="${multi ? `Ausleger ${i + 1}: ` : ''}${on ? 'reguliert – antippen zum Entfernen' : 'als reguliert markieren'}">${multi ? `Ausl.${i + 1} ` : ''}${on ? '✓' : '☐'}</button>`; }).join(''); }
 function renderStp() {
   const fl = q('#rFlt button.on')?.dataset.fl || '', ks = kwSel(); let o = '';
   const fp = B.festpunktMaste || {};
@@ -877,7 +872,6 @@ function stpHtml(m) { const id = m.id, c = cfg(); let x = `<details class="rstam
         ${fld('sh', 'SH [m]', r, so.sh, 'sSH', bs.sh)}
         <label class="rf">L zum Festpunkt [m]<span class="rrow"><span class="rpre"></span><input type="number" class="rv rvs" data-f="L" value="${h(r.L ?? '')}" placeholder="${L != null ? Math.round(L) : 'm'}"></span><span class="rhint">${num(r.L) == null && L != null ? 'auto aus km: ' + Math.round(L) + ' m' : ''}</span></label>
         <label class="rf">Auslegerstellung [cm]<span class="rrow rhint"><span class="rpre">Soll</span><input type="text" class="rv" readonly tabindex="-1" data-asv value="${asVal(auslSoll(L), key)}"> <span data-as>${asRest(auslSoll(L), key)}</span></span></label>
-        <label class="rf">Erledigt<span class="rrow"><label class="rok"><input type="checkbox" data-f="done" ${r.done ? 'checked' : ''}>reguliert</label></span></label>
       </div><label class="rf">Bemerkung / Maßnahme<textarea rows="2" data-f="note">${h(r.note || '')}</textarea></label><div class="rhint rwhol" data-who></div></div>`; });
   return x; }
 /* Mast-Karte (Reiter „Regulieren“, Nutzer 2026-12-13): Standard = Stützpunkt; Leiste antippen = Ansicht wählen,
@@ -1387,8 +1381,7 @@ REG.addEventListener('click', e => { const dc = e.target.closest('[data-donechip
     const id = dc.dataset.donechip, key = id + '#' + dc.dataset.i, m = mast(id), r = S.m[key] ||= {};
     r.done = !r.done; r.ts = nowIso(); stamp('m|' + key + '|done'); save();
     const d = dc.closest('details[data-m]'); if (d) { const cw = d.querySelector('[data-donechips]'); if (cw) cw.innerHTML = doneChips(m);
-      const sumD = d.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m);
-      const chk = d.querySelector(`.rstp[data-key="${CSS.escape(key)}"] input[data-f="done"]`); if (chk) chk.checked = r.done; }
+      const sumD = d.querySelector('[data-dsum]'); if (sumD) sumD.textContent = doneTxt(m); }
     return; }
   const mvb = e.target.closest('[data-mv]'); if (mvb) { e.preventDefault(); const [id, k] = mvb.dataset.mv.split('|'); mvSet(id, k); return; }
   const st = e.target.closest('.rvstr'); if (st) { showLp(e.target.closest('[data-strm]')?.dataset.strm || st.dataset.str.split('|')[1], 'lp'); return; }
@@ -1428,7 +1421,7 @@ const today = () => (S?.g?.Date || new Date().toISOString().slice(0, 10));
 function norm(o) { return { v: 6, cfg: { ...DEF, ...(B.cfg || {}), ...(o.cfg || {}) }, m: o.m || {}, kw: o.kw || {}, g: o.g || {}, km: o.km || {}, ar: o.ar || {}, be: o.be || {}, kl: o.kl || {}, so: o.so || {}, st: o.st || {}, sy: o.sy || {}, al: o.al || {}, rq: o.rq || {}, cf: o.cf || {}, sent: o.sent || '', q: o.q || {} }; }
 async function refreshList() { const ks = await DB.keys('baustellen'); list = [];
   for (const k of ks) { const b = await DB.get('baustellen', k); list.push({ id: k, name: b?.meta?.name || k }); const o = await DB.get('mess', k); if (o) gLearn(o, o.al); } }
-async function loadBs(id) { B = await DB.get('baustellen', id); if (!B) return; S = norm(await DB.get('mess', id) || {}); gApply(); syConnect(); try { localStorage.setItem(LAST, id); } catch {} head(); render(); REG.classList.add('rhid'); }
+async function loadBs(id) { B = await DB.get('baustellen', id); if (!B) return; S = norm(await DB.get('mess', id) || {}); gApply(); syConnect(); try { localStorage.setItem(LAST, id); } catch {} head(); render(); }
 async function importFile(f) {
   let o; try { o = JSON.parse(await f.text()); } catch { alert('Die Datei ist keine gültige Baustellen-Datei.'); return; }
   if (o.format !== 'olreg' || !o.meta?.id || !Array.isArray(o.maste)) {

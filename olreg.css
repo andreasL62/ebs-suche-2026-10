@@ -201,24 +201,12 @@ body.regopen { overflow: hidden; }
 #rKp.rganz .rkpi { height: auto; width: 100%; }
 #rKp .rkpm { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 0; background: transparent; cursor: pointer; padding: 0; }
 #rKp .rkpm:focus-visible, #rKp .rkpm:hover { background: rgba(200, 0, 200, .18); }
-/* Kopf einklappen beim Scrollen: nur Umschalter und Reiter bleiben */
+/* Kopf einklappen beim Scrollen: nur Umschalter und Reiter bleiben. Nur noch zwei Zustände (ganz offen / ganz versteckt),
+   keine Kurzzeile mehr dazwischen (Nutzer 2026-12-29: die bisherige automatische Kurzzeile nach Baustellenwahl entfällt). */
 #reg .rcoll { max-height: 90vh; overflow: hidden; transition: max-height .25s ease, opacity .2s ease; }
-#reg.rhid .rcoll { max-height: 0; opacity: 0; pointer-events: none; }
-#reg.rhid .modesw { margin-bottom: 0; }
-/* Kurzzeile Baustelle/KW/Temperatur, wenn der Kopf eingeklappt ist (Nutzer 2026-12-29: Kopf wird nach Auswahl automatisch schmal) */
-#reg .rsumbar { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; font-size: 14px; background: var(--panel); border-top: 1px solid var(--line); }
-#reg.rhid .rsumbar { display: flex; }
-#reg .rsuminfo { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.2; }
-#reg .rsuminfo #rSumBs { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#reg .rsuminfo #rSumKw { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#reg .rsumside { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
-#reg .rsumbar #rSumEdit { flex: 0 0 auto; border: 1px solid var(--line); background: var(--bg); color: var(--accent); border-radius: 14px; padding: 6px 12px; font-size: 13px; white-space: nowrap; cursor: pointer; }
-#reg .rsumbar #rSumT { flex: 0 0 auto; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 14px; padding: 6px 12px; font-size: 13px; white-space: nowrap; cursor: pointer; }
-#reg .rsumbar #rSumT.rsumtwarn { background: #fff1c9; color: #8a6200; border-color: transparent; }
-:root[data-theme="dark"] #reg .rsumbar #rSumT.rsumtwarn { background: #332b10; color: #f2dc9a; }
 #reg .rsubrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; max-height: 200px; overflow: hidden; transition: max-height .22s ease, opacity .18s ease, margin .18s ease; }
 /* Kopf beim Scrollen in der Mastliste verstecken: alles außer modesw (Bereichs-Umschalter) und dem Griffstrich klappt weg (Nutzer 2026-12-29) */
-#reg.rscrolled .rhead > .rcoll, #reg.rscrolled .rhead > .rsumbar, #reg.rscrolled .rhead > .rsubrow { max-height: 0 !important; opacity: 0; overflow: hidden; pointer-events: none; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+#reg.rscrolled .rhead > .rcoll, #reg.rscrolled .rhead > .rsubrow { max-height: 0 !important; opacity: 0; overflow: hidden; pointer-events: none; margin: 0 !important; padding: 0 !important; border: 0 !important; }
 #reg .rsubrow .rsearchbar { flex: 1 1 100%; margin-top: 0; }
 #reg .rsubrow .rtabs { flex: 1 1 100%; margin-top: 2px; }
 /* Filter als antippbare Knöpfe statt Dropdown (Nutzer 2026-12-29) */
@@ -236,9 +224,8 @@ body.regopen { overflow: hidden; }
 #rOn td + td { white-space: nowrap; }
 /* „reguliert“-Haken direkt antippbar in der zugeklappten Mastzeile, je Stützpunkt ein Chip (Nutzer 2026-12-29) */
 #reg .rdonechips { display: flex; gap: 4px; }
-#reg .rdonechip { min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: 14px; border: 1px solid var(--line); background: #fff1c9; color: #8a6200; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+#reg .rdonechip { min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 #reg .rdonechip.on { background: #d8f0de; color: #1a6b33; border-color: transparent; }
-:root[data-theme="dark"] #reg .rdonechip { background: #332b10; color: #f2dc9a; }
 :root[data-theme="dark"] #reg .rdonechip.on { background: #173526; color: #86efac; }
 /* Grüner Haken „reguliert“ in der Mastzeile */
 #reg .rdone { color: var(--gut); font-weight: 700; font-size: 20px; line-height: 1; margin-left: auto; }
@@ -472,7 +459,7 @@ body.regopen { overflow: hidden; }
 /* Bestücken am Handy: Maß mit Pfeil nicht anschneiden */
 @media (max-width: 430px) { #reg table.rart.rbet td.rsomf { padding-left: 0; padding-right: 0; letter-spacing: -.4px; } #reg table.rart.rbet td:not(.rarm) { overflow: visible; } }
 /* Kopf und Plan-Fenster: 44 px hohe Knöpfe und Auswahlfelder */
-#reg .rhead select, #reg .rhead input, #reg .rtabs button, #reg .rchips button, #reg .rsumbar #rSumEdit, #reg .rsumbar #rSumT { min-height: 44px; }
+#reg .rhead select, #reg .rhead input, #reg .rtabs button, #reg .rchips button { min-height: 44px; }
 #reg .rtabs button { border-radius: 22px; min-width: 44px; }
 #reg .rkwrow .iconbtn, #reg .rrow1 .iconbtn, #reg .iconbtn.rfile { height: 44px; }
 #rLp .rlph .iconbtn, #rKp .rlph .iconbtn { height: 44px; min-width: 44px; }
@@ -489,15 +476,8 @@ body.regopen { overflow: hidden; }
   #reg .rrow1 { flex: 3 1 0; } #reg .rkwrow { flex: 5 1 0; } #reg .rbar2 { flex: 4 1 0; }
   #reg .rkwrow select.rkwsel { margin-top: 0; }
   #reg .rcoll, #reg .rtabs, #reg .rsearchbar { max-width: 1100px; margin-left: auto; margin-right: auto; }
-  #reg .rsuminfo { flex-direction: row; gap: 10px; align-items: baseline; }
   #reg .rsubrow .rsearchbar { flex: 1 1 auto; }
   #reg .rsubrow .rtabs { flex: 0 0 auto; margin-top: 0; }
-  #reg.rhid .rhead { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-  #reg.rhid .rhead > .rcoll { flex: 0 1 0%; min-width: 0; }
-  #reg.rhid .rhead > .modesw { flex: 0 0 auto; margin: 0; }
-  #reg.rhid .rhead > .rsumbar { flex: 1 1 0; margin: 0; min-width: 0; }
-  #reg.rhid .rhead > .rsubrow { flex: 1 1 100%; margin-top: 4px; }
-  #reg.rhid .rhead > .rgrip { flex: 1 1 100%; }
 }
 /* Handy quer: Regulieren/Fertigmeldung/Einstellungen rechts neben den Bereichs-Umschalter */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
