@@ -181,15 +181,10 @@ function shell() {
   q('#rFlt').onclick = e => { const b = e.target.closest('button[data-fl]'); if (!b) return; qa('#rFlt button').forEach(x => x.classList.toggle('on', x === b)); renderStp(); };
   q('#rKwP').onclick = () => showKwPlan(kwSel());
 /* Griff-Strich unter den Reitern: Antippen/Ziehen zeigt oder versteckt den ganzen Kopf (Baustelle/Kettenwerk/Temperatur/Reiter/Filter) – es
-   gibt nur noch die zwei Zustände „ganz offen“ und „ganz versteckt bis auf den Griff“, keine Kurzzeile mehr dazwischen (Nutzer 2026-12-29).
-   Kopf beim Scrollen in der Mastliste: Runterscrollen (ab spürbarer Bewegung, nicht bei kleinem Gezitter) versteckt ihn. Hochscrollen holt
-   ihn NICHT von selbst zurück – nur Griff (Tippen/Ziehen) oder wenn die Liste wieder ganz oben ist (Nutzer 2026-12-29). „Ganz oben" wird erst
-   nach einer kurzen stabilen Phase anerkannt, damit das Zurückfedern von iOS-Safari (Bounce-Scrolling, dabei kurzzeitig falsche/negative
-   scrollTop-Werte über oder unter den eigentlichen Bereich hinaus) nicht fälschlich als „oben angekommen" gilt. rAF-gedrosselt, damit
-   schnelles Scrollen nicht ruckelt. Sperrzeit nach jedem Klassenwechsel: das Ein-/Ausklappen selbst ändert die Höhe von .rmain, was Chrome
-   als Scroll-Zittern lesen und sofort wieder rückgängig machen kann (Nutzer 2026-12-29, per Messung gefunden) – ohne Sperre flackert der Kopf. */
-  (() => { const main = q('.rmain'); let lockUntil = 0;
-    const setScrolled = on => { if (REG.classList.contains('rscrolled') === on) return; REG.classList.toggle('rscrolled', on); lockUntil = performance.now() + 350; };
+   gibt nur noch die zwei Zustände „ganz offen” und „ganz versteckt bis auf den Griff”, keine Kurzzeile mehr dazwischen (Nutzer 2026-12-29).
+   Der Kopf schaltet NUR noch über den Griff (Tippen/Ziehen) um – Scrollen in der Mastliste ändert daran nichts mehr, weder beim Runter- noch
+   beim Hochscrollen und auch nicht beim Erreichen von „ganz oben” (Nutzer 2026-12-30). */
+  (() => { const setScrolled = on => REG.classList.toggle('rscrolled', on);
     const grip = q('#rGrip'); let sy = 0, dragging = false, moved = false;
     grip.addEventListener('pointerdown', e => { sy = e.clientY; dragging = true; moved = false; });
     grip.addEventListener('pointermove', e => { if (!dragging) return; const dy = e.clientY - sy;
@@ -197,16 +192,7 @@ function shell() {
       if (dy > 20) { setScrolled(false); dragging = false; }
       else if (dy < -20) { setScrolled(true); dragging = false; } });
     const ende = () => { if (!moved) setScrolled(!REG.classList.contains('rscrolled')); dragging = false; };
-    grip.addEventListener('pointerup', ende); grip.addEventListener('pointercancel', () => dragging = false);
-    if (!main) return; let baseline = main.scrollTop, ticking = false, topTimer = null; const TH = 24;
-    const update = () => { ticking = false; const y = main.scrollTop;
-      if (performance.now() < lockUntil) { baseline = y; return; }
-      if (y <= 2) { if (!topTimer) topTimer = setTimeout(() => { topTimer = null; if (main.scrollTop <= 2) setScrolled(false); baseline = main.scrollTop; }, 120); return; }
-      if (topTimer) { clearTimeout(topTimer); topTimer = null; }
-      const dy = y - baseline;
-      if (dy > TH) { setScrolled(true); baseline = y; }
-      else if (dy < -TH) { baseline = y; } };
-    main.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true }); })();
+    grip.addEventListener('pointerup', ende); grip.addEventListener('pointercancel', () => dragging = false); })();
 }
 /* „Baustelle einrichten“ unter „Mein Gerät“: Import nur ohne Online-Abgleich (sonst kommen die Baustellen von selbst, olDist). Der OneDrive-Ordner steht unter EBS-Suche → Daten. */
 function devUp() { const im = q('#rImpB'); if (im) im.hidden = !!syCfg(); }
