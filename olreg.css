@@ -514,3 +514,20 @@ body.regopen { overflow: hidden; }
 #rKp .rlpw { cursor: grab; }
 /* v266: Lageplan/Querprofil quer am Handy und Tablet: Helligkeitsregler weg (Nutzer 2026-12-23), eingestellte Helligkeit gilt weiter. Am PC bleibt er */
 @media (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (hover: none) and (pointer: coarse) { #rLp .hellr, #rKp .hellr { display: none !important; } }
+/* v324 (Andreas 2026-12-31): Stützpunkt-Felder dreispaltig: FH SH b-Maß, darunter L zum FP und Auslegerstellung */
+#reg .rstp .rgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+#reg .rstp .rgrid .r2 { grid-column: span 2; }
+#reg .rstp .rgrid .rrow:not(.rhint) > input.rv { width: 100%; max-width: 110px; }
+#reg .rmain { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+#reg .rallzu { height: 44px; padding: 0 14px; }
+/* Handy hoch: Kopf in drei Zeilen (Baustelle / Kettenwerk, Plan, °C / Reiter und Filter) */
+@media (max-width: 599px) {
+  #reg .rcoll { display: flex; flex-wrap: wrap; column-gap: 6px; }
+  #reg .rrow1 { flex: 1 0 100%; }
+  #reg .rkwrow { flex: 1 1 0; min-width: 0; margin-top: 6px; }
+  #reg .rkwrow select.rkwsel { margin-top: 0; }
+  #reg .rbar2 { flex: 0 0 auto; margin-top: 6px; }
+  #reg .rsubrow { justify-content: space-between; row-gap: 6px; margin-top: 6px; }
+  #reg .rsubrow .rtabs, #reg .rsubrow .rsearchbar { flex: 0 0 auto; margin-top: 0; }
+  #reg .rsubrow .rtabs button { padding: 6px 10px; }
+}

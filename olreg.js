@@ -155,7 +155,7 @@ function shell() {
     </div>
     </div>
     <div class="rsubrow">
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D-Modelle</button></nav>
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Masten</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D</button></nav>
     <div class="rsearchbar">
       <div class="rchips" id="rFlt" role="group" aria-label="Filter"><button type="button" class="on" data-fl="">alle</button><button type="button" data-fl="open">offen</button><button type="button" data-fl="ok">fertig</button></div>
     </div>
@@ -837,28 +837,36 @@ function allZu() { let b = q('#rAllZu');
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'rAllZu'; b.className = 'rallzu'; b.hidden = true; REG.appendChild(b);
     b.onclick = () => { qa('#r-stp details[data-m][open]').forEach(d => { d.open = false; }); allZu(); q('#r-stp')?.scrollIntoView({ block: 'start' }); }; }
   const n = qa('#r-stp details[data-m][open]').filter(d => d.offsetParent !== null).length;
-  b.hidden = n < 2; b.textContent = `▲ Alle ${n} schließen`; }
+  b.hidden = n < 2; b.textContent = `▲ Alle zu`; b.title = `${n} offene Maste schließen`; }
 
 function fld(f, lab, r, sol, sf, bv) { const kor = num(r[sf]) != null && num(r[sf]) !== bv, u = U[f], im = u.sg ? '' : ' inputmode="decimal"', w = 'rv' + (u.sg ? ' rvs' : '');
   return `<label class="rf">${lab}<span class="rrow"><input type="text"${im} data-f="${sf}" aria-label="${lab}" value="${h(fmtU(f, sol))}" class="${w}${kor ? ' rkor' : ''}"></span>${kor ? `<span class="rhint rkortxt">geändert – lt. Plan ${fmtU(f, bv, { unit: 1 })}</span>` : ''}</label>`; }
+/* Kurze Anzeige (Andreas 2026-12-31): Ebs-Nummer reicht; „unbefahren zum Radspanner“ sagt schon „Stp … hoch“, „von – bis“ steht oben in der Auswahl.
+   Nur Anzeige, die Baustellen-Daten bleiben unverändert. */
+const auTxt = a => String(a || '').replace(/ – fr\. Str\..*$/, '').replace(/\s*[–,]\s*unbefahren zum Radspanner/, '').replace(/\s*–\s*unbefahren(?= –|$| \()/, '')
+  .replace(/, befahren(?= Gl)/, ',').replace(/\bGleis /, 'Gl. ').replace(/ – /g, ', ');
+/* b-Maß steht im Feld; eine Zeile darunter nur, wenn es einen Vermerk gibt, der Planwert abweicht oder keiner im Plan steht */
+function bHint(s, bs) { if (!s.sl) return '<div class="rhint">b-Maß: Vorbelegung aus Bauart</div>';
+  const n = String(s.sl[3] || '').replace(/^unbefahren( \(30\.05\.01, zum Radspanner\)| zum Radspanner)($| · )/, '').replace(/^lt\. Lageplan( \(Pfeil\))?$/, '');
+  if (s.sl[0] !== bs.sl) return `<div class="rhint">b-Maß lt. Lageplan: <b>${slTxt(s.sl[0])}</b>${n ? ' ' + h(n) : ''}</div>`;
+  return n ? `<div class="rhint">b-Maß: ${h(n)}</div>` : ''; }
 function stpHtml(m) { const id = m.id, c = cfg(); let x = `<details class="rstammbox"><summary>Stammdaten <small>(km, Profil, Mastlänge …)</small></summary><div class="rstamm">
     <div><b>km</b><input data-km="${id}" aria-label="km" value="${h(S.km[id] ?? (m.km ?? B.kmExtern?.[id] ?? ''))}"></div><div><b>Mast Ebs 04.</b>${h(m.ebs04)}</div><div><b>Profil</b>${h(m.profil)} ${fm3dBtn(m)}</div>
     <div><b>Mastlänge</b>${f2(m.ml)} m</div><div><b>SO über FOK (e)</b>${m.e.map(v => f2(v)).join(' / ')} m</div><div><b>MVK</b>${m.mvk.map(v => f2(v)).join(' / ')} m</div>${m.ankb ? `<div><b>Ankerbolzen</b>${m.ankb.n ? m.ankb.n + ' × ' : ''}Ø ${m.ankb.d} mm${m.ankb.l ? ', ' + f2(m.ankb.l) + ' m lang' : ''}</div>` : ''}</div></details>
     ${kwEndInfo(id)}<div class="rhint">${h(m.bem) || ''}</div>`;
   const ks = kwSel(), hid = m.stp.map((s, i) => i).filter(i => ks && kwOf(id + '#' + i) !== ks);
-  if (hid.length) x += `<div class="rhint">Ausgeblendet (anderes Kettenwerk): ${hid.map(i => stpLbl(m.stp[i], i) + ' = KW ' + (kwOf(id + '#' + i) || '–')).join(', ')}</div>`;
+  if (hid.length) x += `<div class="rhint">Nicht gezeigt: ${hid.map(i => stpLbl(m.stp[i], i) + ' (KW ' + (kwOf(id + '#' + i) || '–') + ')').join(', ')}</div>`;
   m.stp.forEach((s, i) => { if (hid.includes(i)) return;
     const key = id + '#' + i, r = S.m[key] || {}, so = soll(key, m, s), bs = base(m, s), L = Lof(key, r), k = kwBy(kwOf(key)), aus = (s.ausleger.match(/30\.0[125]\.0\d/) || [''])[0];
-    x += `<div class="rstp" data-key="${key}"><h4>${stpLbl(s, i)} ${ebsTag(s.sys.startsWith('30.') ? s.sys : '', 'Ebs ' + h(s.sys) + ' · Bauart ' + h(s.bauart))}${ebsTag(aus, 'Ausleger ' + h(s.ausleger))}${/\+ 30\.05\.01/.test(s.ausleger) ? ebsTag('30.05.01', '30.05.01') : ''}<span class="rtag">MVK ${f2(m.mvk[Math.min(i, m.mvk.length - 1)])} m</span></h4>
-      ${s.sl ? `<div class="rhint">b-Maß lt. Lageplan: <b>${slTxt(s.sl[0])}</b>${s.sl[3] ? ' ' + h(s.sl[3]) : ''}</div>` : '<div class="rhint">b-Maß: Vorbelegung aus Bauart</div>'}${glTxt(m, s)}
+    x += `<div class="rstp" data-key="${key}"><h4>${stpLbl(s, i)} ${s.sys ? ebsTag(s.sys.startsWith('30.') ? s.sys : '', h(s.sys) + ' ' + h(s.bauart)) : ''}${s.ausleger ? ebsTag(aus, h(auTxt(s.ausleger))) : ''}${/\+ 30\.05\.01/.test(s.ausleger) ? ebsTag('30.05.01', '30.05.01') : ''}<span class="rtag">MVK ${f2(m.mvk[Math.min(i, m.mvk.length - 1)])}</span>${k && (!ks || (B.kwPruefen || []).includes(id)) ? `<span class="rtag">KW ${k.nr}${(B.kwPruefen || []).includes(id) ? ' – ⚠ prüfen' : ''}</span>` : ''}</h4>
+      ${bHint(s, bs)}${glTxt(m, s)}
       <div class="rgrid">
-        <div class="rf">Kettenwerk<b>${k ? 'KW ' + k.nr + ' – ' + h(k.name) : '–'}</b><span class="rhint">lt. KW-Tabelle + Lageplan${(B.kwPruefen || []).includes(id) ? ' – ⚠ prüfen' : ''}</span></div>
         ${fld('fh', 'FH [m]', r, so.fh, 'sFH', bs.fh)}
-        ${fld('sl', 'b-Maß [cm]', r, so.sl, 'sSL', bs.sl)}
         ${fld('sh', 'SH [m]', r, so.sh, 'sSH', bs.sh)}
-        <label class="rf">L zum Festpunkt [m]<span class="rrow"><span class="rpre"></span><input type="number" class="rv rvs" data-f="L" value="${h(r.L ?? '')}" placeholder="${L != null ? Math.round(L) : 'm'}"></span><span class="rhint">${num(r.L) == null && L != null ? 'auto aus km: ' + Math.round(L) + ' m' : ''}</span></label>
-        <label class="rf">Auslegerstellung [cm]<span class="rrow rhint"><span class="rpre">Soll</span><input type="text" class="rv" readonly tabindex="-1" data-asv value="${asVal(auslSoll(L), key)}"> <span data-as>${asRest(auslSoll(L), key)}</span></span></label>
-      </div><label class="rf">Bemerkung / Maßnahme<textarea rows="2" data-f="note">${h(r.note || '')}</textarea></label><div class="rhint rwhol" data-who></div></div>`; });
+        ${fld('sl', 'b-Maß [cm]', r, so.sl, 'sSL', bs.sl)}
+        <label class="rf">L zum FP [m]<span class="rrow"><input type="number" class="rv rvs" data-f="L" value="${h(r.L ?? '')}" placeholder="${L != null ? Math.round(L) : 'm'}"></span><span class="rhint">${num(r.L) == null && L != null ? 'aus km' : ''}</span></label>
+        <label class="rf r2">Ausl. Soll [cm]<span class="rrow rhint"><input type="text" class="rv" readonly tabindex="-1" data-asv value="${asVal(auslSoll(L), key)}"> <span data-as>${asRest(auslSoll(L), key)}</span></span></label>
+      </div><label class="rf">Bemerkung<textarea rows="2" data-f="note">${h(r.note || '')}</textarea></label><div class="rhint rwhol" data-who></div></div>`; });
   return x; }
 /* Mast-Karte (Reiter „Regulieren“, Nutzer 2026-12-13): Standard = Stützpunkt; Leiste antippen = Ansicht wählen,
    aktive Ansicht nochmal antippen = weiterschalten: Stützpunkt → Lageplan → Querprofil → Ausrichten → Bestücken (3D-Mast) */
@@ -958,7 +966,7 @@ function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = 
     rows += `<tr><td>${mid}</td><td>Rsp</td><td><input type="number" class="rL" max="750" data-k="L${e}" aria-label="L zum FP [m], ${h(String(mid).replace(/<[^>]*>/g, ''))}" value="${h(r['L' + e] ?? '')}" placeholder="${x.auto != null ? lTxt(x.auto) : ''}"></td>
       <td>${x.so ? mA(x.so.a) : '–'}</td>
       <td><label class="rok"><input type="checkbox" data-k="ok${e}" ${r['ok' + e] ? 'checked' : ''}>i.O.</label></td></tr>`; });
-  el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag" title="Länge [m]">${f2(k.laenge, 1)}</span>
+  el.innerHTML = `<div class="rrow"><b>KW ${k.nr}</b> ${String(k.nr) === kwSel() ? '' : h(k.name)} <span class="rtag">${h(k.bauart)}</span><span class="rtag" title="Länge [m]">${f2(k.laenge, 1)}</span>
     ${fpLt(k) ? `<span class="rhint">FP <b>${h(k.fp)}</b></span>` : `<label class="rhint">FP <select data-k="fp"><option value="">${fp && !r.fp ? fp + (k.fp ? ' (lt. Lageplan)' : ' (FA)') : '– wählen –'}</option>${ms}</select></label>`}${k.fpText ? `<span class="rhint">${h(k.fpText)}</span>` : ''}</div>
     <div class="rtw"><table class="rkwt"><tr><th>Abfangung</th><th>Art</th><th>L zum FP</th><th>Soll</th><th>Ist</th></tr>${rows}</table></div>`;
   const fs = el.querySelector('[data-k="fp"]'); if (fs) fs.onchange = e => { (S.kw[k.nr] ||= {}).fp = e.target.value; stamp('kw|' + k.nr + '|fp'); save(); kwRow(el); }; }
