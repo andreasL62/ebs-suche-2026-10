@@ -531,3 +531,6 @@ body.regopen { overflow: hidden; }
   #reg .rsubrow .rtabs, #reg .rsubrow .rsearchbar { flex: 0 0 auto; margin-top: 0; }
   #reg .rsubrow .rtabs button { padding: 6px 10px; }
 }
+/* v325 (Andreas 2026-12-31): Radspanner-Tabelle mittig */
+#reg table.rkwt th, #reg table.rkwt td { text-align: center; vertical-align: middle; }
+#reg table.rkwt input.rL { text-align: center; }

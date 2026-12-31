@@ -810,14 +810,13 @@ function doneChips(m) { const ks = kwSel(), idx = m.stp.map((s, i) => i).filter(
     return `<button type="button" class="rdonechip${on ? ' on' : ''}" data-donechip="${h(m.id)}" data-i="${i}" title="${multi ? `Ausleger ${i + 1}: ` : ''}${on ? 'reguliert – antippen zum Entfernen' : 'als reguliert markieren'}">${multi ? `Ausl.${i + 1} ` : ''}${on ? '✓' : '☐'}</button>`; }).join(''); }
 function renderStp() {
   const fl = q('#rFlt button.on')?.dataset.fl || '', ks = kwSel(); let o = '';
-  const fp = B.festpunktMaste || {};
   B.maste.forEach(m => {
     const endT = kwEnd(m.id);
     if (ks && !endT && !m.stp.some((s, i) => kwOf(m.id + '#' + i) === ks)) return;
     const st = mastSt(m);
     if (fl && fl !== st) return;
     o += `<details class="rcard" data-m="${m.id}"><summary><span class="rmid">${(B.lageplan?.[m.id] || B.querprofil?.[m.id] || hat3d(m)) ? `<button type="button" class="rlpb" data-lp="${h(m.id)}" title="Lageplan / Querprofil / 3D">${h(m.id)}</button>` : `${h(m.id)}`}</span>${endT ? `<span class="rtag abf">${endT}</span>` : ''}
-      ${fp[m.id] ? `<span class="rtag abf">× ${h(fp[m.id])}</span>` : ''}<span class="rtag val" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m) ? 'b ' + bsumTxt(m) : ''}</span>
+      <span class="rtag val" data-bsum="${m.id}" title="b-Maß Soll [cm]">${bsumTxt(m) ? 'b ' + bsumTxt(m) : ''}</span>
       <span class="rtag val" data-asum="${m.id}" title="Auslegerstellung Soll [cm]">${asumTxt(m) ? 'Ausl. ' + asumTxt(m) : ''}</span><span class="rdonechips" data-donechips="${h(m.id)}">${doneChips(m)}</span><span class="rdone" data-dsum="${m.id}" title="reguliert">${doneTxt(m)}</span><span class="rmzu" title="Mast schließen">▲ Zurück</span></summary><div class="rbody"></div></details>`;
   });
   const k = kwObj();
