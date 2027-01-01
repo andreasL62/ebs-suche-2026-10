@@ -1006,6 +1006,11 @@ function bauKwCard(k) { const r = S.kw[k.nr] || {}, t = bauSt(k), ms = bauMaste(
   const sel = (f, lab) => { const o = r[f] && !ms.includes(r[f]) ? [r[f], ...ms] : ms;
     return `<label class="rf">${lab}<select data-k="${f}"><option value="">–</option>${o.map(id => `<option${r[f] === id ? ' selected' : ''}>${h(id)}</option>`).join('')}</select></label>`; };
   const txt = (f, lab, typ = 'text') => `<label class="rf">${lab}<input type="${typ}" data-k="${f}" value="${h(r[f] ?? '')}"></label>`;
+  /* „Wer hat gebaut“: Vorschläge = Namen der App-Benutzer (eigener Name + otherNames(): Stempel, Abgleich, Geräteliste, Admin); „anderer Name …“ öffnet das Textfeld für freie Eingabe.
+     Die Auswahl selbst speichert nichts – sie schreibt den Namen in das Feld bauWer, das wie bisher über den allgemeinen Handler läuft. */
+  const nms = [...new Set([myN(), ...otherNames()])].filter(Boolean).sort((a, b) => a.localeCompare(b)), wer = r.bauWer || '', frei = !!wer && !nms.includes(wer);
+  const werF = `<div class="rf"><label for="rBauWs">Name / Kolonne</label><select id="rBauWs" data-bwsel><option value="">–</option>${nms.map(n => `<option${n === wer ? ' selected' : ''}>${h(n)}</option>`).join('')}<option value="\u0001"${frei ? ' selected' : ''}>anderer Name …</option></select>
+    <input type="text" data-k="bauWer" aria-label="anderer Name" placeholder="Name eingeben" value="${h(wer)}"${frei ? '' : ' hidden'}></div>`;
   const blk = art => { const [fv, fb, fo, nm] = BAU_VB[art], x = bauVb(k, art);
     return `<div class="rbaublk" data-bvb="${art}"><h4>${nm} eingebaut</h4><div class="rgrid">${sel(fv, 'von Mast')}${sel(fb, 'bis Mast')}</div>
       <div class="rbautot"><span class="rbaubar"><span data-bvbb style="width:${x.p}%"></span></span><span class="rhint" data-bvbt>${bauVbTxt(x)}</span></div>${chk(fo, nm + ' fertig')}</div>`; };
@@ -1018,7 +1023,7 @@ function bauKwCard(k) { const r = S.kw[k.nr] || {}, t = bauSt(k), ms = bauMaste(
     ${blk('ha')}
     <div class="rbaurow"><span>Ausleger eingestellt + ZV + CupAl<small class="rhint rbausub">SH + FH · kommt aus dem Regulieren</small></span><b data-brg>${bauAnz(t.rg, t.n)}</b></div>
     <div class="rbaublk"><h4>Wer hat gebaut</h4>
-      <div class="rgrid">${txt('bauWer', 'Name / Kolonne')}${txt('bauDatum', 'Datum', 'date')}</div>${txt('bauBemerkung', 'Bemerkung')}</div>
+      <div class="rgrid">${werF}${txt('bauDatum', 'Datum', 'date')}</div>${txt('bauBemerkung', 'Bemerkung')}</div>
   </div>`; }
 /* nach einer Eingabe nur Zähler, Balken und „wer/wann" nachziehen – die Karte bleibt stehen (Fokus bleibt im Feld) */
 function bauUpd(el) { const k = kwBy(el.dataset.kwr); if (!k) return; const t = bauSt(k), p = bauPct(k);
@@ -1045,7 +1050,10 @@ function renderBau() {
     if (e.target.closest('#rBauPdfX')) { q('#rBauSel').hidden = true; return; }
     if (e.target.closest('#rBauPdfGo')) { const nrs = [...qa('#rBauSel [data-pdfkw]:checked')].map(x => x.dataset.pdfkw);
       if (!nrs.length) { alert('Kein Kettenwerk ausgewählt.'); return; } q('#rBauSel').hidden = true; bauPdf(nrs); } };
-  q('#r-bau').onchange = e => { const c = e.target.closest('[data-bau]'); if (c) bauUpd(c); };
+  q('#r-bau').onchange = e => { const c = e.target.closest('[data-bau]'); if (!c) return;
+    if (e.target.matches('[data-bwsel]')) { const i = c.querySelector('[data-k="bauWer"]'), v = e.target.value, fr = v === '\u0001';
+      i.hidden = !fr; i.value = fr ? '' : v; i.dispatchEvent(new Event('input', { bubbles: true })); if (fr) i.focus(); return; }
+    bauUpd(c); };
 }
 /* PDF zum Teilen: Tabelle (eine Zeile je Kettenwerk) als echte PDF-Datei, ohne Bibliothek und ohne Netz erzeugt
    (A4 quer, Helvetica/WinAnsi, unkomprimiert) und über share() geteilt – wie die anderen Dateien der App. */
