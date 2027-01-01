@@ -36,9 +36,13 @@ let S = null;        // Messwerte/Einstellungen dieser Baustelle
 let list = [];       // [{id,name}]
 const DEF = { fh: 5500, sh: 1800, sl: 400, tolFH: 20, tolSL: 30, tolSH: 50, tolAus: 50, tolRS: 50, alpha: 17, tm: 20, rsMitte: 2600, rsUe: 3 };
 const LAST = 'ebs2.olreg.last';
-let saveT = 0;
-function save() { if (!B) return; clearTimeout(saveT); const id = B.meta.id, s = S;
-  saveT = setTimeout(() => DB.put('mess', id, s).catch(e => alert('Speichern fehlgeschlagen: ' + e)), 250); }
+let saveT = 0, saveP = null;   // saveP = [Baustelle, Stand], noch nicht geschrieben
+function saveNow() { if (!saveP) return; clearTimeout(saveT); const [id, s] = saveP; saveP = null; DB.put('mess', id, s).catch(e => alert('Speichern fehlgeschlagen: ' + e)); }
+function save() { if (!B) return; if (saveP && saveP[0] !== B.meta.id) saveNow();   // Baustelle gewechselt: den alten Stand erst schreiben
+  clearTimeout(saveT); saveP = [B.meta.id, S]; saveT = setTimeout(saveNow, 250); }
+// App wird geschlossen oder geht in den Hintergrund: sofort schreiben, sonst geht die letzte Eingabe (bis 250 ms alt) verloren
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); }); window.addEventListener('pagehide', saveNow);
+document.addEventListener('change', () => setTimeout(saveNow, 0), true);   // Feld verlassen = Eingabe fertig: gleich schreiben
 /* Abgleich: je Feld Stempel [Zeit ISO, Name] in S.st['m|Mast#i|feld' | 'be|Mast' | 'ar|Mast' | 'kw|nr|feld' | 'km|Mast'] */
 const nowIso = () => new Date().toISOString();
 function stamp(p) { (S.st ||= {})[p] = [nowIso(), S.g.Name || '']; syQueue(p); }

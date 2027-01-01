@@ -230,7 +230,7 @@ function lauf(f, L, G, S, $, text) { const { X, w } = f, { cam, ctl } = X, V = X
   // Blick von außen: schräg hinter der Drohne, möglichst ohne Teile dazwischen
   const hinten = () => { const s = S[i], v = hier.clone().sub(s.c).setZ(0); if (v.length() < 1) v.set(0, -1, 0); v.normalize(); let b = null;
     for (const g of [40, -40, 75, -75, 15, 110, -110]) { const r = g * Math.PI / 180, p = new V(v.x * Math.cos(r) - v.y * Math.sin(r), v.x * Math.sin(r) + v.y * Math.cos(r), 0).multiplyScalar(2300).add(hier); p.z += 750; b ||= p; if (G.linie(hier, p)) return p; } return b; };
-  const bild = z => { if (F !== f) return; f.raf = w.requestAnimationFrame(bild); const dt = Math.min(120, letzt ? z - letzt : 16); letzt = z;
+  const bild = z => { if (F !== f) return; f.raf = w.requestAnimationFrame(bild); X.A.mal?.();   /* 3D-Seiten zeichnen nur bei Bedarf: im Flug jedes Bild */ const dt = Math.min(120, letzt ? z - letzt : 16); letzt = z;
     if (!ruhig) prop.forEach(([p, s]) => { p.rotation.z += s * dt * .045; });
     if (!pause) { const s = S[i];
       if (ab0) { ab0.t += dt; const P = ab0.P, D = [2600, 1500, 3000]; let q = ab0.t, k = 0; while (k < D.length && q >= D[k]) q -= D[k++]; [az, elv] = wink(s.c.clone().sub(P[0])); if (k >= D.length || k >= P.length - 1) { hier.copy(P.at(-1)); neig = 0; fov = 55; ab = s.c.distanceTo(hier); zu(0); } else { hier.copy(P[k]).lerp(P[k + 1], weich(q / D[k])); f.start = k; } }
