@@ -159,7 +159,7 @@ function shell() {
     </div>
     </div>
     <div class="rsubrow">
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Masten</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D</button></nav>
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Masten</button><button data-t="bau">Baufortschritt</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D</button></nav>
     <div class="rsearchbar">
       <div class="rchips" id="rFlt" role="group" aria-label="Filter"><button type="button" class="on" data-fl="">alle</button><button type="button" data-fl="open">offen</button><button type="button" data-fl="ok">fertig</button></div>
     </div>
@@ -961,7 +961,8 @@ function renderKw() {
   B.kettenwerke.filter(k => !kwSel() || String(k.nr) === kwSel()).forEach(k => { o += `<div class="rcard rpad" data-kwr="${k.nr}"></div>`; });
   q('#r-kw').innerHTML = o; qa('[data-kwr]').forEach(kwRow);
 }
-function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = kwFP(k);
+function kwRow(el) { if (el.dataset.bau) return bauUpd(el);   // Baufortschritt-Karte: nur Zähler nachziehen
+  const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = kwFP(k);
   const ms = B.maste.map(m => `<option ${r.fp === m.id ? 'selected' : ''}>${m.id}</option>`).join('');
   let rows = ''; [['a', k.von, k.vonFD, k.vonTS], ['b', k.bis, k.bisFD, k.bisTS]].forEach(([e, mid, fd, ts]) => {
     if (fd !== 'b' && ts !== 'b') { rows += `<tr><td>${mid}</td><td>FA</td><td colspan="3" class="rhint">kein Radspanner</td></tr>`; return; }
@@ -974,44 +975,108 @@ function kwRow(el) { const k = kwBy(el.dataset.kwr), r = S.kw[k.nr] || {}, fp = 
     <div class="rtw"><table class="rkwt"><tr><th>Abfangung</th><th>Art</th><th>L zum FP</th><th>Soll</th><th>Ist</th></tr>${rows}</table></div>`;
   const fs = el.querySelector('[data-k="fp"]'); if (fs) fs.onchange = e => { (S.kw[k.nr] ||= {}).fp = e.target.value; stamp('kw|' + k.nr + '|fp'); save(); kwRow(el); }; }
 
-/* ---------- Baufortschritt Oberleitung (Nutzer 2026-12-29, Vorschlag): Aufbau abhaken – TS/FD je Kettenwerk,
-   der Rest je Stützpunkt. Eigene Felder (S.kw[nr].okTs/okFd, S.m[key].ok_ys/ok_ha/ok_zv/ok_cu) laufen über dieselben
-   allgemeinen Eingabe-Handler wie die Messwerte (Zeitstempel/Name/Online-Abgleich oben), ohne sie anzufassen.
-   „Ausleger eingestellt" (ok_aus) ist das vorhandene Feld aus der Mast-Karte „Stützpunkt" – hier nur mit angezeigt. */
-const BAU_F = [['ok_ys', 'Y-Seile', 'eingebaut', []], ['ok_ha', 'Hänger', 'eingebaut', ['07.42.54']], ['ok_zv', 'Zusatzverb.', 'gepresst', ['55.01.11', '55.01.12']], ['ok_cu', 'Cupal', 'eingebaut', ['10.02.02']]];
-/* Y-Seile nur bei Re 200 und an befahrenen Stützpunkten (Andreas 2026-12-29). „befahren“ = Kehrwert von stpLbl()s
-   „hoch“-Erkennung (hochgezogener Stützpunkt, Ausleger 30.05.01 allein ohne „+“). Bei gemischter Kettenwerk-Bauart
-   (z. B. „Re 200 / Re 100 / Re 60“, kommt bei manchen Baustellen vor) oder ohne Kettenwerk-Zuordnung lässt sich
-   Re 100/200 nicht sicher je Stützpunkt bestimmen – dort bleibt der Haken sicherheitshalber sichtbar statt zu raten. */
-const bauHoch = s => /30\.05\.01/.test(s.ausleger || '') && !/\+ 30\.05\.01/.test(s.ausleger || '');
-function ysOk(key, s) { const k = kwBy(kwOf(key));
-  if (k && !/\//.test(k.bauart || '') && !/^Re\s*200\b/i.test(k.bauart || '')) return false;   // eindeutig keine Re 200
-  return !bauHoch(s); }
-function bauRows(k) { return stpList().filter(x => kwOf(x.key) === String(k.nr)); }
-function bauPct(k) { const rows = bauRows(k), kwr = S.kw[k.nr] || {};
-  let done = (kwr.okTs ? 1 : 0) + (kwr.okFd ? 1 : 0), total = 2;
-  rows.forEach(({ s, key }) => { const r = S.m[key] || {}, ys = ysOk(key, s);
-    total += 1 + (ys ? 1 : 0) + 3; if (r.ok_aus) done++; if (ys && r.ok_ys) done++; if (r.ok_ha) done++; if (r.ok_zv) done++; if (r.ok_cu) done++; });
-  return total ? Math.round(done / total * 100) : 0; }
+/* ---------- Baufortschritt Oberleitung, 2. Fassung (Andreas 2027-01-01, Zettel): alles je Kettenwerk.
+   Je KW: TS/FD/Y-Seil gezogen bzw. eingebaut (S.kw[nr].okTs/okFd/okYs), Hänger von–bis Mast + fertig
+   (haengerVon/haengerBis/okHaFertig), wer hat gebaut (bauWer/bauDatum/bauBemerkung). Je Stützpunkt EIN Haken
+   „Ausleger eingestellt + ZV + CupAl" (S.m[key].ok_auszv). SH/FH kommen nur lesend aus dem Regulieren
+   (Haken „fertig" = done je Stützpunkt; alte i.O.-Haken/Messwerte zählen mit). Alle Felder laufen über die
+   allgemeinen Eingabe-Handler unten (Stempel/Name/Online-Abgleich). Die Felder der 1. Fassung
+   (ok_ys/ok_ha/ok_zv/ok_cu/ok_aus je Stützpunkt) bleiben unangetastet im Speicher, werden nur nicht mehr gezeigt. */
+const bauRows = k => stpList().filter(x => kwOf(x.key) === String(k.nr));
+/* Maste des KW in Planreihenfolge; Anfangs-/Endmast lt. KW-Stammdaten gehören dazu, auch ohne eigenen Stützpunkt in diesem KW */
+const bauMaste = k => { const ms = [...new Set(bauRows(k).map(x => x.m.id))]; if (mast(k.von) && !ms.includes(k.von)) ms.unshift(k.von); if (mast(k.bis) && !ms.includes(k.bis)) ms.push(k.bis); return ms; };
+const bauRe200 = k => /Re\s*200/i.test(k.bauart || '');   // Y-Seil nur bei Re 200
+/* Hänger: Felder zwischen „von Mast" und „bis Mast" gegen alle Felder des KW (Maste − 1) */
+function bauHa(k) { const r = S.kw[k.nr] || {}, ms = bauMaste(k), n = Math.max(ms.length - 1, 0), a = ms.indexOf(r.haengerVon), b = ms.indexOf(r.haengerBis);
+  const z = r.okHaFertig ? n : a >= 0 && b >= 0 ? Math.abs(b - a) : a >= 0 ? n - a : b >= 0 ? b : 0;   // nur „von“: bis KW-Ende, nur „bis“: ab KW-Anfang
+  return { z, n, p: r.okHaFertig ? 100 : n ? Math.round(z / n * 100) : 0, wahl: a >= 0 || b >= 0 }; }
+const bauHaTxt = x => x.p === 100 && x.z === x.n ? `${x.n} von ${x.n} Feldern · 100 %` : x.wahl ? `${x.z} von ${x.n} Feldern · ${x.p} %` : `von / bis wählen · ${x.n} Felder`;
+function bauSt(k) { const rows = bauRows(k), c = cfg(); let az = 0, sf = 0;
+  rows.forEach(({ m, s, key }) => { const r = S.m[key] || {}, so = soll(key, m, s);
+    if (r.ok_auszv) az++; if (r.done || (ck(r, 'sh', so.sh, c.tolSH)?.ok && ck(r, 'fh', so.fh, c.tolFH)?.ok)) sf++; });
+  return { n: rows.length, az, sf }; }
+function bauPct(k) { const r = S.kw[k.nr] || {}, t = bauSt(k), f = x => t.n ? x / t.n : 0;
+  const p = [r.okTs ? 1 : 0, r.okFd ? 1 : 0, bauHa(k).p / 100, f(t.az), f(t.sf)]; if (bauRe200(k)) p.push(r.okYs ? 1 : 0);
+  return Math.round(p.reduce((a, b) => a + b, 0) / p.length * 100); }
+const bauAnz = (z, n) => `${z} / ${n}${n && z === n ? ' ✓' : ''}`;
 function bauOvwRow(k) { const p = bauPct(k), on = String(k.nr) === kwSel();
-  return `<button type="button" class="rbaukw${on ? ' on' : ''}" data-baukw="${h(k.nr)}"><span class="rbaukwn"><b>KW ${h(k.nr)}</b><span>${h(k.von)} – ${h(k.bis)} · ${bauRows(k).length} Stp.</span></span><span class="rbaubar"><span style="width:${p}%"></span></span><span class="rbaupct">${p}%</span></button>`; }
-function bauKwCard(k) { const kwr = S.kw[k.nr] || {};
-  const chk = (f, lab) => { const ok = !!kwr[f];
-    return `<div class="rbauchk"><label><input type="checkbox" data-k="${f}" ${ok ? 'checked' : ''}>${lab}</label>${whoSp('kw|' + k.nr + '|' + f, ok)}</div>`; };
-  return `<div class="rcard rpad" data-kwr="${h(k.nr)}"><h3>Je Kettenwerk – KW ${h(k.nr)} ${h(k.name)}</h3>${chk('okTs', 'Tragseil (TS) gezogen')}${chk('okFd', 'Fahrdraht (FD) gezogen')}</div>`; }
-function bauMastTable(k) { const rows = bauRows(k);
-  const dot = (key, f, ok) => `<td><label class="rbaudot"><input type="checkbox" data-f="${f}" ${ok ? 'checked' : ''} aria-label="${f}">${whoSp('m|' + key + '|' + f, ok)}</label></td>`;
-  const tr = rows.map(({ m, s, i, key }) => { const r = S.m[key] || {}, ys = ysOk(key, s);
-    return `<tr class="rstp" data-key="${h(key)}"><td class="rarm">${h(m.id)} ${stpLbl(s, i)}</td>${dot(key, 'ok_aus', !!r.ok_aus)}${BAU_F.map(([f]) => f === 'ok_ys' && !ys ? '<td class="rhint">–</td>' : dot(key, f, !!r[f])).join('')}</tr>`; });
-  return `<div class="rtw"><table class="rart rbau"><thead><tr><th>Mast / Stp</th><th>Ausleger<br>eingestellt<span class="rbautag">vorhanden</span></th>${BAU_F.map(([, n, l, ebs]) => `<th>${h(n)}<br>${h(l)}<span class="rbautag">Vorschlag</span>${(ebs || []).map(c => ebsTag(c, 'Ebs ' + c)).join('')}</th>`).join('')}</tr></thead><tbody>${tr.join('') || '<tr><td colspan="6" class="rhint">keine Stützpunkte</td></tr>'}</tbody></table></div><p class="rhint">– bei Y-Seile: nicht Re 200 oder hochgezogener Stützpunkt, zählt nicht mit.</p>`; }
+  return `<button type="button" class="rbaukw${on ? ' on' : ''}" data-baukw="${h(k.nr)}"><span class="rbaukwn"><b>KW ${h(k.nr)}</b><span>${h(k.von)} – ${h(k.bis)}</span></span><span class="rbaubar"><span style="width:${p}%"></span></span><span class="rbaupct">${p} %</span></button>`; }
+function bauKwCard(k) { const r = S.kw[k.nr] || {}, t = bauSt(k), ha = bauHa(k), ms = bauMaste(k), p = bauPct(k);
+  const chk = (f, lab) => `<div class="rbauchk"><label><input type="checkbox" data-k="${f}" ${r[f] ? 'checked' : ''}>${lab}</label>${whoSp('kw|' + k.nr + '|' + f, !!r[f])}</div>`;
+  const sel = (f, lab) => { const o = r[f] && !ms.includes(r[f]) ? [r[f], ...ms] : ms;
+    return `<label class="rf">${lab}<select data-k="${f}"><option value="">–</option>${o.map(id => `<option${r[f] === id ? ' selected' : ''}>${h(id)}</option>`).join('')}</select></label>`; };
+  const txt = (f, lab, typ = 'text') => `<label class="rf">${lab}<input type="${typ}" data-k="${f}" value="${h(r[f] ?? '')}"></label>`;
+  const az = bauRows(k).map(({ m, s, i, key }) => { const ok = !!(S.m[key] || {}).ok_auszv;
+    return `<div class="rstp rbauchk" data-key="${h(key)}"><label><input type="checkbox" data-f="ok_auszv" ${ok ? 'checked' : ''}>${h(m.id)} ${stpLbl(s, i)}</label>${whoSp('m|' + key + '|ok_auszv', ok)}</div>`; }).join('');
+  return `<div class="rcard rpad rbaucard" data-kwr="${h(k.nr)}" data-bau="1">
+    <h3>KW ${h(k.nr)} <span class="rtag">${h(k.bauart)}</span></h3>
+    <p class="rbauvb">von Mast <b>${h(k.von)}</b> bis Mast <b>${h(k.bis)}</b></p>
+    <div class="rbautot"><span class="rbaubar"><span data-bpb style="width:${p}%"></span></span><b data-bp>${p} %</b></div>
+    ${chk('okTs', 'TS gezogen')}${chk('okFd', 'FD gezogen')}
+    ${bauRe200(k) ? chk('okYs', 'Y-Seil eingebaut') : '<div class="rbaurow"><span>Y-Seil</span><span class="rhint">– (nicht Re 200)</span></div>'}
+    <div class="rbaublk"><h4>Hänger eingebaut</h4>
+      <div class="rgrid">${sel('haengerVon', 'von Mast')}${sel('haengerBis', 'bis Mast')}</div>
+      <div class="rbautot"><span class="rbaubar"><span data-bhab style="width:${ha.p}%"></span></span><span class="rhint" data-bha>${bauHaTxt(ha)}</span></div>
+      ${chk('okHaFertig', 'Hänger fertig')}</div>
+    <details class="rbaublk rbauaz"><summary><span>Ausleger eingestellt + ZV + CupAl</span><b data-baz>${bauAnz(t.az, t.n)}</b></summary>
+      <p class="rhint">Ein Haken je Stützpunkt.</p>${az || '<p class="rhint">keine Stützpunkte</p>'}</details>
+    <div class="rbaurow"><span>SH + FH <small class="rhint">aus Regulieren</small></span><b data-bsf>${bauAnz(t.sf, t.n)}</b></div>
+    <div class="rbaublk"><h4>Wer hat gebaut</h4>
+      <div class="rgrid">${txt('bauWer', 'Name / Kolonne')}${txt('bauDatum', 'Datum', 'date')}</div>${txt('bauBemerkung', 'Bemerkung')}</div>
+  </div>`; }
+/* nach einer Eingabe nur Zähler, Balken und „wer/wann" nachziehen – die Karte bleibt stehen (Fokus bleibt im Feld) */
+function bauUpd(el) { const k = kwBy(el.dataset.kwr); if (!k) return; const t = bauSt(k), ha = bauHa(k), p = bauPct(k);
+  const set = (s, v) => { const x = el.querySelector(s); if (x) x.textContent = v; }, w = (s, v) => { const x = el.querySelector(s); if (x) x.style.width = v + '%'; };
+  set('[data-bp]', p + ' %'); w('[data-bpb]', p); set('[data-bha]', bauHaTxt(ha)); w('[data-bhab]', ha.p);
+  set('[data-baz]', bauAnz(t.az, t.n)); set('[data-bsf]', bauAnz(t.sf, t.n));
+  el.querySelectorAll('.rbauchk').forEach(d => { const i = d.querySelector('input'), ws = d.querySelector('.rwho'); if (!i || !ws) return;
+    ws.textContent = i.checked ? whoT(stOf(d.dataset.key ? 'm|' + d.dataset.key + '|' + i.dataset.f : 'kw|' + k.nr + '|' + i.dataset.k)) : ''; });
+  const o = [...qa('#r-bau [data-baukw]')].find(b => b.dataset.baukw === String(k.nr)); if (o) o.outerHTML = bauOvwRow(k); }
 function renderBau() {
   const k = kwObj();
-  q('#r-bau').innerHTML = `<p class="rhint">Vorschlag – Reihenfolge und Aufteilung noch nicht freigegeben.</p>
-    <div class="rcard rpad"><h3>Baustelle auf einen Blick</h3><div class="rbauovw">${B.kettenwerke.map(bauOvwRow).join('')}</div></div>`
-    + (k ? bauKwCard(k) + `<div class="rcard rpad"><h3>Maste in KW ${h(k.nr)}</h3>${bauMastTable(k)}</div>`
-         : '<p class="rhint">Oben ein Kettenwerk antippen oder bei „Kettenwerk / Abschnitt" wählen, um TS/FD und die Maste zu sehen.</p>');
-  qa('[data-baukw]').forEach(b => { b.onclick = () => { q('#rKw').value = b.dataset.baukw; q('#rKw').dispatchEvent(new Event('change')); }; });
+  q('#r-bau').innerHTML = (k ? bauKwCard(k) : '<p class="rhint rpad">Ein Kettenwerk antippen, um den Baufortschritt einzutragen.</p>')
+    + `<div class="rcard rpad"><h3>Alle Kettenwerke</h3><div class="rbauovw">${B.kettenwerke.map(bauOvwRow).join('')}</div></div>
+    <p class="rrow"><button type="button" class="primarybtn" id="rBauPdf">Baufortschritt als PDF teilen</button></p>`;
+  q('#r-bau').onclick = e => { const b = e.target.closest('[data-baukw]');
+    if (b) { q('#rKw').value = b.dataset.baukw; q('#rKw').dispatchEvent(new Event('change')); q('.rmain')?.scrollTo?.(0, 0); return; }
+    if (e.target.closest('#rBauPdf')) bauPdf(); };
+  q('#r-bau').onchange = e => { const c = e.target.closest('[data-bau]'); if (c) bauUpd(c); };
 }
+/* PDF zum Teilen: Tabelle (eine Zeile je Kettenwerk) als echte PDF-Datei, ohne Bibliothek und ohne Netz erzeugt
+   (A4 quer, Helvetica/WinAnsi, unkomprimiert) und über share() geteilt – wie die anderen Dateien der App. */
+const PDFW = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+  1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+  333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];   // Helvetica, Zeichen 32–126
+const pdfCh = c => { const n = c.charCodeAt(0); return n >= 32 && n < 256 && (n < 127 || n > 159) ? n : ({ '–': 150, '—': 151, '„': 132, '“': 147, '”': 148, '‚': 130, '‘': 145, '’': 146, '€': 128, '…': 133, '•': 149, '−': 45 })[c] ?? 63; };
+const pdfHex = s => '<' + [...String(s)].map(c => pdfCh(c).toString(16).padStart(2, '0')).join('') + '>';
+const pdfTw = (s, pt) => [...String(s)].reduce((a, c) => { const n = c.charCodeAt(0); return a + (n >= 32 && n < 127 ? PDFW[n - 32] : 611); }, 0) * pt / 1000;
+function pdfWrap(s, w, pt) { const out = []; String(s).split('\n').forEach(z => { let l = '';
+  z.split(' ').forEach(wd => { while (pdfTw(wd, pt) > w && wd.length > 1) { let n = wd.length - 1; while (n > 1 && pdfTw(wd.slice(0, n), pt) > w) n--; if (l) { out.push(l); l = ''; } out.push(wd.slice(0, n)); wd = wd.slice(n); }
+    const t = l ? l + ' ' + wd : wd; if (l && pdfTw(t, pt) > w) { out.push(l); l = wd; } else l = t; }); out.push(l); }); return out; }
+function bauPdf() { const W = 842, H = 595, M = 28, pt = 8, lh = 10, pad = 3, ja = v => v ? 'ja' : '–', dat = v => /^\d{4}-\d\d-\d\d$/.test(v || '') ? v.split('-').reverse().join('.') : (v || '');
+  const cols = [['KW', 34], ['von – bis Mast', 100], ['TS', 26], ['FD', 26], ['Y-Seil', 34], ['Hänger von – bis', 120], ['Hänger\nfertig', 38], ['Ausl. + ZV\n+ CupAl', 52], ['SH + FH', 44], ['gesamt', 40], ['Name / Kolonne', 90], ['Datum', 52], ['Bemerkung', 130]], LINKS = [1, 5, 10, 12];
+  const rows = B.kettenwerke.map(k => { const r = S.kw[k.nr] || {}, t = bauSt(k), ha = bauHa(k), hv = r.haengerVon, hb = r.haengerBis;
+    return ['KW ' + k.nr, `${k.von} – ${k.bis}`, ja(r.okTs), ja(r.okFd), bauRe200(k) ? ja(r.okYs) : 'entf.',
+      (hv && hb ? `${hv} – ${hb}` : hv ? 'ab ' + hv : hb ? 'bis ' + hb : '') + (ha.wahl || r.okHaFertig ? ` (${ha.p} %)` : ''), ja(r.okHaFertig),
+      `${t.az}/${t.n}`, `${t.sf}/${t.n}`, bauPct(k) + ' %', r.bauWer || '', dat(r.bauDatum), r.bauBemerkung || '']; });
+  const pages = []; let c = '', y = 0;
+  const txt = (s, x, yy, f, g) => { c += `BT /${f} ${g} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td ${pdfHex(s)} Tj ET\n`; };
+  const row = (cells, kopf) => { const ls = cells.map((s, i) => pdfWrap(s, cols[i][1] - 2 * pad, kopf ? pt * 1.1 : pt)), hh = Math.max(...ls.map(l => l.length)) * lh + 2 * pad;
+    if (!kopf && y - hh < M) { seite(); }
+    let x = M; cols.forEach(([, w], i) => { if (kopf) c += `0.9 g ${x} ${(y - hh).toFixed(1)} ${w} ${hh} re f 0 g\n`; c += `${x} ${(y - hh).toFixed(1)} ${w} ${hh} re S\n`;
+      ls[i].forEach((l, n) => { const tw = pdfTw(l, kopf ? pt * 1.1 : pt); txt(l, !kopf && LINKS.includes(i) ? x + pad : x + (w - Math.min(tw, w - 2)) / 2, y - pad - 7 - n * lh, kopf ? 'F2' : 'F1', pt); }); x += w; });
+    y -= hh; };
+  const seite = () => { if (c) pages.push(c); c = '0.5 w\n'; y = H - M;
+    if (!pages.length) { txt('Baufortschritt Oberleitung – ' + B.meta.name, M, y - 12, 'F2', 14);
+      txt(`Stand ${new Date().toLocaleDateString('de-DE')}${S.g.Name ? ' · ' + S.g.Name : ''} · SH + FH aus dem Regulieren · Zahlen = Stützpunkte fertig / gesamt`, M, y - 26, 'F1', 8); y -= 36; }
+    row(cols.map(x => x[0]), true); };
+  seite(); rows.forEach(r => row(r, false)); pages.push(c);
+  const o = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + 2 * i} 0 R`).join(' ')}] /Count ${pages.length} >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+  pages.forEach((p, i) => { o.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + 2 * i} 0 R >>`, `<< /Length ${p.length} >>\nstream\n${p}endstream`); });
+  let d = '%PDF-1.4\n'; const off = []; o.forEach((s, i) => { off.push(d.length); d += `${i + 1} 0 obj\n${s}\nendobj\n`; });
+  const xr = d.length; d += `xref\n0 ${o.length + 1}\n0000000000 65535 f \n${off.map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${o.length + 1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+  return share(`Baufortschritt_${B.meta.id}_${new Date().toISOString().slice(0, 10)}.pdf`, new Blob([Uint8Array.from(d, ch => ch.charCodeAt(0))], { type: 'application/pdf' })); }
 
 /* Auswertung */
 function rowsFor() { return stpList().filter(x => !kwSel() || kwOf(x.key) === kwSel()); }
