@@ -561,3 +561,16 @@ body.regopen #setup { display: none; }
 #reg #rBauSel .rbauchk:last-of-type { border-bottom: 0; }
 #reg .rbaublk .rf > input[data-k="bauWer"] { margin-top: 6px; }
 #reg .rbaublk .rf > label { display: block; }
+
+/* Namensliste (v332): Auswahl „Wer bist du?“ und Pflege durch den Admin */
+#reg .rnw .rpinb { max-height: calc(100dvh - 90px); overflow: auto; }
+#reg .rnw h3 { margin: 0 0 6px; }
+#reg .rnwl { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
+#reg .rnwl button, #reg .rnw .rrow button { min-height: 44px; }
+#reg .rnwl button { width: 100%; text-align: left; font-size: 16px; }
+#reg .rnw form[hidden] { display: none; }
+#reg .rnw .rpinb input { font-size: 17px; letter-spacing: 0; text-align: left; min-height: 44px; }
+#reg .rnll > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+#reg .rnll span { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
+#reg .rnll button, #reg .rnll select { min-height: 44px; max-width: 150px; }
+#reg #rNlN { width: 100%; font-size: 16px; }

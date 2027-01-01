@@ -50,7 +50,7 @@ const stOf = p => S.st?.[p];
 const dtT = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const whoT = s => s ? `${nmA(s[1] || '?')} ${dtT(s[0])}` : '';
 // Admin-Name mit ★ kennzeichnen (Admin = cf|adm.n, auch nach Namensänderung über al|)
-const nmA = n => n && S?.cf?.adm && nmOf(n) === nmOf(S.cf.adm.n) ? n + ' ★' : n;
+const nmA = n => n && S?.cf?.adm && nmOf(n) === nmOf(S.cf.adm.n) ? n + ' ★' : n && n !== '?' && S && nlAn() && !nlHat(nmOf(n)) ? n + ' (ungeprüft)' : n;
 /* Stempel zählt nur, solange der Wert noch steht: zurückgenommener Haken / gelöschter Wert = kein Eintrag mehr */
 const liveSt = p => { const v = valOf(p); return !(v == null || v === false || v === ''); };
 function lastOf(pre) { let b = null; for (const p in S.st || {}) if (p.startsWith(pre) && liveSt(p) && (!b || S.st[p][0] > b[0])) b = S.st[p]; return b; }
@@ -1008,7 +1008,7 @@ function bauKwCard(k) { const r = S.kw[k.nr] || {}, t = bauSt(k), ms = bauMaste(
   const txt = (f, lab, typ = 'text') => `<label class="rf">${lab}<input type="${typ}" data-k="${f}" value="${h(r[f] ?? '')}"></label>`;
   /* „Wer hat gebaut“: Vorschläge = Namen der App-Benutzer (eigener Name + otherNames(): Stempel, Abgleich, Geräteliste, Admin); „anderer Name …“ öffnet das Textfeld für freie Eingabe.
      Die Auswahl selbst speichert nichts – sie schreibt den Namen in das Feld bauWer, das wie bisher über den allgemeinen Handler läuft. */
-  const nms = [...new Set([myN(), ...otherNames()])].filter(Boolean).sort((a, b) => a.localeCompare(b)), wer = r.bauWer || '', frei = !!wer && !nms.includes(wer);
+  const nms = [...new Set([myN(), ...otherNames(), ...nlNamen()])].filter(Boolean).sort((a, b) => a.localeCompare(b)), wer = r.bauWer || '', frei = !!wer && !nms.includes(wer);
   const werF = `<div class="rf"><label for="rBauWs">Name / Kolonne</label><select id="rBauWs" data-bwsel><option value="">–</option>${nms.map(n => `<option${n === wer ? ' selected' : ''}>${h(n)}</option>`).join('')}<option value="\u0001"${frei ? ' selected' : ''}>anderer Name …</option></select>
     <input type="text" data-k="bauWer" aria-label="anderer Name" placeholder="Name eingeben" value="${h(wer)}"${frei ? '' : ' hidden'}></div>`;
   const blk = art => { const [fv, fb, fo, nm] = BAU_VB[art], x = bauVb(k, art);
@@ -1118,7 +1118,7 @@ function renderAus() {
 /* ---------- Abgleich ohne Server: Stand-Datei teilen / einlesen ---------- */
 function syncInfo() { const mine = Object.values(S.st || {}).filter(s => s[1] === (S.g.Name || '') && s[0] > (S.sent || '')).length;
   const oth = Object.entries(S.sy || {}).sort((a, b) => b[1].localeCompare(a[1])).map(([n, t]) => `${h(n || '?')} (${dtT(t)})`);
-  const pr = {}; for (const [p, s] of Object.entries(S.st || {})) { if (/^(al|rq|cf)\|/.test(p) || !liveSt(p)) continue; const n = s[1] || '?', x = pr[n] ||= { c: 0, t: '' }; x.c++; if (s[0] > x.t) x.t = s[0]; }
+  const pr = {}; for (const [p, s] of Object.entries(S.st || {})) { if (/^(al|rq|cf|nl)\|/.test(p) || !liveSt(p)) continue; const n = s[1] || '?', x = pr[n] ||= { c: 0, t: '' }; x.c++; if (s[0] > x.t) x.t = s[0]; }
   const ga = gP().alle || {}; for (const n of [...Object.keys(ga), admOf()?.n, myN()]) { if (!n) continue; const k = nmOf(n); if (k && !pr[k]) pr[k] = { c: 0, t: '' }; }   // alle Prüfer aller Baustellen
   const isA = n => !!(admOf() && nmOf(n) === nmOf(admOf().n));
   const prL = Object.entries(pr).sort((a, b) => (isA(b[0]) - isA(a[0])) || (!!b[1].c - !!a[1].c) || b[1].t.localeCompare(a[1].t) || a[0].localeCompare(b[0], 'de')).map(([n, x]) => `<tr><td>${h(nmA(n))}${n === S.g.Name ? ' (du)' : ''}</td><td>${x.c}</td><td>${x.t ? dtT(x.t) : ''}</td><td>${isAdm() && n !== (S.g.Name || '') && (x.c || x.t) && Object.keys(pr).length > 1 ? `<button type="button" class="secbtn rmg" data-mg="${h(n === '?' ? '' : n)}" title="Einträge dieses Namens einem anderen Namen zuordnen (z. B. nach Namensänderung)">zusammenführen</button>` : ''}</td></tr>`).join('');
@@ -1141,11 +1141,11 @@ function setVal(p, v, t) { const [a, b, c] = p.split('|'), dst = S[a]; if (!dst 
 const valOf = p => { const [a, b, c] = p.split('|'), x = S[a]?.[b]; return (c === undefined ? x : x?.[c]) ?? null; };
 /* Zusammenführen: je Feld gewinnt der neuere Stempel; ein Stempel ohne Wert = Haken entfernt */
 function mergeStand(o) { let n = 0; const st = o.st || {};
-  for (const [p, s] of Object.entries(st)) { const l = S.st[p]; if (l && l[0] >= s[0]) continue;
+  for (const [p, s] of Object.entries(st).sort(nlVor)) { const l = S.st[p]; if (l && l[0] >= s[0]) continue;
     const [a, b, c] = p.split('|'), src = o[a] || {}, v = c === undefined ? src[b] : src[b]?.[c];
     if (!okRemote(p, v, s[1])) continue; if (!setVal(p, v, s[0])) continue;
     S.st[p] = [s[0], nmOf(s[1])]; syQueue(p); n++; }
-  applyAl();
+  applyAl(); nlAbgleich();
   Object.values(st).forEach(s => { const k = nmOf(s[1]) || '?'; if (k !== (S.g.Name || '') && (!S.sy[k] || S.sy[k] < s[0])) S.sy[k] = s[0]; });
   return n; }
 /* Namen zusammenführen (z. B. nach Namensänderung): S.al[alt] = neu. Die Zuordnung ist selbst ein Feld 'al|alt'
@@ -1154,7 +1154,7 @@ const nmOf = n => { let k = n || '', i = 0; while (S.al && Object.prototype.hasO
 function applyAl() { let n = 0; if (!S.al || !Object.keys(S.al).length) return 0;
   for (const [p, s] of Object.entries(S.st || {})) { if (p.startsWith('al|')) continue; const k = nmOf(s[1]); if (k !== (s[1] || '')) { s[1] = k; n++; } }
   for (const k of Object.keys(S.sy || {})) { const t = nmOf(k === '?' ? '' : k) || '?'; if (t !== k) { const v = S.sy[k]; delete S.sy[k]; if (t !== (S.g.Name || '') && (!S.sy[t] || S.sy[t] < v)) S.sy[t] = v; } }
-  const me = S.g.Name || '', nn = nmOf(me); if (me && nn && nn !== me) { S.g.Name = nn; if (S.rq?.[me]) delete S.rq[me]; if (q('#rName')) q('#rName').value = nn; nameLock(); }   // eigener Name freigegeben
+  const me = S.g.Name || '', nn = nmOf(me); if (me && nn && nn !== me) { S.g.Name = nn; if (gP().me === me) gPset(g => { g.me = nn; delete g.rqN; }); if (S.rq?.[me]) delete S.rq[me]; if (q('#rName')) q('#rName').value = nn; nameLock(); }   // eigener Name freigegeben
   return n; }
 function mergeName(alt) { const an = alt || '?'; if (!isAdm()) return;
   if (alt === (S.g.Name || '')) return alert('Das ist dein aktueller Name. Ändere ihn oben bei „Prüfer / Trupp“.');
@@ -1178,7 +1178,7 @@ const GPK = 'ebs2.pruefer';
 const gP = () => { try { return JSON.parse(localStorage.getItem(GPK) || '{}') || {}; } catch { return {}; } };
 const gPset = f => { const g = gP(); f(g); try { localStorage.setItem(GPK, JSON.stringify(g)); } catch {} window.D3?.sperre(); return g; };
 const gNames = (o, al) => { const r = {}, nm = n => { let k = n || '', i = 0; while (al && Object.prototype.hasOwnProperty.call(al, k) && al[k] !== k && i++ < 9) k = al[k]; return k; };
-  for (const [pp, x] of Object.entries(o?.st || {})) { if (/^(al|rq|cf)\|/.test(pp)) continue; const n = nm(x[1]); if (n && n !== '?' && (!r[n] || x[0] > r[n])) r[n] = x[0]; }
+  for (const [pp, x] of Object.entries(o?.st || {})) { if (/^(al|rq|cf|nl)\|/.test(pp)) continue; const n = nm(x[1]); if (n && n !== '?' && (!r[n] || x[0] > r[n])) r[n] = x[0]; }
   for (const [n0, t] of Object.entries(o?.sy || {})) { const n = nm(n0); if (n && n !== '?' && (!r[n] || t > r[n])) r[n] = t; }
   if (o?.cf?.adm?.n) r[nm(o.cf.adm.n)] ||= ''; if (o?.g?.Name) r[nm(o.g.Name)] ||= ''; return r; };
 function gLearn(o, al) { const r = gNames(o, al); if (!Object.keys(r).length) return; gPset(g => { const a = g.alle ||= {}; for (const [n, t] of Object.entries(r)) if (!(n in a) || t > a[n]) a[n] = t; }); }
@@ -1187,20 +1187,20 @@ function gApply() { const g = gP(); let ch = false;
   if (!S.g.Name && g.me) { S.g.Name = g.me; Object.values(S.st || {}).forEach(x => { if (!x[1]) x[1] = g.me; }); ch = true; }
   if (g.admOn && g.adm?.h && !S.cf?.adm) {   // nur das Admin-Gerät trägt den Admin in neue Baustellen ein
     (S.cf ||= {}).adm = { n: g.adm.n, h: g.adm.h }; stamp('cf|adm'); ch = true; }
-  gLearn(S, S.al); if (ch) save(); }
+  nlAbgleich(); nlGeraet(); gLearn(S, S.al); if (ch) save(); }
 const admOf = () => S.cf?.adm || null;
 const isAdm = () => { const a = admOf(); if (!a) return false; if (S.g.admH && S.g.admH === a.h) return true; const g = gP(); return !!(g.admOn && g.adm?.h === a.h); };
 // 3D-Modelle nur für den Admin (Nutzer 2026-12-28): Gerät als Admin angemeldet, auch ohne offene Baustelle (Suche). Ausgewertet in modelle3d.js
 window.EBS_ADMIN = () => !!gP().admOn || !!(S && isAdm());
 async function pinHash(pin, id = '*') { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('olreg-adm|' + id + '|' + pin));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-const otherNames = () => new Set([...Object.entries(S.st || {}).filter(([p]) => !/^(al|rq|cf)\|/.test(p)).map(([, s]) => nmOf(s[1])),
+const otherNames = () => new Set([...Object.entries(S.st || {}).filter(([p]) => !/^(al|rq|cf|nl)\|/.test(p)).map(([, s]) => nmOf(s[1])),
   ...Object.keys(S.sy || {}), ...Object.keys(gP().alle || {}), admOf()?.n || ''].filter(n => n && n !== '?' && n !== myN()));
-function setMyName(n) { const old = myN(); S.g.Name = n; gPset(g => { g.me = n; if (g.adm && g.adm.n === old) g.adm.n = n; }); Object.values(S.st || {}).forEach(s => { if (!s[1]) s[1] = n; });
+function setMyName(n) { const old = myN(); S.g.Name = n; gPset(g => { g.me = n; if (g.adm && g.adm.n === old) g.adm.n = n; }); Object.entries(S.st || {}).forEach(([p, s]) => { if (!s[1]) { s[1] = n; syQueue(p); } });
   if (q('#rName')) q('#rName').value = n; nameLock(); return old; }
-function nameLock() { const i = q('#rName'), b = q('#rNameCh'); if (!i || !S) return; const on = !!myN(); i.readOnly = on; if (b) b.hidden = !on;
+function nameLock() { const i = q('#rName'), b = q('#rNameCh'); if (!i || !S) return; const on = !!myN(); i.readOnly = on || nlAn(); i.placeholder = !on && nlAn() ? 'Namen auswählen' : ''; if (b) b.hidden = !on;
   const r = S.rq?.[myN()]; if (b) b.textContent = r ? 'Antrag …' : 'ändern'; }
-function askFirstName() { const n = (prompt('Dein Name (Prüfer / Trupp) – erscheint bei den Kollegen an deinen Haken.\nSpäter ändern nur mit Freigabe des Admins:') || '').trim(); if (!n) return false;
+function askFirstName() { if (nlAn()) { nameWahl(true); return false; } const n = (prompt('Dein Name (Prüfer / Trupp) – erscheint bei den Kollegen an deinen Haken.\nSpäter ändern nur mit Freigabe des Admins:') || '').trim(); if (!n) return false;
   if (otherNames().has(n) && !confirm(`„${n}“ wird schon verwendet. Nur nehmen, wenn du das bist (z. B. neues Handy)?`)) return false;
   setMyName(n); save(); return true; }
 function nameFirst(t) { const n = t.value.trim(); if (!n) { S.g.Name = ''; save(); return; }
@@ -1209,7 +1209,8 @@ function nameFirst(t) { const n = t.value.trim(); if (!n) { S.g.Name = ''; save(
 async function nameChange() { const old = myN(); if (!old) return;
   if (isAdm()) { const n = (prompt(`Neuer Name statt „${old}“:`, old) || '').trim(); if (!n || n === old) return;
     if (S.al[n] === old) delete S.al[n]; S.al[old] = n; stamp('al|' + old);   // noch unter altem Namen stempeln
-    S.cf.adm = { ...admOf(), n }; stamp('cf|adm'); setMyName(n); applyAl(); save(); render(); return; }
+    S.cf.adm = { ...admOf(), n }; stamp('cf|adm'); if (nlAn()) { nlSet(old, false); nlSet(n, true); } setMyName(n); applyAl(); save(); render(); return; }
+  if (nlAn()) return nameWahl(false);
   const r = S.rq?.[old];
   if (r) { if (confirm(`Dein Antrag „${old}“ → „${r}“ wartet noch auf Freigabe.\nAntrag zurückziehen?`)) { delete S.rq[old]; stamp('rq|' + old); save(); nameLock(); render(); } return; }
   if (!admOf()) return alert('Namen ändern geht nur mit Freigabe durch den Admin. Es ist noch kein Admin eingerichtet (⚙ → Admin).');
@@ -1218,8 +1219,81 @@ async function nameChange() { const old = myN(); if (!old) return;
   S.rq[old] = n; stamp('rq|' + old); save(); nameLock(); render();
   alert(`Antrag gesendet. Dein Name wird „${n}“, sobald ${admOf().n} freigibt${syCfg() ? '' : ' – ohne Online-Abgleich per „Stand teilen“ schicken'}.`); }
 function rqDo(alt, ok) { if (!isAdm()) return; const n = S.rq?.[alt]; if (!n) return;
-  if (ok) { if (S.al[n] === alt) delete S.al[n]; S.al[alt] = n; stamp('al|' + alt); }
-  delete S.rq[alt]; stamp('rq|' + alt); applyAl(); save(); render(); }
+  if (ok) { if (alt !== n) { if (S.al[n] === alt) delete S.al[n]; S.al[alt] = n; stamp('al|' + alt); } if (nlAn()) { if (alt !== n && nlHat(alt)) nlSet(alt, false); nlSet(n, true); } }
+  delete S.rq[alt]; stamp('rq|' + alt); applyAl(); save(); render(); nlMarke(); }
+/* ---------- Namensliste (Nutzer 2027-01-01: niemand soll sich als „Max und Moritz“ anmelden) ----------
+   Der Admin pflegt die Liste (⚙ → Namensliste). nl|<Name> = 1 verteilt sich wie jeder Eintrag, nur vom Admin angenommen (okRemote).
+   Jedes Gerät merkt sie sich für alle Baustellen: ebs2.pruefer.nl = { Name: [Zeit, 1|0] }; das Admin-Gerät trägt sie in jede geöffnete Baustelle nach.
+   Leere Liste = alles wie früher. rq|X = X ist der Antrag „neuer Name“, rqN = Name mit laufendem Antrag auf diesem Gerät (dann keine erneute Frage). */
+let NLC = null;
+const nlC = () => NLC ||= new Set(Object.entries(gP().nl || {}).filter(([, x]) => x[1]).map(([n]) => n));
+const nlAn = () => nlC().size > 0, nlHat = n => nlC().has(n) || !!S?.nl?.[n], nlNamen = () => [...nlC()].sort((a, b) => a.localeCompare(b, 'de'));
+const nlRang = p => p.startsWith('cf|') ? 0 : p.startsWith('nl|') ? 1 : 2, nlVor = (a, b) => nlRang(a[0]) - nlRang(b[0]);   // Admin und Liste zuerst, der Rest wird daran geprüft
+const nlSt = (n, t) => { S.st['nl|' + n] = [t, admOf().n]; syQueue('nl|' + n); };
+function nlSet(n, an) { if (!isAdm() || !n) return; if (an) S.nl[n] = 1; else delete S.nl[n]; nlSt(n, nowIso()); nlAbgleich(); }
+function nlAbgleich() { const a = gP().nl || {}; let ch = false, c = false;
+  for (const [p, s] of Object.entries(S.st)) { if (!p.startsWith('nl|')) continue; const n = p.slice(3); if (!a[n] || s[0] > a[n][0]) { a[n] = [s[0], S.nl[n] ? 1 : 0]; ch = true; } }
+  if (ch) { gPset(g => { g.nl = a; }); NLC = null; }
+  if (isAdm()) for (const [n, [t, v]] of Object.entries(a)) { const s = S.st['nl|' + n]; if (s && s[0] >= t) continue; if (v) S.nl[n] = 1; else delete S.nl[n]; nlSt(n, t); c = true; }
+  if (c) save(); }
+/* Eigener Name ohne Listeneintrag → Name aus der Liste: bisherige Einträge laufen mit (al|), auch bei den Kollegen */
+function nlUm(alt, n) { if (S.rq[alt]) { delete S.rq[alt]; stamp('rq|' + alt); } if (S.al[n] === alt) delete S.al[n]; S.al[alt] = n; stamp('al|' + alt); }
+/* Beim Öffnen einer Baustelle: der auf diesem Gerät gewählte Name gilt auch hier */
+function nlGeraet() { if (!nlAn() || isAdm()) return; const g = gP(), n = S.g.Name; if (!n || !g.me || n === g.me) return;
+  if (nlHat(g.me)) { if (!nlHat(n)) nlUm(n, g.me); S.g.Name = g.me; applyAl(); save(); } else if (nlHat(n)) gPset(x => { x.me = n; }); }
+function nlCheck() { if (!B || !S || REG.hidden || !nlAn() || isAdm()) return; const n = myN(); if (n && (nlHat(n) || gP().rqN === n)) return;
+  const a = document.activeElement, tippt = a && REG.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|file)$/.test(a.type);
+  if (q('.rpin') || tippt) { clearTimeout(nlCheck.t); nlCheck.t = setTimeout(nlCheck, 3000); return; } nameWahl(true); }
+/* Nach eingehenden Einträgen (Abgleich) */
+function nlNeu(ch) { if (!ch.some(p => /^(nl|rq|al|cf)\|/.test(p))) return; nlAbgleich(); const r = gP().rqN;
+  if (r && ch.includes('rq|' + r) && !S.rq[r]) { gPset(g => { delete g.rqN; }); if (!nlHat(r) && r === myN()) alert(`„${r}“ wurde vom Admin nicht freigegeben. Bitte den richtigen Namen wählen.`); }
+  nameLock(); nlMarke(); nlRender(); nlCheck(); }
+function nameWahl(pflicht) { if (q('.rpin')) return; const old = myN(), w = document.createElement('div'); w.className = 'rpin rnw'; w.setAttribute('role', 'dialog');
+  const offen = old && S.rq[old];
+  w.innerHTML = `<div class="rpinb"><h3>Wer bist du?</h3>
+    <p class="rhint">${old && !nlHat(old) ? `„${h(old)}“ steht nicht in der Namensliste. Tippe deinen richtigen Namen an, deine bisherigen Einträge laufen dann darunter.` : 'Tippe deinen Namen an. Er steht dann an allem, was du einträgst.'}</p>
+    ${offen ? `<p class="rnote">Antrag „${h(offen)}“ wartet auf Freigabe.</p>` : ''}
+    <div class="rnwl">${nlNamen().map(n => `<button type="button" class="secbtn" data-n="${h(n)}">${h(n)}${n === old ? ' (du)' : n === admOf()?.n && !isAdm() ? ' (Admin, mit PIN)' : ''}</button>`).join('')}</div>
+    <p class="rrow"><button type="button" class="secbtn" data-neu>Ich stehe nicht in der Liste</button>${pflicht ? '' : '<button type="button" class="secbtn" data-x>Abbrechen</button>'}</p>
+    <form hidden><label>Vorname<input name="v" autocomplete="given-name" maxlength="40"></label><label>Nachname<input name="n" autocomplete="family-name" maxlength="40"></label>
+      <p data-err></p><p class="rhint">${h(admOf()?.n || 'Der Admin')} gibt den Namen frei. Du kannst solange schon arbeiten.</p><p class="rrow"><button type="submit" class="primarybtn">Namen beantragen</button></p></form></div>`;
+  REG.appendChild(w); const weg = popInit(w, 'Wer bist du?', () => { if (!pflicht) weg(); }), f = w.querySelector('form');
+  const fertig = () => { weg(); applyAl(); save(); nameLock(); nlMarke(); render(); onPing(); };
+  const nimm = async n => { if (n === old) return weg();
+    if (n === admOf()?.n && !isAdm()) {   // Name des Admins nur mit seiner PIN, sonst gälten fremde Einträge als die des Admins
+      weg(); const p = await askPin(`„${n}“ ist der Admin. PIN eingeben:`), gut = p != null && (await pinHash(p) === admOf().h || await pinHash(p, B.meta.id) === admOf().h);
+      if (!gut) { if (p != null) alert('PIN falsch.'); return nameWahl(pflicht); } await admAll(p, n); }
+    else
+    if (otherNames().has(n) && !confirm(`„${n}“ wird schon verwendet. Nur nehmen, wenn du das bist (z. B. neues Handy)?`)) return;
+    if (old && nlHat(old)) { if (!confirm(`Ab jetzt als „${n}“ eintragen?\nDeine bisherigen Einträge bleiben unter „${old}“.`)) return; }
+    else if (old) nlUm(old, n);
+    setMyName(n); gPset(g => { delete g.rqN; }); fertig(); };
+  w.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => nimm(b.dataset.n); });
+  w.querySelector('[data-neu]').onclick = e => { e.target.hidden = true; f.hidden = false; f.v.focus(); f.scrollIntoView({ block: 'nearest' }); };
+  const x = w.querySelector('[data-x]'); if (x) x.onclick = () => weg();
+  f.onsubmit = e => { e.preventDefault(); const t = i => i.value.trim().replace(/\s+/g, ' '), ok = a => /^\p{L}[\p{L}'’. -]*$/u.test(a) && a.replace(/[^\p{L}]/gu, '').length > 1;
+    if (!ok(t(f.v)) || !ok(t(f.n))) { f.querySelector('[data-err]').textContent = 'Bitte Vor- und Nachnamen ausschreiben.'; return; }
+    const n = t(f.v) + ' ' + t(f.n), da = nlNamen().find(k => k.toLowerCase() === n.toLowerCase()); if (da) return nimm(da);
+    if (!old) setMyName(n); const wer = old || n; S.rq[wer] = n; stamp('rq|' + wer); if (!nlHat(wer)) gPset(g => { g.rqN = wer; }); fertig(); };
+  w.querySelector('button').focus({ preventScroll: true }); }
+/* Admin: Zahl offener Anträge am ⚙ und Abschnitt „Namensliste“ */
+const nlAntr = () => Object.entries(S?.rq || {}).filter(([, n]) => n);
+function nlMarke() { const n = S && isAdm() ? nlAntr().length : 0, b = q('#rTabs button[data-t="cfg"]'), t = q('#rNlT'); if (b) { b.textContent = '⚙' + (n ? ' ' + n : ''); b.title = 'Einstellungen' + (n ? ` – ${n} Name(n) freigeben` : ''); }
+  if (t) { t.textContent = n ? `${n} freigeben` : nlAn() ? nlC().size + ' Namen' : 'leer'; t.className = 'rtag ' + (n || !nlAn() ? 'open' : 'ok'); } }
+function nlRender() { const el = q('#rNl'); if (!el || el.contains(document.activeElement) && /^(TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return; const L = nlNamen(), rq = nlAntr();
+  const fremd = [...new Set([...otherNames()].map(nmOf))].filter(n => n && n !== '?' && !nlHat(n) && n !== nmOf(admOf().n) && !rq.some(([a]) => a === n)).sort((a, b) => a.localeCompare(b, 'de'));
+  el.innerHTML = `${rq.length ? `<div class="rnote"><b>Namen freigeben</b>${rq.map(([a, n]) => `<p class="rrow"><span>${a === n ? 'neu:' : h(a) + ' →'} <b>${h(n)}</b></span><button type="button" class="primarybtn" data-rq="${h(a)}" data-ok="1">Freigeben</button><button type="button" class="secbtn" data-rq="${h(a)}" data-ok="0">Ablehnen</button></p>`).join('')}</div>` : ''}
+    <p class="rhint">${L.length ? 'Die Kollegen wählen ihren Namen aus dieser Liste. Freie Namen gehen nur mit deiner Freigabe.' : 'Noch leer, jeder kann seinen Namen frei eintippen. Sobald hier Namen stehen, wählen die Kollegen daraus aus.'}</p>
+    <label class="rf">Namen hinzufügen (einer pro Zeile)<textarea id="rNlN" rows="3" placeholder="Vorname Nachname"></textarea></label><p class="rrow"><button type="button" class="primarybtn" data-nladd>Hinzufügen</button></p>
+    ${L.length ? `<h3>In der Liste</h3><div class="rnll">${L.map(n => `<div><span>${h(nmA(n))}</span>${n === admOf().n ? '' : `<button type="button" class="secbtn" data-nlweg="${h(n)}">Entfernen</button>`}</div>`).join('')}</div>` : ''}
+    ${fremd.length ? `<h3>Benutzt, aber nicht in der Liste</h3><div class="rnll">${fremd.map(n => `<div><span>${h(n)}</span><button type="button" class="secbtn" data-nlin="${h(n)}">In die Liste</button>${L.length ? `<select data-nlzu="${h(n)}" aria-label="${h(n)} gehört zu"><option value="">gehört zu …</option>${L.map(k => `<option>${h(k)}</option>`).join('')}</select>` : ''}</div>`).join('')}</div>` : ''}`;
+  const neu = ns => { ns = ns.map(n => n.replace(/[|\s]+/g, ' ').trim()).filter(Boolean); if (!ns.length) return; if (!nlAn()) nlSet(admOf().n, true); ns.forEach(n => { if (!nlNamen().some(k => k.toLowerCase() === n.toLowerCase())) nlSet(n, true); }); ok(); };
+  const ok = () => { document.activeElement?.blur?.(); save(); nlMarke(); nlRender(); };
+  el.querySelector('[data-nladd]').onclick = () => neu(el.querySelector('#rNlN').value.split(/[\n;,]/));
+  el.querySelectorAll('[data-nlin]').forEach(b => { b.onclick = () => neu([b.dataset.nlin]); });
+  el.querySelectorAll('[data-nlweg]').forEach(b => { b.onclick = () => { const n = b.dataset.nlweg; if (!confirm(`„${n}“ aus der Liste nehmen? Die Einträge bleiben. Benutzt jemand den Namen noch, wird er neu gefragt.`)) return; nlSet(n, false); ok(); }; });
+  el.querySelectorAll('[data-nlzu]').forEach(x => { x.onchange = () => { const a = x.dataset.nlzu, n = x.value; x.blur(); if (!n) return;
+    if (confirm(`Alle Einträge von „${a}“ in dieser Baustelle ab jetzt „${n}“ zuordnen?\nMesswerte und Zeiten bleiben unverändert.`)) { if (S.al[n] === a) delete S.al[n]; S.al[a] = n; stamp('al|' + a); applyAl(); } ok(); }; }); }
 // PIN- und Code-Fenster: Name, dahinter gesperrt, Tab bleibt drin, Esc schließt, Fokus danach zurück. Gibt die Aufräum-Funktion zurück
 function popInit(w, name, zu) { const vor = document.activeElement; w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', name); qa('.rhead, .rmain').forEach(x => { x.inert = true; });
   w.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); zu(); } });
@@ -1279,7 +1353,7 @@ function qrNeu() { if (!isAdm()) return;
     <p class="rrow"><button type="button" class="primarybtn" data-x>Schließen</button></p></div>`;
   REG.appendChild(w); const weg = popInit(w, 'Codes für neuen Kollegen', () => weg()); w.querySelector('[data-x]').onclick = weg; w.onclick = e => { if (e.target === w) weg(); }; w.querySelector('[data-x]').focus({ preventScroll: true }); }
 function admCard() { const a = admOf();
-  return `<h3>Admin</h3><p class="rhint">${a ? (isAdm() ? `<b>Du bist Admin</b> (${h(a.n)} ★). Du gibst Namensänderungen frei (Reiter Meldung) und darfst auch fremde Haken entfernen. Die 3D-Modelle zeigt die App nur dir.`
+  return `<h3>Admin</h3><p class="rhint">${a ? (isAdm() ? `<b>Du bist Admin</b> (${h(a.n)} ★). Du pflegst die Namensliste, gibst Namen frei und darfst auch fremde Haken entfernen. Die 3D-Modelle zeigt die App nur dir.`
     : `Admin: <b>${h(a.n)} ★</b>. Namen ändern nur mit seiner Freigabe; Haken entfernen nur die eigenen.`)
     : 'Noch kein Admin. Wer Admin wird, gibt Namensänderungen frei und darf fremde Haken entfernen. Die anderen dürfen nur ihre eigenen Haken entfernen.'}</p>
     <p class="rrow"><button type="button" class="secbtn" id="rAdm">${a ? (isAdm() ? 'Admin abmelden' : 'Als Admin anmelden (PIN)') : 'Admin einrichten'}</button>${isAdm() ? '<button type="button" class="secbtn" id="rQr">Codes für neuen Kollegen</button>' : ''}</p>`
@@ -1294,7 +1368,8 @@ const isTickPath = p => /^(be|ar)\|/.test(p) || (/^(m|kw)\|/.test(p) && typeof v
 /* Eingehende Einträge (online oder Stand-Datei) prüfen: von n mit Wert v für Feld p */
 function okRemote(p, v, n) { const a = admOf(), w = nmOf(n || ''), adm = !!a && w === nmOf(a.n);
   if (p === 'cf|adm') return !a || adm;
-  if (p.startsWith('al|')) return !a || adm;
+  if (p.startsWith('nl|')) return adm;
+  if (p.startsWith('al|')) return !a || adm || (n === p.slice(3) && !nlHat(n) && nlHat(v));   // selbst nur von einem freien Namen auf einen aus der Liste
   if (p.startsWith('rq|')) return adm || w === nmOf(p.slice(3));
   if (isTickPath(p) && valOf(p) && !v) { const o = tickOwner(p); return !o || o === w || adm; }
   return true; }
@@ -1322,13 +1397,14 @@ function renderCfg() { const c = cfg(), i = (k, l, u) => `<label class="rf">${l}
     <p class="rhint">Auslegerstellung ±50 mm nach ${ebsTag('02.05.33', 'Ebs 02.05.33')}. Übrige Toleranzen mit den Abnahmewerten abgleichen.</p>`)}
     ${cfgBox('temp', 'Temperaturdehnung', `<div class="rgrid">${i('alpha', 'α (×10⁻⁶ /K)', '')}${i('tm', 'Mittelstellung bei', '°C')}${i('rsMitte', 'Radspanner a bei Tm', 'mm')}${i('rsUe', 'Radspanner Übersetzung 1:', '')}</div>`)}
     ${cfgBox('sync', 'Online-Abgleich', '<div id="rSyC"></div>', '<span class="rtag" id="rSyT"></span>')}
+    ${isAdm() ? cfgBox('nl', 'Namensliste', '<div id="rNl"></div>', '<span class="rtag" id="rNlT"></span>') : ''}
     ${cfgBox('adm', 'Admin', admCard().replace('<h3>Admin</h3>', ''))}
     ${cfgBox('bs', 'Baustelle', `<p class="rhint">${h(B.meta.name)} · erstellt ${h(B.meta.erstellt || '')}<br>Quellen: ${(B.meta.quellen || []).map(h).join(' · ')}</p>
     <div id="rKorr"></div>
     <p class="rrow"><button type="button" class="secbtn" id="rRst">Toleranzen auf Standard</button><button type="button" class="secbtn danger" id="rClr">Messwerte dieser Baustelle löschen</button><button type="button" class="secbtn danger" id="rDel">Baustelle vom Gerät entfernen</button></p>`, korrekturen().length ? `<span class="rtag open">${korrekturen().length} Soll-Korrekturen</span>` : '')}
     <p class="rhint rpad" id="rVer"></p>`;
   qa('#r-cfg details[data-cb]').forEach(d => d.addEventListener('toggle', () => { CFGO[d.open ? 'add' : 'delete'](d.dataset.cb); }));
-  renderKorr(); renderSync(); renderOn(); appVer().then(t => { const e = q('#rVer'); if (e) e.textContent = t; });
+  renderKorr(); renderSync(); renderOn(); nlRender(); nlMarke(); appVer().then(t => { const e = q('#rVer'); if (e) e.textContent = t; });
   q('#rRst').onclick = () => { S.cfg = { ...DEF, ...(B.cfg || {}) }; save(); renderCfg(); };
   q('#rClr').onclick = () => { if (confirm('Alle Messwerte dieser Baustelle auf diesem Gerät löschen? Vorher „Sicherung speichern“!')) { S.m = {}; S.kw = {}; S.km = {}; save(); render(); } };
   q('#rDel').onclick = async () => { if (!confirm(`Baustelle „${B.meta.name}“ samt Messwerten von diesem Gerät entfernen?`)) return;
@@ -1480,7 +1556,8 @@ REG.addEventListener('click', e => { const dc = e.target.closest('[data-donechip
     if (k3t) { if (!klb.dataset.k3d) MB.open = false; else d.hidden = false; kl3d(...k3t.dataset.k3d.split('|')); return; }
     d.hidden = false;
     d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  if (!B) return; const ct = e.target.closest('#rNameCh, #rAdm, #rQr, [data-rq]');
+  if (!B) return; if (e.target.id === 'rName' && !myN() && nlAn()) { nameWahl(false); return; }
+  const ct = e.target.closest('#rNameCh, #rAdm, #rQr, [data-rq]');
   if (ct) { e.preventDefault(); if (ct.id === 'rNameCh') nameChange(); else if (ct.id === 'rAdm') admSetup(); else if (ct.id === 'rQr') qrNeu(); else rqDo(ct.dataset.rq, ct.dataset.ok === '1'); return; }
   const ar = e.target.closest('[data-ar]');
   if (ar) { e.preventDefault(); const st = ar.closest('.rstp'), key = st.dataset.key, P = ausAr(key, true), N = ausAr(key, false);
@@ -1492,10 +1569,10 @@ REG.addEventListener('click', e => { const dc = e.target.closest('[data-donechip
 
 /* ---------- Baustellen laden / importieren ---------- */
 const today = () => (S?.g?.Date || new Date().toISOString().slice(0, 10));
-function norm(o) { return { v: 6, cfg: { ...DEF, ...(B.cfg || {}), ...(o.cfg || {}) }, m: o.m || {}, kw: o.kw || {}, g: o.g || {}, km: o.km || {}, ar: o.ar || {}, be: o.be || {}, kl: o.kl || {}, so: o.so || {}, st: o.st || {}, sy: o.sy || {}, al: o.al || {}, rq: o.rq || {}, cf: o.cf || {}, sent: o.sent || '', q: o.q || {} }; }
+function norm(o) { return { v: 6, cfg: { ...DEF, ...(B.cfg || {}), ...(o.cfg || {}) }, m: o.m || {}, kw: o.kw || {}, g: o.g || {}, km: o.km || {}, ar: o.ar || {}, be: o.be || {}, kl: o.kl || {}, so: o.so || {}, st: o.st || {}, sy: o.sy || {}, al: o.al || {}, rq: o.rq || {}, cf: o.cf || {}, nl: o.nl || {}, sent: o.sent || '', q: o.q || {} }; }
 async function refreshList() { const ks = await DB.keys('baustellen'); list = [];
   for (const k of ks) { const b = await DB.get('baustellen', k); list.push({ id: k, name: b?.meta?.name || k }); const o = await DB.get('mess', k); if (o) gLearn(o, o.al); } }
-async function loadBs(id) { B = await DB.get('baustellen', id); if (!B) return; S = norm(await DB.get('mess', id) || {}); gApply(); syConnect(); try { localStorage.setItem(LAST, id); } catch {} head(); render(); }
+async function loadBs(id) { B = await DB.get('baustellen', id); if (!B) return; S = norm(await DB.get('mess', id) || {}); gApply(); syConnect(); try { localStorage.setItem(LAST, id); } catch {} head(); render(); nlMarke(); nlCheck(); }
 async function importFile(f) {
   let o; try { o = JSON.parse(await f.text()); } catch { alert('Die Datei ist keine gültige Baustellen-Datei.'); return; }
   if (o.format !== 'olreg' || !o.meta?.id || !Array.isArray(o.maste)) {
@@ -1604,7 +1681,7 @@ async function open() {
   try { if (typeof closeViews === 'function') closeViews(); const su = document.getElementById('setup'); if (su) su.hidden = true; } catch {}
   REG.hidden = false; document.body.classList.add('regopen'); setMode('reg');
   if (!REG.firstChild) { shell(); await refreshList(); let id = null; try { id = localStorage.getItem(LAST); } catch {}
-    if (id && list.some(b => b.id === id)) await loadBs(id); else if (list[0]) await loadBs(list[0].id); else { head(); render(); } } }
+    if (id && list.some(b => b.id === id)) await loadBs(id); else if (list[0]) await loadBs(list[0].id); else { head(); render(); } } else nlCheck(); }
 function close() { REG.hidden = true; document.body.classList.remove('regopen'); setMode('ebs'); }
 /* ---------- Online-Abgleich: Firebase Realtime Database (REST + Stream), Zugang NUR auf dem Gerät (localStorage) ----------
    Pfad /t/<Team-Code>/<Baustelle>/e/<Feld> = { v: Wert, t: Zeit, n: Name }. Regeln: nur /t/$code mit Code ≥ 20 Zeichen lesbar/schreibbar. */
@@ -1612,6 +1689,7 @@ const SYK = 'ebs2.sync';
 const syCfg = () => { try { const c = JSON.parse(localStorage.getItem(SYK) || 'null'); return c?.url && c?.code ? c : null; } catch { return null; } };
 const enc = p => p.replace(/[_.#$\[\]\/%]/g, c => '_' + c.charCodeAt(0).toString(16));
 const dec = k => k.replace(/_([0-9a-f]{2})/g, (m, x) => String.fromCharCode(parseInt(x, 16)));
+let nmWart = false;   // frisch verbunden ohne Namen: erst die Namensliste abwarten, dann fragen
 let ES = null, syT = 0, syRT = 0, syBusy = false, syState = '', syLast = '';
 const syPend = new Set();
 const syBase = () => { const c = syCfg(); return c && B ? `${c.url.replace(/\/+$/, '')}/t/${encodeURIComponent(c.code)}/${enc(B.meta.id)}/e` : null; };
@@ -1641,8 +1719,9 @@ function syConnect() { if (ES) { ES.close(); ES = null; } const u = syBase(); if
   const on = e => { let d; try { d = JSON.parse(e.data); } catch { return; } if (!d) return; const ch = [];
     const take = (k, x) => { const p = dec(k); if (syApply(p, x)) ch.push(p); };
     const parts = (d.path || '/').split('/').filter(Boolean);
-    if (!parts.length) Object.entries(d.data || {}).forEach(([k, x]) => take(k, x)); else if (parts.length === 1) take(parts[0], d.data);
-    syState = 'ok'; syLast = nowIso(); if (ch.length) { save(); syRefresh(ch); } syShow(); syPush(); };
+    if (!parts.length) Object.entries(d.data || {}).sort(nlVor).forEach(([k, x]) => take(k, x)); else if (parts.length === 1) take(parts[0], d.data);
+    syState = 'ok'; syLast = nowIso(); if (ch.length) { save(); syRefresh(ch); nlNeu(ch); } syShow(); syPush();
+    if (nmWart) { nmWart = false; if (!myN()) askFirstName(); } };
   ES.addEventListener('put', on); ES.addEventListener('patch', on);
   ES.addEventListener('cancel', () => { syState = 'kein Zugriff – Regeln/Team-Code prüfen'; syShow(); });
   ES.onerror = () => { syState = navigator.onLine ? 'verbinde …' : 'offline'; syShow(); }; }
@@ -1676,7 +1755,7 @@ function renderSync() { devUp(); const el = q('#rSyC'); if (!el) return; const c
   q('#rSyOn').onclick = () => { const url = q('#rSyU').value.trim().replace(/\/+$/, ''), code = q('#rSyK').value.trim();
     if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebasedatabase\.app|firebaseio\.com)$/i.test(url)) return alert('Datenbank-Adresse prüfen (https://….firebasedatabase.app).');
     if (code.length < 20) return alert('Team-Code zu kurz (mind. 20 Zeichen) – „Neu“ tippen.');
-    if (!S.g.Name && !askFirstName()) return;
+    nmWart = !S.g.Name;
     try { localStorage.setItem(SYK, JSON.stringify({ url, code })); } catch { return alert('Speichern auf dem Gerät nicht möglich.'); }
     Object.keys(S.st || {}).forEach(p => { S.q[p] = 1; }); save(); syConnect(); syPush(); renderSync(); olDist(true); window.EBS_DIST_CHECK?.(true); };
   if (syCfg()) { q('#rSyL').onclick = async () => { const c2 = syCfg(), tk = btoa(unescape(encodeURIComponent(JSON.stringify(c2)))).replace(/\+/g, '-').replace(/\//g, '_');
@@ -1763,7 +1842,7 @@ document.getElementById('eSearch').onclick = () => document.getElementById('q').
 function zugangNeu() {
   if (REG.firstChild) { devUp(); if (!B) renderEmpty(); }
   if (!syCfg()) return;
-  if (B && S) { if (!S.g.Name) askFirstName(); Object.keys(S.st || {}).forEach(p => { (S.q ||= {})[p] = 1; }); save(); syConnect(); syPush(); renderSync(); }
+  if (B && S) { nmWart = !S.g.Name; Object.keys(S.st || {}).forEach(p => { (S.q ||= {})[p] = 1; }); save(); syConnect(); syPush(); renderSync(); }
   olDist(true); onPing(); window.EBS_DIST_CHECK?.(true);
 }
 window.OLREG = { open, close, zugangNeu };
