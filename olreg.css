@@ -574,3 +574,7 @@ body.regopen #setup { display: none; }
 #reg .rnll span { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
 #reg .rnll button, #reg .rnll select { min-height: 44px; max-width: 150px; }
 #reg #rNlN { width: 100%; font-size: 16px; }
+
+/* v333: Ebs-Nummern am Block „Ausleger eingestellt + ZV + CupAl“ */
+#reg .rbauebs { margin: 0 0 8px; }
+#reg .rbauebs .rebs { min-height: 44px; padding: 4px 12px; border-radius: 22px; font-size: 13px; }

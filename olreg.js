@@ -92,7 +92,8 @@ const KF = [['sFH', 'fh', 'FH'], ['sSH', 'sh', 'SH'], ['sSL', 'sl', 'b-Maß']];
 function korrekturen() { const o = []; stpList().forEach(({ m, s, i, key }) => { const r = S.m[key]; if (!r) return; const b = base(m, s);
   KF.forEach(([sf, f, name]) => { const v = num(r[sf]); if (v != null && v !== b[f]) o.push({ key, m, s, i, sf, f, name, alt: b[f], neu: v, ts: r.ts || '' }); }); }); return o; }
 const auslSoll = L => { const t = T(); if (L == null || t == null) return null; return cfg().alpha * 1e-6 * L * (t - cfg().tm) * 1000; };
-const rsSoll = L => { const t = T(); if (L == null || t == null) return null; const d = cfg().rsUe * cfg().alpha * 1e-6 * L * (t - cfg().tm) * 1000; return { a: cfg().rsMitte + d, kl: 1.75 + d / 1600, gr: 1.75 - d / 1600 }; };
+const RS_UE = 3;   // Radspanner immer 1:3 (Nutzer 2027-01-02), nicht mehr einstellbar; ein alter Wert cfg.rsUe wird nicht beachtet
+const rsSoll = L => { const t = T(); if (L == null || t == null) return null; const d = RS_UE * cfg().alpha * 1e-6 * L * (t - cfg().tm) * 1000; return { a: cfg().rsMitte + d, kl: 1.75 + d / 1600, gr: 1.75 - d / 1600 }; };
 const chk = (ist, sol, tol) => { if (ist == null || sol == null) return null; const d = ist - sol; return { d, ok: Math.abs(d) <= tol }; };
 const ck = (r, f, sol, tol) => r['ok_' + f] ? { d: 0, ok: true, hk: true } : chk(num(r[f]), sol, tol);
 /* Längen lt. KW-Tabelle („455,5/FP/409“ = Anfang/FP/Ende). Mit Festpunkt lt. Plan gelten sie fest, eine alte Handauswahl zählt dann nicht. */
@@ -955,7 +956,7 @@ function upd(el) { const key0 = el.dataset.key, m0 = mast(key0.split('#')[0]), s
   const L = Lof(key, r); const a = el.querySelector('[data-as]'); if (a) a.textContent = asRest(auslSoll(L), key); const wl = el.querySelector('[data-who]'); if (wl) { const ls = lastOf('m|' + key + '|'); wl.textContent = ls ? 'zuletzt: ' + whoT(ls) : ''; } const av = el.querySelector('[data-asv]'); if (av) { av.value = asVal(auslSoll(L), key); av.hidden = !av.value; } }
 
 /* Kettenwerke & Radspanner */
-const kwNote = () => `<div class="rnote">Radspanner nach Ebs 08.02.21/31, übereinander nach Ebs 08.02.22 (Berechnung identisch): Mittelstellung der Gewichte bei +${cfg().tm} °C = ${mA(cfg().rsMitte)} m unter Spannseil, Übersetzung 1:${cfg().rsUe}. ${ebsTag('08.02.21', 'Ebs 08.02.21')} ${ebsTag('08.02.31', 'Ebs 08.02.31')} ${ebsTag('08.02.22', 'Ebs 08.02.22 RSP übereinander')} ${ebsTag('02.05.33', 'Ebs 02.05.33 Auslegerstellung')}</div>`;
+const kwNote = () => `<div class="rnote">Radspanner nach Ebs 08.02.21/31, übereinander nach Ebs 08.02.22 (Berechnung identisch): Mittelstellung der Gewichte bei +${cfg().tm} °C = ${mA(cfg().rsMitte)} m unter Spannseil, Übersetzung 1:${RS_UE}. ${ebsTag('08.02.21', 'Ebs 08.02.21')} ${ebsTag('08.02.31', 'Ebs 08.02.31')} ${ebsTag('08.02.22', 'Ebs 08.02.22 RSP übereinander')} ${ebsTag('02.05.33', 'Ebs 02.05.33 Auslegerstellung')}</div>`;
 function renderKw() {
   let o = kwNote();
   B.kettenwerke.filter(k => !kwSel() || String(k.nr) === kwSel()).forEach(k => { o += `<div class="rcard rpad" data-kwr="${k.nr}"></div>`; });
@@ -978,8 +979,9 @@ function kwRow(el) { if (el.dataset.bau) return bauUpd(el);   // Baufortschritt-
 /* ---------- Baufortschritt Oberleitung, 2. Fassung (Andreas 2027-01-01, Zettel + Rückmeldung v328): alles je Kettenwerk.
    Je KW: TS/FD gezogen (S.kw[nr].okTs/okFd), Hänger und Y-Seil je „von Mast – bis Mast" mit Balken + Haken „fertig"
    (haengerVon/haengerBis/okHaFertig, ySeilVon/ySeilBis/okYs; Y-Seil nur bei Re 200), wer hat gebaut
-   (bauWer/bauDatum/bauBemerkung). „Ausleger eingestellt + ZV + CupAl" und SH + FH sind KEIN eigener Haken: Anzeige aus
-   dem Regulieren (Fertig-Haken done je Stützpunkt – dort wird nach Temperatur eingestellt, ZV und CupAl gleich mit eingebaut).
+   (bauWer/bauDatum/bauBemerkung). „Ausleger eingestellt + ZV + CupAl" ebenso von–bis (einstVon/einstBis/okEinst, Nutzer 2027-01-02),
+   gezählt in Stützpunkten; im Regulieren fertig abgehakte (done) zählen mit, weil ZV und CupAl dort gleich mit eingebaut werden.
+   SH + FH ist KEIN eigener Haken: Anzeige aus dem Regulieren.
    Haken reagieren nur auf die Checkbox selbst, nicht auf den Text daneben. Alle Felder laufen über die allgemeinen
    Eingabe-Handler unten (Stempel/Name/Online-Abgleich). Ältere Felder (ok_ys/ok_ha/ok_zv/ok_cu/ok_aus/ok_auszv je
    Stützpunkt) bleiben unangetastet im Speicher, werden nur nicht mehr gezeigt. */
@@ -987,16 +989,20 @@ const bauRows = k => stpList().filter(x => kwOf(x.key) === String(k.nr));
 /* Maste des KW in Planreihenfolge; Anfangs-/Endmast lt. KW-Stammdaten gehören dazu, auch ohne eigenen Stützpunkt in diesem KW */
 const bauMaste = k => { const ms = [...new Set(bauRows(k).map(x => x.m.id))]; if (mast(k.von) && !ms.includes(k.von)) ms.unshift(k.von); if (mast(k.bis) && !ms.includes(k.bis)) ms.push(k.bis); return ms; };
 const bauRe200 = k => /Re\s*200/i.test(k.bauart || '');   // Y-Seil nur bei Re 200
-const BAU_VB = { ha: ['haengerVon', 'haengerBis', 'okHaFertig', 'Hänger'], ys: ['ySeilVon', 'ySeilBis', 'okYs', 'Y-Seil'] };
+const BAU_VB = { ha: ['haengerVon', 'haengerBis', 'okHaFertig', 'Hänger'], ys: ['ySeilVon', 'ySeilBis', 'okYs', 'Y-Seil'],
+  ei: ['einstVon', 'einstBis', 'okEinst', 'Ausleger + ZV + CupAl'] };   // Feldnamen nicht mit „a“ beginnen (mm-Umrechnung im kw-Handler)
 /* von–bis: Felder zwischen „von Mast" und „bis Mast" gegen alle Felder des KW (Maste − 1); nur „von": bis KW-Ende, nur „bis": ab KW-Anfang */
 function bauVb(k, art) { const [fv, fb, fo] = BAU_VB[art], r = S.kw[k.nr] || {}, ms = bauMaste(k), n = Math.max(ms.length - 1, 0), a = ms.indexOf(r[fv]), b = ms.indexOf(r[fb]);
+  if (art === 'ei') { const rows = bauRows(k), w = a >= 0 || b >= 0, v0 = a >= 0 ? a : 0, b0 = b >= 0 ? b : n, lo = Math.min(v0, b0), hi = Math.max(v0, b0);   // Stützpunkte, Anfangs- und Endmast zählen mit
+    const z = r[fo] ? rows.length : rows.filter(x => { const i = ms.indexOf(x.m.id); return S.m[x.key]?.done || (w && i >= lo && i <= hi); }).length;
+    return { z, n: rows.length, p: r[fo] ? 100 : rows.length ? Math.round(z / rows.length * 100) : 0, wahl: w || z > 0, von: a >= 0 ? r[fv] : '', bis: b >= 0 ? r[fb] : '', ok: !!r[fo], e: 'Stützpunkten' }; }
   const z = r[fo] ? n : a >= 0 && b >= 0 ? Math.abs(b - a) : a >= 0 ? n - a : b >= 0 ? b : 0;
   return { z, n, p: r[fo] ? 100 : n ? Math.round(z / n * 100) : 0, wahl: a >= 0 || b >= 0, von: r[fv] || '', bis: r[fb] || '', ok: !!r[fo] }; }
-const bauVbTxt = x => x.ok || x.wahl ? `${x.z} von ${x.n} Feldern · ${x.p} %` : `von / bis wählen · ${x.n} Felder`;
-const bauVbPdf = x => (x.ok ? 'fertig' : x.von && x.bis ? `${x.von} – ${x.bis}` : x.von ? 'ab ' + x.von : x.bis ? 'bis ' + x.bis : '–') + (x.ok || x.wahl ? ` (${x.p} %)` : '');
+const bauVbTxt = x => x.ok || x.wahl ? `${x.z} von ${x.n} ${x.e || 'Feldern'} · ${x.p} %` : `von / bis wählen · ${x.n} ${x.e ? 'Stützpunkte' : 'Felder'}`;
+const bauVbPdf = x => (x.ok ? 'fertig' : x.von && x.bis ? `${x.von} – ${x.bis}` : x.von ? 'ab ' + x.von : x.bis ? 'bis ' + x.bis : x.e && x.z ? `${x.z}/${x.n}` : '–') + (x.ok || x.wahl ? ` (${x.p} %)` : '');
 function bauSt(k) { const rows = bauRows(k); return { n: rows.length, rg: rows.filter(({ key }) => S.m[key]?.done).length }; }
 function bauPct(k) { const r = S.kw[k.nr] || {}, t = bauSt(k);
-  const p = [r.okTs ? 1 : 0, r.okFd ? 1 : 0, bauVb(k, 'ha').p / 100, t.n ? t.rg / t.n : 0]; if (bauRe200(k)) p.push(bauVb(k, 'ys').p / 100);
+  const p = [r.okTs ? 1 : 0, r.okFd ? 1 : 0, bauVb(k, 'ha').p / 100, bauVb(k, 'ei').p / 100, t.n ? t.rg / t.n : 0]; if (bauRe200(k)) p.push(bauVb(k, 'ys').p / 100);
   return Math.round(p.reduce((a, b) => a + b, 0) / p.length * 100); }
 const bauAnz = (z, n) => `${z} / ${n}${n && z === n ? ' ✓' : ''}`;
 function bauOvwRow(k) { const p = bauPct(k), on = String(k.nr) === kwSel();
@@ -1012,7 +1018,7 @@ function bauKwCard(k) { const r = S.kw[k.nr] || {}, t = bauSt(k), ms = bauMaste(
   const werF = `<div class="rf"><label for="rBauWs">Name / Kolonne</label><select id="rBauWs" data-bwsel><option value="">–</option>${nms.map(n => `<option${n === wer ? ' selected' : ''}>${h(n)}</option>`).join('')}<option value="\u0001"${frei ? ' selected' : ''}>anderer Name …</option></select>
     <input type="text" data-k="bauWer" aria-label="anderer Name" placeholder="Name eingeben" value="${h(wer)}"${frei ? '' : ' hidden'}></div>`;
   const blk = art => { const [fv, fb, fo, nm] = BAU_VB[art], x = bauVb(k, art);
-    return `<div class="rbaublk" data-bvb="${art}"><h4>${nm} eingebaut</h4><div class="rgrid">${sel(fv, 'von Mast')}${sel(fb, 'bis Mast')}</div>
+    return `<div class="rbaublk" data-bvb="${art}"><h4>${art === 'ei' ? 'Ausleger eingestellt + ZV + CupAl' : nm + ' eingebaut'}</h4>${art === 'ei' ? `<p class="rrow rbauebs">${ebsTag('02.05.33', '02.05.33 Auslegerstellung')}${ebsTag('55.01.11', '55.01.11 Zusatzverbinder')}${ebsTag('10.02.02', '10.02.02 CupAl-Schutzhülse')}</p>` : ''}<div class="rgrid">${sel(fv, 'von Mast')}${sel(fb, 'bis Mast')}</div>
       <div class="rbautot"><span class="rbaubar"><span data-bvbb style="width:${x.p}%"></span></span><span class="rhint" data-bvbt>${bauVbTxt(x)}</span></div>${chk(fo, nm + ' fertig')}</div>`; };
   return `<div class="rcard rpad rbaucard" data-kwr="${h(k.nr)}" data-bau="1">
     <h3>KW ${h(k.nr)} <span class="rtag">${h(k.bauart)}</span></h3>
@@ -1021,7 +1027,8 @@ function bauKwCard(k) { const r = S.kw[k.nr] || {}, t = bauSt(k), ms = bauMaste(
     ${chk('okTs', 'TS gezogen')}${chk('okFd', 'FD gezogen')}
     ${bauRe200(k) ? blk('ys') : '<div class="rbaurow"><span>Y-Seil</span><span class="rhint">– (nicht Re 200)</span></div>'}
     ${blk('ha')}
-    <div class="rbaurow"><span>Ausleger eingestellt + ZV + CupAl<small class="rhint rbausub">SH + FH · kommt aus dem Regulieren</small></span><b data-brg>${bauAnz(t.rg, t.n)}</b></div>
+    ${blk('ei')}
+    <div class="rbaurow"><span>SH + FH<small class="rhint rbausub">kommt aus dem Regulieren</small></span><b data-brg>${bauAnz(t.rg, t.n)}</b></div>
     <div class="rbaublk"><h4>Wer hat gebaut</h4>
       <div class="rgrid">${werF}${txt('bauDatum', 'Datum', 'date')}</div>${txt('bauBemerkung', 'Bemerkung')}</div>
   </div>`; }
@@ -1067,9 +1074,9 @@ function pdfWrap(s, w, pt) { const out = []; String(s).split('\n').forEach(z => 
   z.split(' ').forEach(wd => { while (pdfTw(wd, pt) > w && wd.length > 1) { let n = wd.length - 1; while (n > 1 && pdfTw(wd.slice(0, n), pt) > w) n--; if (l) { out.push(l); l = ''; } out.push(wd.slice(0, n)); wd = wd.slice(n); }
     const t = l ? l + ' ' + wd : wd; if (l && pdfTw(t, pt) > w) { out.push(l); l = wd; } else l = t; }); out.push(l); }); return out; }
 function bauPdf(nrs) { const W = 842, H = 595, M = 28, pt = 8, lh = 10, pad = 3, ja = v => v ? 'ja' : '–', dat = v => /^\d{4}-\d\d-\d\d$/.test(v || '') ? v.split('-').reverse().join('.') : (v || '');
-  const cols = [['KW', 34], ['von – bis Mast', 96], ['TS', 24], ['FD', 24], ['Y-Seil von – bis', 118], ['Hänger von – bis', 118], ['Ausl. + ZV + CupAl\nSH + FH', 66], ['gesamt', 36], ['Name / Kolonne', 86], ['Datum', 50], ['Bemerkung', 134]], LINKS = [1, 4, 5, 8, 10];
+  const cols = [['KW', 34], ['von – bis Mast', 88], ['TS', 22], ['FD', 22], ['Y-Seil\nvon – bis', 104], ['Hänger\nvon – bis', 104], ['Ausl. + ZV + CupAl\nvon – bis', 104], ['SH + FH', 40], ['gesamt', 38], ['Name / Kolonne', 80], ['Datum', 48], ['Bemerkung', 102]], LINKS = [1, 4, 5, 6, 9, 11];
   const rows = B.kettenwerke.filter(k => !nrs || nrs.includes(String(k.nr))).map(k => { const r = S.kw[k.nr] || {}, t = bauSt(k);
-    return ['KW ' + k.nr, `${k.von} – ${k.bis}`, ja(r.okTs), ja(r.okFd), bauRe200(k) ? bauVbPdf(bauVb(k, 'ys')) : 'entfällt (nicht Re 200)', bauVbPdf(bauVb(k, 'ha')),
+    return ['KW ' + k.nr, `${k.von} – ${k.bis}`, ja(r.okTs), ja(r.okFd), bauRe200(k) ? bauVbPdf(bauVb(k, 'ys')) : 'entfällt (nicht Re 200)', bauVbPdf(bauVb(k, 'ha')), bauVbPdf(bauVb(k, 'ei')),
       `${t.rg}/${t.n}`, bauPct(k) + ' %', r.bauWer || '', dat(r.bauDatum), r.bauBemerkung || '']; });
   const pages = []; let c = '', y = 0;
   const txt = (s, x, yy, f, g) => { c += `BT /${f} ${g} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td ${pdfHex(s)} Tj ET\n`; };
@@ -1080,7 +1087,7 @@ function bauPdf(nrs) { const W = 842, H = 595, M = 28, pt = 8, lh = 10, pad = 3,
     y -= hh; };
   const seite = () => { if (c) pages.push(c); c = '0.5 w\n'; y = H - M;
     if (!pages.length) { txt('Baufortschritt Oberleitung – ' + B.meta.name, M, y - 12, 'F2', 14);
-      txt(`Stand ${new Date().toLocaleDateString('de-DE')}${S.g.Name ? ' · ' + S.g.Name : ''} · Ausleger/SH/FH aus dem Regulieren: Stützpunkte fertig / gesamt`, M, y - 26, 'F1', 8); y -= 36; }
+      txt(`Stand ${new Date().toLocaleDateString('de-DE')}${S.g.Name ? ' · ' + S.g.Name : ''} · SH + FH aus dem Regulieren: Stützpunkte fertig / gesamt`, M, y - 26, 'F1', 8); y -= 36; }
     row(cols.map(x => x[0]), true); };
   seite(); rows.forEach(r => row(r, false)); pages.push(c);
   const o = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + 2 * i} 0 R`).join(' ')}] /Count ${pages.length} >>`,
@@ -1395,7 +1402,7 @@ function renderCfg() { const c = cfg(), i = (k, l, u) => `<label class="rf">${l}
     <p class="rhint">b-Maß von Gleismitte (0): Pfeil zum Mast = −, Pfeil vom Mast weg = +. Pfeil ohne Zahl = Regelmaß. Werte hier in mm, in der Erfassung FH/SH in m, b-Maß in cm.</p>`)}
     ${cfgBox('tol', 'Toleranzen', `<div class="rgrid">${i('tolFH', 'FH ±', 'mm')}${i('tolSL', 'b-Maß ±', 'mm')}${i('tolSH', 'SH ±', 'mm')}${i('tolAus', 'Auslegerstellung ±', 'mm')}${i('tolRS', 'Radspanner-Gewicht ±', 'mm')}</div>
     <p class="rhint">Auslegerstellung ±50 mm nach ${ebsTag('02.05.33', 'Ebs 02.05.33')}. Übrige Toleranzen mit den Abnahmewerten abgleichen.</p>`)}
-    ${cfgBox('temp', 'Temperaturdehnung', `<div class="rgrid">${i('alpha', 'α (×10⁻⁶ /K)', '')}${i('tm', 'Mittelstellung bei', '°C')}${i('rsMitte', 'Radspanner a bei Tm', 'mm')}${i('rsUe', 'Radspanner Übersetzung 1:', '')}</div>`)}
+    ${cfgBox('temp', 'Temperaturdehnung', `<div class="rgrid">${i('alpha', 'α (×10⁻⁶ /K)', '')}${i('tm', 'Mittelstellung bei', '°C')}${i('rsMitte', 'Radspanner a bei Tm', 'mm')}</div>`)}
     ${cfgBox('sync', 'Online-Abgleich', '<div id="rSyC"></div>', '<span class="rtag" id="rSyT"></span>')}
     ${isAdm() ? cfgBox('nl', 'Namensliste', '<div id="rNl"></div>', '<span class="rtag" id="rNlT"></span>') : ''}
     ${cfgBox('adm', 'Admin', admCard().replace('<h3>Admin</h3>', ''))}
@@ -1643,7 +1650,7 @@ function exportXlsx() {
       L != null ? Math.round(L) : '', as != null ? ausFmt(as, key, { mast: 1 }) : '', r.ok_aus ? { v: 'ja', s: 3 } : '', stCell(st), r.done ? 'ja' : '', r.note || '', whoT(lastOf('m|' + key + '|'))]; });
   const sum = [[{ v: 'Zusammenfassung', s: 5 }], [], [H('Stützpunkte'), all.length], [H('i.O.'), { v: ok, s: 3 }], [H('außer Toleranz'), { v: nok, s: 4 }], [H('offen'), { v: op, s: 6 }], [H('reguliert'), done], [],
     [{ v: 'Bestätigung', s: 1 }], ['Die Oberleitung im angegebenen Abschnitt wurde reguliert. Abweichungen außerhalb der Toleranz sind in der Tabelle gekennzeichnet.'], [], ['Ort, Datum:', '', '', 'Unterschrift:']];
-  const rs = [[{ v: 'Radspanner (Ebs 08.02.21/31)', s: 5 }], [`Temperatur ${S.g.T ? num(S.g.T) + ' °C' : '–'} · Mittelstellung ${mA(c.rsMitte)} m bei ${c.tm} °C · Übersetzung 1:${c.rsUe}`], [],
+  const rs = [[{ v: 'Radspanner (Ebs 08.02.21/31)', s: 5 }], [`Temperatur ${S.g.T ? num(S.g.T) + ' °C' : '–'} · Mittelstellung ${mA(c.rsMitte)} m bei ${c.tm} °C · Übersetzung 1:${RS_UE}`], [],
     ['KW', 'Bezeichnung', 'Mast', 'Abfangung', 'L zum FP [m]', 'Soll a [m]', 'Status', 'Notiz'].map(H)];
   B.kettenwerke.filter(x => !k || x.nr === k.nr).forEach(x => [['a', x.von, x.vonFD], ['b', x.bis, x.bisFD]].forEach(([e, mid, fd]) => {
     if (fd !== 'b') { rs.push([x.nr, x.name, mid, 'FA']); return; } const y = rsEnd(x, e);
