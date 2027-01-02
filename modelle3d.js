@@ -87,6 +87,8 @@ const MODELLE = [
   ['Streckentrenner', 'Einbau am Tragseil, Nebengleis', '08.12.02 c', 'streckentrenner.html?v=c'],
   ['Streckentrenner', 'Einbau an Geradführung, Nebengleis', '08.12.02 d', 'streckentrenner.html?v=d'],
   ['Streckentrenner', 'Einbau am Tragseil, Isolatoren Silikon', '13.07.05-2 · 13.07.12-7', 'streckentrenner.html?v=a&iso=neu&ts=neu'],
+  ['Mast-Trennschalter', 'Bauart a, ohne Erdkontakt', '09.08.31 a', 'trennschalter.html?v=a'],
+  ['Mast-Trennschalter', 'Bauart b, mit Erdkontakt', '09.08.31 b', 'trennschalter.html?v=b'],
   ['Elektrische Verbinder', 'C-Form, H 0,8 bis 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=c'],
   ['Elektrische Verbinder', 'S-Form, H über 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=s'],
   ['Seile und Kabel', 'Alle 23 Seile vom Blatt nebeneinander', '20.01.01 Bl. 1', 'seile.html'],
@@ -124,9 +126,9 @@ const MODELLE = [
   ['Fahrdrähte', 'AC-100, Cu Sn 0,1, eine Kennrille', '20.01.03 Nr. 8', 'fahrdraehte.html?nr=8'],
   ['Fahrdrähte', 'AC-120, Cu Sn 0,1, eine Kennrille', '20.01.03 Nr. 9', 'fahrdraehte.html?nr=9'],
 ];
-const SEITEN = { 'klauen.html': 3.6, 'flachmast.html': 3.5, 'parallelfeld.html': 4.3, 'ueberleitstelle.html': 5.1, 'streckentrenner.html': 1.6, 'verbinder.html': 1.8, 'seile.html': 0.3, 'fahrdraehte.html': 0.3, 'haenger.html': 0.8 };   // MB auf dem Gerät (verschlüsselt und gepackt)
+const SEITEN = { 'klauen.html': 3.6, 'flachmast.html': 3.5, 'parallelfeld.html': 4.3, 'ueberleitstelle.html': 5.1, 'streckentrenner.html': 1.6, 'verbinder.html': 1.8, 'seile.html': 0.3, 'fahrdraehte.html': 0.3, 'haenger.html': 0.8, 'trennschalter.html': 0.3 };   // MB auf dem Gerät (verschlüsselt und gepackt)
 // Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
-const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02 / 08.14.01'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'], 'fahrdraehte.html': ['Fahrdrähte', 'Ebs 20.01.03'], 'haenger.html': ['Hänger', 'Ebs 07.42.54'] };
+const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02 / 08.14.01'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'], 'fahrdraehte.html': ['Fahrdrähte', 'Ebs 20.01.03'], 'haenger.html': ['Hänger', 'Ebs 07.42.54'], 'trennschalter.html': ['Mast-Trennschalter', 'Ebs 09.08.31'] };
 
 // 3D-Dateien auf dem Gerät: Datenbank ebs3d, gefüllt von sw.js, bleibt bei App-Updates liegen. Schlüssel dort: „seile.html?v=2“
 const LAGER = (() => {
@@ -138,6 +140,7 @@ const LAGER = (() => {
 })();
 const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mb = v => v.toFixed(1).replace('.', ',') + ' MB', seite = u => u.split('?')[0];
+const AUGE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 let W = null, zur = null, lauf = 0, gesperrt = [], zeile = -1;
 const $ = s => W.querySelector(s);
 async function da() { try { return new Set((await LAGER.keys()).map(seite)); } catch { return new Set(); } }
@@ -187,12 +190,26 @@ async function stand() { const d = await da(); if (!W) return;
   k.hidden = !f.length; k.textContent = `Alle offline laden (${mb(f.reduce((a, x) => a + SEITEN[x], 0))})`;
   if (!f.length && !$('.d3m').dataset.f) $('.d3m').textContent = 'Alle Modelle sind auf diesem Gerät und gehen ohne Netz.'; }
 
-function zu() { if (!W) return; lauf++; window.Drohne?.stop(); W.remove(); W = null; gesperrt.forEach(x => { x.inert = false; }); gesperrt = []; if (zur?.isConnected) zur.focus({ preventScroll: true }); }
-function liste() { lauf++; window.Drohne?.stop(); $('.d3v').replaceChildren(); W.classList.remove('bild'); $('.d3l').hidden = false; $('.d3v').hidden = true; $('.d3b').hidden = true;
+/* iPhone und Tablet (Nutzer 2027-01-02): Knöpfe und Beschriftungen aus- und einblenden, es bleibt nur das Bild und ein kleiner Knopf „Einblenden“.
+   Gilt für alle 3D-Seiten, auch im Drohnenflug und bei der Messfahrt. Eingeschaltete Maße und Nummern gehen mit aus (ihre Linien liegen im 3D-Bild) und danach wieder an. */
+let NACKT = null;
+function nackt(an) { const f = W?.querySelector('.d3v iframe'); if (!W || an === !!NACKT) return;
+  W.classList.toggle('nackt', an); $('.d3ein').hidden = !an;
+  try { const w = f.contentWindow, d = f.contentDocument;
+    if (an) { let st = d.getElementById('d3nackt'); if (!st) { st = d.createElement('style'); st.id = 'd3nackt';
+        st.textContent = '.d3nackt #view>:not(canvas),.d3nackt #view>:not(canvas) *{visibility:hidden!important;pointer-events:none!important}.d3nackt aside{display:none!important}.d3nackt #app{height:100vh!important;height:100dvh!important;grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}.d3nackt #view{height:100%!important}'; d.head.appendChild(st); }
+      NACKT = ['bM', 'bN', 'e_mass'].map(i => d.getElementById(i)).filter(e => e && !e.disabled && (e.type === 'checkbox' ? e.checked : / aus$/.test(e.textContent.trim()))); NACKT.forEach(e => e.click()); }
+    else { const L = NACKT; NACKT = null; L.forEach(e => e.click()); }
+    d.documentElement.classList.toggle('d3nackt', an); w.dispatchEvent(new w.Event('resize')); } catch { NACKT = an ? NACKT || [] : null; }
+  (an ? $('.d3ein') : $('.d3aus')).focus({ preventScroll: true }); }
+const nacktWeg = () => { NACKT = null; W.classList.remove('nackt'); $('.d3ein').hidden = $('.d3aus').hidden = true; };   // anderes Modell oder Liste: alles wieder da
+
+function zu() { if (!W) return; NACKT = null; lauf++; window.Drohne?.stop(); W.remove(); W = null; gesperrt.forEach(x => { x.inert = false; }); gesperrt = []; if (zur?.isConnected) zur.focus({ preventScroll: true }); }
+function liste() { nacktWeg(); lauf++; window.Drohne?.stop(); $('.d3v').replaceChildren(); W.classList.remove('bild'); $('.d3l').hidden = false; $('.d3v').hidden = true; $('.d3b').hidden = true;
   $('#d3T').textContent = '3D-Modelle'; $('.d3s').textContent = ''; stand();
   (W.querySelector(`[data-i="${zeile}"]`) || $('.d3x')).focus({ preventScroll: true }); }
 
-async function zeig(i) { const [, name, ebs, url, weg] = MODELLE[i], n = ++lauf, v = $('.d3v'); zeile = i;
+async function zeig(i) { const [, name, ebs, url, weg] = MODELLE[i], n = ++lauf, v = $('.d3v'); zeile = i; nacktWeg();
   W.classList.add('bild'); $('.d3l').hidden = true; v.hidden = false; $('.d3b').hidden = false; $('.d3b').focus({ preventScroll: true });
   const kopf = KOPF[seite(url)];
   $('#d3T').textContent = kopf ? kopf[0] : name; $('.d3s').textContent = kopf ? `${kopf[1]} · Es gilt das Blatt` : `Ebs ${ebs} · Beispiel, keine Maße für deinen Mast`;
@@ -210,7 +227,7 @@ async function zeig(i) { const [, name, ebs, url, weg] = MODELLE[i], n = ++lauf,
       d.addEventListener('keydown', taste, true); farben(d);
       if (!['parallelfeld.html', 'ueberleitstelle.html'].includes(seite(url))) { const st = d.createElement('style');   // nur ansehen: Bedienfeld der Klauenprüfung weg
         st.textContent = 'aside{display:none!important}#app{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr)!important}'; d.head.appendChild(st); const u = d.getElementById('hud'); if (u) u.textContent = 'Ziehen: drehen · 2 Finger: verschieben/zoomen'; w.dispatchEvent(new Event('resize')); }
-      setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); if (n === lauf) drohne(w, v, !!kopf || seite(url) === 'parallelfeld.html'); }, 600);
+      setTimeout(() => { try { const A = w.__fm || w.__kl; Object.values(A?.groups || {})[0]?.g.parent?.background?.set(szene); (weg || []).forEach(k => { if (A?.groups?.[k]) A.groups[k].g.visible = false; }); d.getElementById('ganz')?.click(); } catch {} v.querySelector('.d3w')?.remove(); f.classList.add('da'); if (n === lauf) $('.d3aus').hidden = false; if (n === lauf) drohne(w, v, !!kopf || seite(url) === 'parallelfeld.html'); }, 600);
     } catch { v.innerHTML = '<p class="d3w" role="alert">Das 3D lässt sich hier nicht öffnen.</p>'; } };
   v.appendChild(f); }
 
@@ -227,7 +244,7 @@ async function alle() { const k = $('.d3all'), m = $('.d3m'), fehlt = []; k.disa
   m.textContent = fehlt.length ? 'Nicht alles geladen, kein Netz. Später nochmal antippen.' : L.some(f => !jetzt.has(f)) ? 'Konnte nicht auf dem Gerät abgelegt werden. App einmal neu starten und nochmal antippen.' : '';
   if (fehlt.length) m.dataset.f = '1'; await stand(); }
 
-function taste(e) { if (!W || e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); W.classList.contains('bild') ? liste() : zu(); }
+function taste(e) { if (!W || e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); NACKT ? nackt(false) : W.classList.contains('bild') ? liste() : zu(); }
 window.addEventListener('keydown', taste, true);
 
 /* Nur für den Admin (Nutzer 2026-12-28): ohne Admin-Anmeldung auf dem Gerät keine Knöpfe und kein Fenster.
@@ -243,14 +260,14 @@ window.addEventListener('storage', sperre); sperre(); if (frei()) schlRetten();
 function auf() { if (W || !frei()) return; zur = document.activeElement; zeile = -1;
   W = document.createElement('div'); W.id = 'd3'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-modal', 'true'); W.setAttribute('aria-labelledby', 'd3T');
   const G = [...new Set(MODELLE.map(m => m[0]))], zahl = n => n === 1 ? '1 Modell' : `${n} Modelle`;   // Gruppen starten eingeklappt
-  W.innerHTML = `<div class="d3h"><button type="button" class="d3b" hidden>← Zurück</button><div class="d3t"><b id="d3T"></b><span class="d3s"></span></div><button type="button" class="d3x" aria-label="Schließen">✕</button></div>
-    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Hänger, Streckentrenner, elektrischer Verbinder, Seile und Fahrdrähte sind nach ihren Blättern gebaut.</p>
+  W.innerHTML = `<div class="d3h"><button type="button" class="d3b" hidden>← Zurück</button><div class="d3t"><b id="d3T"></b><span class="d3s"></span></div><button type="button" class="d3aus" hidden aria-label="Knöpfe und Beschriftungen ausblenden">${AUGE}<span>Ausblenden</span></button><button type="button" class="d3x" aria-label="Schließen">✕</button></div>
+    <div class="d3l"><p class="d3p">Beispiele mit Regelmaßen (FH 5,50, SH 1,80, b ±40) nach Ebs. Es sind keine Maße für einen Mast auf der Baustelle. Hänger, Streckentrenner, Mast-Trennschalter, elektrischer Verbinder, Seile und Fahrdrähte sind nach ihren Blättern gebaut.</p>
       <div class="d3o1"><button type="button" class="d3all" hidden></button><span class="d3m" role="status"></span></div>
       ${G.map(g => `<details class="d3k"><summary><h2>${h(g)}</h2><span class="d3z">${zahl(MODELLE.filter(m => m[0] === g).length)}</span></summary><div class="d3g">${MODELLE.map((m, i) => m[0] === g ? `<button type="button" data-i="${i}"><span class="d3n1">${h(m[1])}</span><span class="d3e">Ebs ${h(m[2])}</span><span class="d3o"></span></button>` : '').join('')}</div></details>`).join('')}</div>
-    <div class="d3v" hidden></div>`;
+    <div class="d3v" hidden></div><button type="button" class="d3ein" hidden aria-label="Knöpfe und Beschriftungen einblenden">${AUGE}Einblenden</button>`;
   gesperrt = [...document.body.children].filter(x => !x.inert && !/^(SCRIPT|STYLE)$/.test(x.tagName)); gesperrt.forEach(x => { x.inert = true; });
   document.body.appendChild(W);
-  $('.d3x').onclick = zu; $('.d3b').onclick = liste; $('.d3all').onclick = alle;
+  $('.d3x').onclick = zu; $('.d3b').onclick = liste; $('.d3aus').onclick = () => nackt(true); $('.d3ein').onclick = () => nackt(false); $('.d3all').onclick = alle;
   $('.d3l').onclick = e => { const b = e.target.closest('[data-i]'); if (b) zeig(+b.dataset.i); };
   liste(); }
 

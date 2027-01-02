@@ -445,6 +445,10 @@ html, body { touch-action: pan-x pan-y; }
 #d3 .d3w { position: absolute; left: 0; right: 0; top: 30%; z-index: 1; margin: 0 auto; max-width: 420px; padding: 0 20px; text-align: center; pointer-events: none; } #d3 .d3w button { pointer-events: auto; }
 /* Drohnenflug (drohne.js) */
 #d3 .d3dr { position: absolute; left: max(12px, var(--sl)); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; min-height: 48px; padding: 0 20px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+#d3 .d3aus { display: none; } @media (any-pointer: coarse) { #d3 .d3aus { display: flex; align-items: center; gap: 6px; } } #d3 .d3aus svg, #d3 .d3ein svg { flex: none; }   /* nur iPhone und Tablet */
+@media (max-width: 619px) { #d3 .d3aus { padding: 0 10px; } #d3 .d3aus span { display: none; } }
+#d3.nackt .d3h, #d3.nackt .d3dr, #d3.nackt .d3f { display: none; }
+#d3 .d3ein { position: absolute; z-index: 4; top: calc(8px + env(safe-area-inset-top)); right: max(8px, var(--sr)); display: flex; align-items: center; gap: 6px; opacity: .75; }
 #d3 .d3dr.re { left: auto; right: max(12px, var(--sr)); bottom: calc(68px + env(safe-area-inset-bottom)); }
 #d3 .d3f { position: absolute; inset: 0; z-index: 3; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 8px; padding: 10px max(10px, var(--sr)) calc(10px + env(safe-area-inset-bottom)) max(10px, var(--sl)); }
 #d3 .d3fk { background: var(--panel); border: var(--rand); border-radius: 10px; padding: 7px 14px; text-align: center; max-width: 100%; } #d3 .d3fk b { display: block; font-size: 17px; line-height: 1.25; } #d3 .d3fk span { font-size: 14px; color: var(--muted); }
