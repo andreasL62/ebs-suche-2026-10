@@ -1018,7 +1018,7 @@ function bauKwCard(k) { const r = S.kw[k.nr] || {}, t = bauSt(k), ms = bauMaste(
   const werF = `<div class="rf"><label for="rBauWs">Name / Kolonne</label><select id="rBauWs" data-bwsel><option value="">–</option>${nms.map(n => `<option${n === wer ? ' selected' : ''}>${h(n)}</option>`).join('')}<option value="\u0001"${frei ? ' selected' : ''}>anderer Name …</option></select>
     <input type="text" data-k="bauWer" aria-label="anderer Name" placeholder="Name eingeben" value="${h(wer)}"${frei ? '' : ' hidden'}></div>`;
   const blk = art => { const [fv, fb, fo, nm] = BAU_VB[art], x = bauVb(k, art);
-    return `<div class="rbaublk" data-bvb="${art}"><h4>${art === 'ei' ? 'Ausleger eingestellt + ZV + CupAl' : nm + ' eingebaut'}</h4>${art === 'ei' ? `<p class="rrow rbauebs">${ebsTag('02.05.33', '02.05.33 Auslegerstellung')}${ebsTag('55.01.11', '55.01.11 Zusatzverbinder')}${ebsTag('10.02.02', '10.02.02 CupAl-Schutzhülse')}</p>` : ''}<div class="rgrid">${sel(fv, 'von Mast')}${sel(fb, 'bis Mast')}</div>
+    return `<div class="rbaublk" data-bvb="${art}"><h4>${art === 'ei' ? 'Ausleger eingestellt + ZV + CupAl' : nm + ' eingebaut'}</h4>${art === 'ys' ? '<p class="rbauys"><span>18 m <b>2,3 kN</b></span><span>14 m <b>1,7 kN</b></span><span>12 m <b>2,3 kN</b></span></p>' : ''}<div class="rgrid">${sel(fv, 'von Mast')}${sel(fb, 'bis Mast')}</div>
       <div class="rbautot"><span class="rbaubar"><span data-bvbb style="width:${x.p}%"></span></span><span class="rhint" data-bvbt>${bauVbTxt(x)}</span></div>${chk(fo, nm + ' fertig')}</div>`; };
   return `<div class="rcard rpad rbaucard" data-kwr="${h(k.nr)}" data-bau="1">
     <h3>KW ${h(k.nr)} <span class="rtag">${h(k.bauart)}</span></h3>

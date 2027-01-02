@@ -575,6 +575,6 @@ body.regopen #setup { display: none; }
 #reg .rnll button, #reg .rnll select { min-height: 44px; max-width: 150px; }
 #reg #rNlN { width: 100%; font-size: 16px; }
 
-/* v333: Ebs-Nummern am Block „Ausleger eingestellt + ZV + CupAl“ */
-#reg .rbauebs { margin: 0 0 8px; }
-#reg .rbauebs .rebs { min-height: 44px; padding: 4px 12px; border-radius: 22px; font-size: 13px; }
+/* v334: Y-Beiseilzug je Seillänge (Re 200) */
+#reg .rbauys { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 8px; font-size: 15px; }
+#reg .rbauys span { white-space: nowrap; }
