@@ -150,7 +150,7 @@ function openEbs(nr) {
 function shell() {
   REG.innerHTML = `
   <div class="rhead">
-    <nav class="modesw" aria-label="Bereich"><button type="button" class="tnbtn" data-tn title="Tag/Nacht: Auto nach Sonnenauf-/untergang, antippen = festhalten">☀<small>AUTO</small></button><button type="button" id="rClose" title="Zur EBS-Suche">EBS-Suche</button><button type="button" class="on" aria-current="page">Regulieren</button></nav>
+    <nav class="modesw" aria-label="Bereich"><button type="button" class="tnbtn" data-tn title="Tag/Nacht: Auto nach Sonnenauf-/untergang, antippen = festhalten">☀<small>AUTO</small></button><button type="button" id="rClose" title="Zur EBS-Suche">EBS-Suche</button><button type="button" class="on" aria-current="page">Baustellen</button></nav>
     <div class="rcoll">
     <div class="rrow1"><span id="rSyD" class="rsyd" hidden></span>
       <select id="rBs" aria-label="Baustelle"></select></div>
@@ -1356,7 +1356,7 @@ function qrNeu() { if (!isAdm()) return;
     <div class="rqrl">${codes.map(([t, u, x]) => `<figure class="rqrf"><figcaption><b>${t}</b></figcaption>${u ? EBS_QR.svg(u, 230) : '<p class="rnote">Auf diesem Gerät nicht eingerichtet.</p>'}<p class="rhint">${x}</p></figure>`).join('')}</div>
     <p class="rhint"><b>1.</b> Code 1 mit der Handy-Kamera scannen, App zum Home-Bildschirm legen und von dort öffnen.
       <b>2.</b> In der App „Code 2 und 3 einlesen“ antippen und die Kamera nacheinander auf Code 2 und Code 3 halten. Die App übernimmt beide selbst.</p>
-    <p class="rhint">Der Knopf steht beim ersten Öffnen unter „Daten“, später unter Regulieren → ⚙ → Online-Abgleich.</p>
+    <p class="rhint">Der Knopf steht beim ersten Öffnen unter „Daten“, später unter Baustellen → ⚙ → Online-Abgleich.</p>
     <p class="rrow"><button type="button" class="primarybtn" data-x>Schließen</button></p></div>`;
   REG.appendChild(w); const weg = popInit(w, 'Codes für neuen Kollegen', () => weg()); w.querySelector('[data-x]').onclick = weg; w.onclick = e => { if (e.target === w) weg(); }; w.querySelector('[data-x]').focus({ preventScroll: true }); }
 function admCard() { const a = admOf();
@@ -1766,7 +1766,7 @@ function renderSync() { devUp(); const el = q('#rSyC'); if (!el) return; const c
     try { localStorage.setItem(SYK, JSON.stringify({ url, code })); } catch { return alert('Speichern auf dem Gerät nicht möglich.'); }
     Object.keys(S.st || {}).forEach(p => { S.q[p] = 1; }); save(); syConnect(); syPush(); renderSync(); olDist(true); window.EBS_DIST_CHECK?.(true); };
   if (syCfg()) { q('#rSyL').onclick = async () => { const c2 = syCfg(), tk = btoa(unescape(encodeURIComponent(JSON.stringify(c2)))).replace(/\+/g, '-').replace(/\//g, '_');
-      const txt = `Zugang Online-Abgleich OL-Regulierung (nur intern weitergeben):\nEBS-Suche → Regul. → ⚙ → „Zugang einfügen“ → diesen ganzen Text einfügen → Übernehmen\nolsync=${tk}`;
+      const txt = `Zugang Online-Abgleich OL-Regulierung (nur intern weitergeben):\nEBS-Suche → Baustellen → ⚙ → „Zugang einfügen“ → diesen ganzen Text einfügen → Übernehmen\nolsync=${tk}`;
       try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(txt); alert('Zugang kopiert – an die Kollegen schicken (Teams/WhatsApp).'); } catch { prompt('Zugang kopieren:', txt); } };
     q('#rSyX').onclick = () => { if (!confirm('Online-Abgleich auf diesem Gerät trennen? Die Daten auf dem Gerät bleiben.')) return; try { localStorage.setItem(SYK + '.e', localStorage.getItem(SYK)); localStorage.removeItem(SYK); } catch {} syConnect(); renderSync(); }; }
