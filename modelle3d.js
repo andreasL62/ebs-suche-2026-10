@@ -81,10 +81,12 @@ const MODELLE = [
   ['Überleitstelle', 'OLA-Messfahrzeug: fährt über alle Gleise und Verbindungen, zeigt laufend das b-Maß', '07.41.01', 'ueberleitstelle.html?messfahrt'],
   ['Streckentrenner', 'Isolator kurz (Regel)', '08.12.01', 'streckentrenner.html?v=01&iso=kurz'],
   ['Streckentrenner', 'Isolator lang (große Schmutzgefahr)', '08.12.01', 'streckentrenner.html?v=01&iso=lang'],
+  ['Streckentrenner', 'Isolator 15 kV, Silikon', '08.14.01 · 13.07.05-2', 'streckentrenner.html?v=01&iso=neu'],
   ['Streckentrenner', 'Einbau am Tragseil, Haupt- und Überholungsgleis', '08.12.02 a', 'streckentrenner.html?v=a'],
   ['Streckentrenner', 'Einbau an Geradführung, Haupt- und Überholungsgleis', '08.12.02 b', 'streckentrenner.html?v=b'],
   ['Streckentrenner', 'Einbau am Tragseil, Nebengleis', '08.12.02 c', 'streckentrenner.html?v=c'],
   ['Streckentrenner', 'Einbau an Geradführung, Nebengleis', '08.12.02 d', 'streckentrenner.html?v=d'],
+  ['Streckentrenner', 'Einbau am Tragseil, Isolatoren Silikon', '13.07.05-2 · 13.07.12-7', 'streckentrenner.html?v=a&iso=neu&ts=neu'],
   ['Elektrische Verbinder', 'C-Form, H 0,8 bis 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=c'],
   ['Elektrische Verbinder', 'S-Form, H über 1,0 m, Re 75 bis Re 200 mod', '55.21.21 a', 'verbinder.html?v=a&f=s'],
   ['Seile und Kabel', 'Alle 23 Seile vom Blatt nebeneinander', '20.01.01 Bl. 1', 'seile.html'],
@@ -124,7 +126,7 @@ const MODELLE = [
 ];
 const SEITEN = { 'klauen.html': 3.6, 'flachmast.html': 3.5, 'parallelfeld.html': 4.3, 'ueberleitstelle.html': 5.1, 'streckentrenner.html': 1.6, 'verbinder.html': 1.8, 'seile.html': 0.3, 'fahrdraehte.html': 0.3, 'haenger.html': 0.8 };   // MB auf dem Gerät (verschlüsselt und gepackt)
 // Nach ihren Blättern gebaut (kein Beispiel mit Regelmaßen), auf der Seite umschaltbar: Kopfzeile allgemein
-const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'], 'fahrdraehte.html': ['Fahrdrähte', 'Ebs 20.01.03'], 'haenger.html': ['Hänger', 'Ebs 07.42.54'] };
+const KOPF = { 'ueberleitstelle.html': ['Überleitstelle', 'Beispiel mit Annahmen'], 'streckentrenner.html': ['Streckentrenner', 'Ebs 08.12.01 / 08.12.02 / 08.14.01'], 'verbinder.html': ['Elektrischer Verbinder', 'Ebs 55.21.21 a'], 'seile.html': ['Seile und Kabel', 'Ebs 20.01.01 Bl. 1'], 'fahrdraehte.html': ['Fahrdrähte', 'Ebs 20.01.03'], 'haenger.html': ['Hänger', 'Ebs 07.42.54'] };
 
 // 3D-Dateien auf dem Gerät: Datenbank ebs3d, gefüllt von sw.js, bleibt bei App-Updates liegen. Schlüssel dort: „seile.html?v=2“
 const LAGER = (() => {
