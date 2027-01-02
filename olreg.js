@@ -160,7 +160,7 @@ function shell() {
     </div>
     </div>
     <div class="rsubrow">
-    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Masten</button><button data-t="bau">Baufortschritt</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D</button></nav>
+    <nav class="rtabs" id="rTabs"><button data-t="stp" class="on">Regulieren</button><button data-t="bau">Baufortschritt</button><button data-t="cfg" title="Einstellungen">⚙</button><button type="button" data-d3 title="3D-Modelle: Flachmast, Winkelmast, MGA, Ausleger">3D</button></nav>
     <div class="rsearchbar">
       <div class="rchips" id="rFlt" role="group" aria-label="Filter"><button type="button" class="on" data-fl="">alle</button><button type="button" data-fl="open">offen</button><button type="button" data-fl="ok">fertig</button></div>
     </div>
@@ -980,8 +980,8 @@ function kwRow(el) { if (el.dataset.bau) return bauUpd(el);   // Baufortschritt-
    Je KW: TS/FD gezogen (S.kw[nr].okTs/okFd), Hänger und Y-Seil je „von Mast – bis Mast" mit Balken + Haken „fertig"
    (haengerVon/haengerBis/okHaFertig, ySeilVon/ySeilBis/okYs; Y-Seil nur bei Re 200), wer hat gebaut
    (bauWer/bauDatum/bauBemerkung). „Ausleger eingestellt + ZV + CupAl" ebenso von–bis (einstVon/einstBis/okEinst, Nutzer 2027-01-02),
-   gezählt in Stützpunkten; im Regulieren fertig abgehakte (done) zählen mit, weil ZV und CupAl dort gleich mit eingebaut werden.
-   SH + FH ist KEIN eigener Haken: Anzeige aus dem Regulieren.
+   gezählt in Stützpunkten; im Regulieren fertig abgehakte (done) zählen hier NICHT (Nutzer 2027-01-02, v335).
+   SH + FH + b-Maß ist KEIN eigener Haken: Anzeige aus dem Regulieren.
    Haken reagieren nur auf die Checkbox selbst, nicht auf den Text daneben. Alle Felder laufen über die allgemeinen
    Eingabe-Handler unten (Stempel/Name/Online-Abgleich). Ältere Felder (ok_ys/ok_ha/ok_zv/ok_cu/ok_aus/ok_auszv je
    Stützpunkt) bleiben unangetastet im Speicher, werden nur nicht mehr gezeigt. */
@@ -994,12 +994,12 @@ const BAU_VB = { ha: ['haengerVon', 'haengerBis', 'okHaFertig', 'Hänger'], ys: 
 /* von–bis: Felder zwischen „von Mast" und „bis Mast" gegen alle Felder des KW (Maste − 1); nur „von": bis KW-Ende, nur „bis": ab KW-Anfang */
 function bauVb(k, art) { const [fv, fb, fo] = BAU_VB[art], r = S.kw[k.nr] || {}, ms = bauMaste(k), n = Math.max(ms.length - 1, 0), a = ms.indexOf(r[fv]), b = ms.indexOf(r[fb]);
   if (art === 'ei') { const rows = bauRows(k), w = a >= 0 || b >= 0, v0 = a >= 0 ? a : 0, b0 = b >= 0 ? b : n, lo = Math.min(v0, b0), hi = Math.max(v0, b0);   // Stützpunkte, Anfangs- und Endmast zählen mit
-    const z = r[fo] ? rows.length : rows.filter(x => { const i = ms.indexOf(x.m.id); return S.m[x.key]?.done || (w && i >= lo && i <= hi); }).length;
-    return { z, n: rows.length, p: r[fo] ? 100 : rows.length ? Math.round(z / rows.length * 100) : 0, wahl: w || z > 0, von: a >= 0 ? r[fv] : '', bis: b >= 0 ? r[fb] : '', ok: !!r[fo], e: 'Stützpunkten' }; }
+    const z = r[fo] ? rows.length : rows.filter(x => { const i = ms.indexOf(x.m.id); return w && i >= lo && i <= hi; }).length;
+    return { z, n: rows.length, p: r[fo] ? 100 : rows.length ? Math.round(z / rows.length * 100) : 0, wahl: w, von: a >= 0 ? r[fv] : '', bis: b >= 0 ? r[fb] : '', ok: !!r[fo], e: 'Stützpunkten' }; }
   const z = r[fo] ? n : a >= 0 && b >= 0 ? Math.abs(b - a) : a >= 0 ? n - a : b >= 0 ? b : 0;
   return { z, n, p: r[fo] ? 100 : n ? Math.round(z / n * 100) : 0, wahl: a >= 0 || b >= 0, von: r[fv] || '', bis: r[fb] || '', ok: !!r[fo] }; }
 const bauVbTxt = x => x.ok || x.wahl ? `${x.z} von ${x.n} ${x.e || 'Feldern'} · ${x.p} %` : `von / bis wählen · ${x.n} ${x.e ? 'Stützpunkte' : 'Felder'}`;
-const bauVbPdf = x => (x.ok ? 'fertig' : x.von && x.bis ? `${x.von} – ${x.bis}` : x.von ? 'ab ' + x.von : x.bis ? 'bis ' + x.bis : x.e && x.z ? `${x.z}/${x.n}` : '–') + (x.ok || x.wahl ? ` (${x.p} %)` : '');
+const bauVbPdf = x => (x.ok ? 'fertig' : x.von && x.bis ? `${x.von} – ${x.bis}` : x.von ? 'ab ' + x.von : x.bis ? 'bis ' + x.bis : '–') + (x.ok || x.wahl ? ` (${x.p} %)` : '');
 function bauSt(k) { const rows = bauRows(k); return { n: rows.length, rg: rows.filter(({ key }) => S.m[key]?.done).length }; }
 function bauPct(k) { const r = S.kw[k.nr] || {}, t = bauSt(k);
   const p = [r.okTs ? 1 : 0, r.okFd ? 1 : 0, bauVb(k, 'ha').p / 100, bauVb(k, 'ei').p / 100, t.n ? t.rg / t.n : 0]; if (bauRe200(k)) p.push(bauVb(k, 'ys').p / 100);
@@ -1028,7 +1028,7 @@ function bauKwCard(k) { const r = S.kw[k.nr] || {}, t = bauSt(k), ms = bauMaste(
     ${bauRe200(k) ? blk('ys') : '<div class="rbaurow"><span>Y-Seil</span><span class="rhint">– (nicht Re 200)</span></div>'}
     ${blk('ha')}
     ${blk('ei')}
-    <div class="rbaurow"><span>SH + FH<small class="rhint rbausub">kommt aus dem Regulieren</small></span><b data-brg>${bauAnz(t.rg, t.n)}</b></div>
+    <div class="rbaurow"><span>SH + FH + b-Maß<small class="rhint rbausub">kommt aus dem Regulieren</small></span><b data-brg>${bauAnz(t.rg, t.n)}</b></div>
     <div class="rbaublk"><h4>Wer hat gebaut</h4>
       <div class="rgrid">${werF}${txt('bauDatum', 'Datum', 'date')}</div>${txt('bauBemerkung', 'Bemerkung')}</div>
   </div>`; }
@@ -1074,7 +1074,7 @@ function pdfWrap(s, w, pt) { const out = []; String(s).split('\n').forEach(z => 
   z.split(' ').forEach(wd => { while (pdfTw(wd, pt) > w && wd.length > 1) { let n = wd.length - 1; while (n > 1 && pdfTw(wd.slice(0, n), pt) > w) n--; if (l) { out.push(l); l = ''; } out.push(wd.slice(0, n)); wd = wd.slice(n); }
     const t = l ? l + ' ' + wd : wd; if (l && pdfTw(t, pt) > w) { out.push(l); l = wd; } else l = t; }); out.push(l); }); return out; }
 function bauPdf(nrs) { const W = 842, H = 595, M = 28, pt = 8, lh = 10, pad = 3, ja = v => v ? 'ja' : '–', dat = v => /^\d{4}-\d\d-\d\d$/.test(v || '') ? v.split('-').reverse().join('.') : (v || '');
-  const cols = [['KW', 34], ['von – bis Mast', 88], ['TS', 22], ['FD', 22], ['Y-Seil\nvon – bis', 104], ['Hänger\nvon – bis', 104], ['Ausl. + ZV + CupAl\nvon – bis', 104], ['SH + FH', 40], ['gesamt', 38], ['Name / Kolonne', 80], ['Datum', 48], ['Bemerkung', 102]], LINKS = [1, 4, 5, 6, 9, 11];
+  const cols = [['KW', 34], ['von – bis Mast', 88], ['TS', 22], ['FD', 22], ['Y-Seil\nvon – bis', 104], ['Hänger\nvon – bis', 104], ['Ausl. + ZV + CupAl\nvon – bis', 104], ['SH + FH\nb-Maß', 40], ['gesamt', 38], ['Name / Kolonne', 80], ['Datum', 48], ['Bemerkung', 102]], LINKS = [1, 4, 5, 6, 9, 11];
   const rows = B.kettenwerke.filter(k => !nrs || nrs.includes(String(k.nr))).map(k => { const r = S.kw[k.nr] || {}, t = bauSt(k);
     return ['KW ' + k.nr, `${k.von} – ${k.bis}`, ja(r.okTs), ja(r.okFd), bauRe200(k) ? bauVbPdf(bauVb(k, 'ys')) : 'entfällt (nicht Re 200)', bauVbPdf(bauVb(k, 'ha')), bauVbPdf(bauVb(k, 'ei')),
       `${t.rg}/${t.n}`, bauPct(k) + ' %', r.bauWer || '', dat(r.bauDatum), r.bauBemerkung || '']; });
@@ -1087,7 +1087,7 @@ function bauPdf(nrs) { const W = 842, H = 595, M = 28, pt = 8, lh = 10, pad = 3,
     y -= hh; };
   const seite = () => { if (c) pages.push(c); c = '0.5 w\n'; y = H - M;
     if (!pages.length) { txt('Baufortschritt Oberleitung – ' + B.meta.name, M, y - 12, 'F2', 14);
-      txt(`Stand ${new Date().toLocaleDateString('de-DE')}${S.g.Name ? ' · ' + S.g.Name : ''} · SH + FH aus dem Regulieren: Stützpunkte fertig / gesamt`, M, y - 26, 'F1', 8); y -= 36; }
+      txt(`Stand ${new Date().toLocaleDateString('de-DE')}${S.g.Name ? ' · ' + S.g.Name : ''} · SH + FH + b-Maß aus dem Regulieren: Stützpunkte fertig / gesamt`, M, y - 26, 'F1', 8); y -= 36; }
     row(cols.map(x => x[0]), true); };
   seite(); rows.forEach(r => row(r, false)); pages.push(c);
   const o = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + 2 * i} 0 R`).join(' ')}] /Count ${pages.length} >>`,
